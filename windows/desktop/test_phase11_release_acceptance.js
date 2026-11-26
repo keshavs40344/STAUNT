@@ -12,7 +12,9 @@ const crypto = require('crypto');
 
 const TEST_DATA_DIR = path.join(os.tmpdir(), 'staunt_phase11_test_' + Date.now());
 fs.mkdirSync(TEST_DATA_DIR, { recursive: true });
-app.setPath('userData', TEST_DATA_DIR);
+if (app && typeof app.setPath === 'function') {
+  app.setPath('userData', TEST_DATA_DIR);
+}
 
 const results = [];
 let passed = 0;
@@ -369,8 +371,16 @@ async function runTests() {
     console.log('PHASE 11 FINAL ACCEPTANCE: 100% PRODUCTION READY ✓\n');
     process.exitCode = 0;
   }
-  setTimeout(() => app.quit(), 500);
+  if (app && typeof app.quit === 'function') {
+    setTimeout(() => app.quit(), 500);
+  }
 }
 
-app.whenReady().then(runTests);
-app.on('window-all-closed', () => { app.quit(); });
+if (app && typeof app.whenReady === 'function') {
+  app.whenReady().then(runTests);
+} else {
+  runTests();
+}
+if (app && typeof app.on === 'function') {
+  app.on('window-all-closed', () => { app.quit(); });
+}

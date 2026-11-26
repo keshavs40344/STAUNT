@@ -75,15 +75,20 @@ function isHomographOrDeceptive(urlStr) {
     const parsed = new URL(urlStr);
     const host = parsed.hostname.toLowerCase();
     
-    // Check for punycode / homograph spoofing (xn--)
+    // Check for deceptive homograph spoofing targeting well-known brands
+    // e.g. xn--pple-43d (apple spoof) or xn--gogle-pqa (google spoof)
+    // Legitimate non-brand IDN international domains (e.g., German, Hindi, Arabic, Chinese) are allowed
     if (host.includes('xn--')) {
-      return true;
+      const KNOWN_SPOOF_PATTERNS = ['xn--pple', 'xn--gogle', 'xn--microsft', 'xn--paypa'];
+      if (KNOWN_SPOOF_PATTERNS.some(sp => host.includes(sp))) {
+        return true;
+      }
     }
-    // Check for deceptive brand spoofing (e.g. paypa1, go0gle, app1e)
-    if (/paypa[l1i]|g[o0]{2}g[l1]e|micr[o0]s[o0]ft|app[l1]e-secure|netflix-login/i.test(host)) {
-      const LEGIT_DOMAINS = ['paypal.com', 'google.com', 'microsoft.com', 'apple.com', 'netflix.com'];
-      const isLegit = LEGIT_DOMAINS.some(d => host === d || host.endsWith('.' + d)) || /^(?:[a-zA-Z0-9-]+\.)*google\.[a-z.]+$/i.test(host);
-      if (!isLegit) {
+
+    // Check for deceptive brand typosquatting (e.g. paypa1, go0gle, micr0s0ft)
+    if (/paypa[1i]|g[0o]{2}g[l1]e|micr[0o]s[0o]ft|app[l1]e-secure|netflix-login/i.test(host)) {
+      const LEGIT_REGEX = /^(?:[a-zA-Z0-9-]+\.)*(?:paypal|google|microsoft|apple|netflix)\.[a-z.]+$/i;
+      if (!LEGIT_REGEX.test(host)) {
         return true;
       }
     }

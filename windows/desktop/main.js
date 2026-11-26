@@ -190,13 +190,9 @@ function scheduleSaveWindowState() {
 // =============================================================================
 // DIRECTIVE 1: ENGINE BOOT HARDENING & HARDWARE ACCELERATION
 // =============================================================================
-// Process & Origin Isolation
+// Process & Origin Isolation, Hardware Acceleration & Performance
 app.commandLine.appendSwitch('site-per-process');
-app.commandLine.appendSwitch('enable-features', 'IsolateOrigins,BlockInsecurePrivateNetworkRequests,VaapiVideoDecoder,CanvasOopRasterization,SmoothScrolling');
-
-// Side-Channel Timing Attack Mitigation (Spectre / Meltdown)
-app.commandLine.appendSwitch('enable-features', 'ReduceTimerPrecision');
-app.commandLine.appendSwitch('disable-features', 'SharedArrayBuffer');
+app.commandLine.appendSwitch('enable-features', 'IsolateOrigins,BlockInsecurePrivateNetworkRequests,VaapiVideoDecoder,CanvasOopRasterization,SmoothScrolling,ReduceTimerPrecision');
 
 // Sandboxing Hardening
 app.commandLine.appendSwitch('enable-sandbox');
@@ -271,13 +267,17 @@ function canTabGoForward(wc) {
 
 function isSafeHttpUrl(urlStr) {
   try {
-    if (typeof urlStr === 'string' && urlStr.toLowerCase().startsWith('view-source:')) {
-      const inner = urlStr.slice(12).trim();
-      const u = new URL(inner);
-      return u.protocol === 'http:' || u.protocol === 'https:';
+    if (!urlStr || urlStr === 'about:blank' || urlStr === 'about:') return true;
+    if (typeof urlStr === 'string') {
+      if (urlStr.startsWith('blob:') || urlStr.startsWith('data:image/')) return true;
+      if (urlStr.toLowerCase().startsWith('view-source:')) {
+        const inner = urlStr.slice(12).trim();
+        const u = new URL(inner);
+        return u.protocol === 'http:' || u.protocol === 'https:';
+      }
     }
     const u = new URL(urlStr);
-    return u.protocol === 'http:' || u.protocol === 'https:';
+    return u.protocol === 'http:' || u.protocol === 'https:' || u.protocol === 'staunt:';
   } catch (_) {
     return false;
   }
@@ -534,10 +534,19 @@ const DEFAULT_GLOBAL_PERMISSIONS = {
   'clipboard-read': 'ask',
   popups: 'block',
   fullscreen: 'allow',
-  'pointer-lock': 'allow'
+  'pointer-lock': 'allow',
+  javascript: 'allow',
+  cookies: 'allow',
+  'third-party-cookies': 'block',
+  downloads: 'allow',
+  autoplay: 'allow'
 };
 
-const VALID_PERMISSION_TYPES = ['camera', 'microphone', 'location', 'notifications', 'clipboard-read', 'popups', 'fullscreen', 'pointer-lock'];
+const VALID_PERMISSION_TYPES = [
+  'camera', 'microphone', 'location', 'notifications',
+  'clipboard-read', 'popups', 'fullscreen', 'pointer-lock',
+  'javascript', 'cookies', 'third-party-cookies', 'downloads', 'autoplay'
+];
 const VALID_PERMISSION_VALUES = ['allow', 'block', 'ask', 'default'];
 
 let rawPerms = readJsonWithBak(SITE_PERMISSIONS_FILE, null);
@@ -609,6 +618,11 @@ function normalizePermissionNames(permission, details) {
   if (p === 'fullscreen') return ['fullscreen'];
   if (p === 'popups') return ['popups'];
   if (p === 'pointer-lock' || p === 'pointerlock') return ['pointer-lock'];
+  if (p === 'javascript' || p === 'js') return ['javascript'];
+  if (p === 'cookies' || p === 'cookie') return ['cookies'];
+  if (p === 'third-party-cookies') return ['third-party-cookies'];
+  if (p === 'downloads' || p === 'download') return ['downloads'];
+  if (p === 'autoplay' || p === 'audio' || p === 'video') return ['autoplay'];
   return [p];
 }
 
@@ -1308,7 +1322,18 @@ function configureSessionSecurity(ses, isIncognito = false) {
     return categories.every(cat => getEffectivePermissionForSite(origin, cat, isIncognito) === 'allow');
   });
 
-  ses.on('will-download', (_event, item) => {
+  ses.on('will-download', (event, item, webContents) => {
+    const origin = normalizeSiteOrigin(item.getURL() || (webContents && !webContents.isDestroyed() ? webContents.getURL() : ''));
+    if (origin && getEffectivePermissionForSite(origin, 'downloads', isIncognito) === 'block') {
+      console.warn(`[DOWNLOAD GATE] Blocked download from ${origin} according to site permission`);
+      if (typeof event.preventDefault === 'function') event.preventDefault();
+      try { item.cancel(); } catch (_) {}
+      if (mainWindow && !mainWindow.isDestroyed()) {
+        mainWindow.webContents.send('toast-message', `Download blocked by site permission for ${origin}`);
+      }
+      return;
+    }
+
     const downloadId = Date.now().toString(36) + Math.random().toString(36).substr(2, 5);
     const totalBytes = item.getTotalBytes();
     let fileName = item.getFilename();
@@ -1593,23 +1618,24 @@ function setupWebContentsEvents(tabObj) {
       return /accounts\.google\.com|appleid\.apple\.com|github\.com\/(login|oauth)|login\.microsoftonline\.com|login\.live\.com|auth0\.com|okta\.com|clerk\.com|clerk\.dev|supabase\.co|facebook\.com\/(dialog|v\d|oauth)|twitter\.com\/oauth|x\.com\/oauth|linkedin\.com\/oauth|stripe\.com|razorpay\.com|paypal\.com|paytm\.com|oauth|sso|saml|\/auth\/|\/signin\/|\/login\//i.test(u);
     }
 
-    if (popupDecision === 'block') {
-      const isCritical = isLegitimatePopupOrAuthFlow(url);
-      if (!isCritical) {
-        console.warn(`[SECURITY POPUP GATE] Pop-up blocked for ${tabOrigin} -> ${url}`);
-        if (mainWindow && !mainWindow.isDestroyed()) {
-          mainWindow.webContents.send('toast-message', `Pop-up blocked for ${tabOrigin || 'this site'}`);
-        }
-        return { action: 'deny' };
+    const isBlankOrBlob = !url || url === 'about:blank' || url.startsWith('blob:');
+    const isAuthOrCritical = isLegitimatePopupOrAuthFlow(url);
+
+    if (popupDecision === 'block' && !isAuthOrCritical && !isBlankOrBlob) {
+      console.warn(`[SECURITY POPUP GATE] Pop-up blocked for ${tabOrigin} -> ${url}`);
+      if (mainWindow && !mainWindow.isDestroyed()) {
+        mainWindow.webContents.send('toast-message', `Pop-up blocked for ${tabOrigin || 'this site'}`);
       }
+      return { action: 'deny' };
     }
 
-    if (isLegitimatePopupOrAuthFlow(url) || disposition === 'new-window') {
+    // Allow window popup for auth flows, window.open('') / about:blank, disposition new-window, or if user explicitly allowed popups
+    if (popupDecision === 'allow' || isAuthOrCritical || isBlankOrBlob || disposition === 'new-window') {
       return {
         action: 'allow',
         overrideBrowserWindowOptions: {
-          width: 600,
-          height: 720,
+          width: 700,
+          height: 750,
           autoHideMenuBar: true,
           webPreferences: {
             sandbox: true,
@@ -1689,7 +1715,13 @@ function setupWebContentsEvents(tabObj) {
         return;
       }
       const parsed = new URL(navigationUrl);
-      if (parsed.protocol === 'mailto:' || parsed.protocol === 'tel:' || parsed.protocol === 'sms:') {
+      const EXTERNAL_APP_PROTOCOLS = [
+        'mailto:', 'tel:', 'sms:',
+        'slack:', 'zoommtg:', 'zoomus:', 'teams:', 'msteams:',
+        'whatsapp:', 'tg:', 'discord:', 'magnet:', 'webcal:',
+        'spotify:', 'skype:'
+      ];
+      if (EXTERNAL_APP_PROTOCOLS.includes(parsed.protocol)) {
         event.preventDefault();
         shell.openExternal(navigationUrl).catch(() => {});
         return;

@@ -101,11 +101,23 @@ function isCriticalWhitelisted(targetUrl) {
       if (wl.includes('/') && full.includes(wl)) return true;
     }
 
-    if (full.includes('/recaptcha/') || full.includes('/turnstile/') || full.includes('/challenges/')) {
+    // Anti-bot, human verification, and CAPTCHA providers
+    if (full.includes('/recaptcha/') || full.includes('/turnstile/') || full.includes('/challenges/') || full.includes('/hcaptcha/')) {
       return true;
     }
 
-    if (full.includes('oauth') && (host.includes('google') || host.includes('apple') || host.includes('github') || host.includes('microsoft'))) {
+    // Universal OAuth, OpenID Connect, SAML & Single Sign-On (SSO) endpoints
+    if (/oauth|oauth2|saml|sso|openid|oidc|\/auth\/|\/signin\/|\/login\//i.test(full)) {
+      return true;
+    }
+
+    // Government, educational, and institutional domains (.gov, .mil, .edu, .ac.*, .nic.in)
+    if (/\.(gov|mil|edu)(\.[a-z]{2})?$|\.ac\.[a-z]{2}$|\.nic\.in$/i.test(host)) {
+      return true;
+    }
+
+    // Banking, financial institutions and payment subdomains
+    if (/\.bank$|\.fintech$|\.creditcard$/i.test(host) || /^(?:.*\.)?(?:banking|netbanking|ibanking|onlinebanking|pay|payment|checkout)\./i.test(host)) {
       return true;
     }
 
@@ -176,6 +188,15 @@ const SURROGATES_SCRIPT = `
   window._hsq = window._hsq || [];
   window.twq = window.twq || function() {};
   window.pintrk = window.pintrk || function() {};
+
+  // Microsoft Clarity, Hotjar, New Relic, Sentry, Adobe Satellite, Pendo
+  window.clarity = window.clarity || function() { (window.clarity.q = window.clarity.q || []).push(arguments); };
+  window.hj = window.hj || function() { (window.hj.q = window.hj.q || []).push(arguments); };
+  window._hjSettings = window._hjSettings || {};
+  window.newrelic = window.newrelic || { noticeError: function() {}, addPageAction: function() {}, setCustomAttribute: function() {} };
+  window.Sentry = window.Sentry || { captureException: function() {}, captureMessage: function() {}, init: function() {} };
+  window._satellite = window._satellite || { track: function() {}, pageBottom: function() {} };
+  window.pendo = window.pendo || { initialize: function() {}, identify: function() {}, track: function() {} };
 })();
 `;
 
@@ -414,9 +435,24 @@ function enableShieldInSession(targetSession, onStatsUpdate) {
 
   targetSession.webRequest.onHeadersReceived((details, callback) => {
     const responseHeaders = { ...details.responseHeaders };
+    
+    // Internal files and local newtab CSP
+    if (details.url.startsWith('file://') || details.url.includes('newtab.html')) {
+      responseHeaders['Content-Security-Policy'] = [
+        "default-src 'self' file: data: https://unpkg.com https://fonts.googleapis.com https://fonts.gstatic.com; script-src 'self' 'unsafe-inline' https://unpkg.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data: https: http://127.0.0.1:* http://localhost:* file:; object-src 'none'; frame-ancestors 'none';"
+      ];
+    }
+    responseHeaders['X-Content-Type-Options'] = ['nosniff'];
+
     if (currentShieldLevel === 'off' || (siteShieldOverrideChecker && siteShieldOverrideChecker(details.initiator || details.url))) {
       return callback({ responseHeaders });
     }
+
+    // Top-level navigations (mainFrame) set first-party cookies for the destination; never strip them
+    if (details.resourceType === 'mainFrame') {
+      return callback({ responseHeaders });
+    }
+
     const policy = privacyHeaderConfig.cookiePolicy || 'block-third-party';
 
     if (policy === 'block-all') {
