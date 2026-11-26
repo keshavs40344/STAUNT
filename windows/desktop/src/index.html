@@ -2600,6 +2600,75 @@
           <button type="button" id="btnRefreshMemoryStats" class="btn-cancel" style="font-size:11px; padding:4px 10px;">Refresh</button>
         </div>
 
+        <!-- Autonomous Diagnostics & System Health -->
+        <div class="modal-section-title" style="margin-top: 14px;">Autonomous Diagnostics &amp; System Health</div>
+        <div style="font-size: 11px; color: #94a3b8; margin-bottom: 8px;">
+          Autonomous diagnostics, verified self-healing, and real-time status across browser subsystems.
+        </div>
+        <div id="systemHealthSubsystemsGrid" style="display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 10px;">
+          <div style="padding: 8px 10px; background: rgba(0,0,0,0.25); border: 1px solid var(--staunt-border-medium); border-radius: 6px;">
+            <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 4px;">
+              <span style="font-size: 11.5px; font-weight: 600; color: #f8fafc;">Runtime &amp; Engine</span>
+              <span class="badge" id="healthBadge-runtime" style="font-size: 9.5px; padding: 2px 6px; border-radius: 4px; background: #064e3b; color: #34d399;">Healthy</span>
+            </div>
+            <div id="healthMsg-runtime" style="font-size: 10.5px; color: #94a3b8;">Electron/Chromium normal</div>
+          </div>
+          <div style="padding: 8px 10px; background: rgba(0,0,0,0.25); border: 1px solid var(--staunt-border-medium); border-radius: 6px;">
+            <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 4px;">
+              <span style="font-size: 11.5px; font-weight: 600; color: #f8fafc;">Storage Integrity</span>
+              <span class="badge" id="healthBadge-storage" style="font-size: 9.5px; padding: 2px 6px; border-radius: 4px; background: #064e3b; color: #34d399;">Healthy</span>
+            </div>
+            <div id="healthMsg-storage" style="font-size: 10.5px; color: #94a3b8;">All vaults verified</div>
+          </div>
+          <div style="padding: 8px 10px; background: rgba(0,0,0,0.25); border: 1px solid var(--staunt-border-medium); border-radius: 6px;">
+            <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 4px;">
+              <span style="font-size: 11.5px; font-weight: 600; color: #f8fafc;">Password Vault</span>
+              <span class="badge" id="healthBadge-vault" style="font-size: 9.5px; padding: 2px 6px; border-radius: 4px; background: #064e3b; color: #34d399;">Healthy</span>
+            </div>
+            <div id="healthMsg-vault" style="font-size: 10.5px; color: #94a3b8;">AES-256-GCM secure</div>
+          </div>
+          <div style="padding: 8px 10px; background: rgba(0,0,0,0.25); border: 1px solid var(--staunt-border-medium); border-radius: 6px;">
+            <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 4px;">
+              <span style="font-size: 11.5px; font-weight: 600; color: #f8fafc;">IPC Communication</span>
+              <span class="badge" id="healthBadge-ipc" style="font-size: 9.5px; padding: 2px 6px; border-radius: 4px; background: #064e3b; color: #34d399;">Healthy</span>
+            </div>
+            <div id="healthMsg-ipc" style="font-size: 10.5px; color: #94a3b8;">Handlers operational</div>
+          </div>
+          <div style="padding: 8px 10px; background: rgba(0,0,0,0.25); border: 1px solid var(--staunt-border-medium); border-radius: 6px;">
+            <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 4px;">
+              <span style="font-size: 11.5px; font-weight: 600; color: #f8fafc;">Tabs &amp; Renderers</span>
+              <span class="badge" id="healthBadge-tabs" style="font-size: 9.5px; padding: 2px 6px; border-radius: 4px; background: #064e3b; color: #34d399;">Healthy</span>
+            </div>
+            <div id="healthMsg-tabs" style="font-size: 10.5px; color: #94a3b8;">Renderers isolated</div>
+          </div>
+          <div style="padding: 8px 10px; background: rgba(0,0,0,0.25); border: 1px solid var(--staunt-border-medium); border-radius: 6px;">
+            <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 4px;">
+              <span style="font-size: 11.5px; font-weight: 600; color: #f8fafc;">Downloads Engine</span>
+              <span class="badge" id="healthBadge-downloads" style="font-size: 9.5px; padding: 2px 6px; border-radius: 4px; background: #064e3b; color: #34d399;">Healthy</span>
+            </div>
+            <div id="healthMsg-downloads" style="font-size: 10.5px; color: #94a3b8;">Disk destination ready</div>
+          </div>
+          <div style="padding: 8px 10px; background: rgba(0,0,0,0.25); border: 1px solid var(--staunt-border-medium); border-radius: 6px;">
+            <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 4px;">
+              <span style="font-size: 11.5px; font-weight: 600; color: #f8fafc;">Memory &amp; Perf</span>
+              <span class="badge" id="healthBadge-memory" style="font-size: 9.5px; padding: 2px 6px; border-radius: 4px; background: #064e3b; color: #34d399;">Healthy</span>
+            </div>
+            <div id="healthMsg-memory" style="font-size: 10.5px; color: #94a3b8;">Working set nominal</div>
+          </div>
+          <div style="padding: 8px 10px; background: rgba(0,0,0,0.25); border: 1px solid var(--staunt-border-medium); border-radius: 6px;">
+            <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 4px;">
+              <span style="font-size: 11.5px; font-weight: 600; color: #f8fafc;">Self-Healing</span>
+              <span class="badge" id="healthBadge-recovery" style="font-size: 9.5px; padding: 2px 6px; border-radius: 4px; background: #064e3b; color: #34d399;">Active</span>
+            </div>
+            <div id="healthMsg-recovery" style="font-size: 10.5px; color: #94a3b8;">Deterministic auto-repair</div>
+          </div>
+        </div>
+        <div style="display: flex; gap: 8px; align-items: center; justify-content: space-between; margin-bottom: 8px;">
+          <button type="button" class="btn-cancel" id="btnRunDiagnostics" style="padding: 5px 12px; font-size: 11.5px; color: #f8fafc;">Run Full Diagnostics</button>
+          <button type="button" class="btn-cancel" id="btnExportDiagnostics" style="padding: 5px 12px; font-size: 11.5px; color: var(--accent-gold);">Export Report</button>
+        </div>
+        <div id="systemHealthDetailsLog" style="display: none; max-height: 100px; overflow-y: auto; font-family: monospace; font-size: 10.5px; padding: 6px 8px; background: rgba(0,0,0,0.3); border-radius: 4px; border: 1px solid var(--staunt-border-medium); color: #cbd5e1; margin-bottom: 8px;"></div>
+
         <!-- Clear Browsing Data -->
         <div class="modal-section-title" style="margin-top: 14px;">Clear Browsing Data</div>
         <div class="modal-row">
@@ -3820,6 +3889,74 @@
           } catch (_) {
             memDisplay.textContent = 'Error querying memory stats';
           }
+        }
+      });
+
+      // Autonomous Diagnostics & System Health UI
+      function updateSystemHealthDisplay(summary) {
+        if (!summary || !summary.subsystems) return;
+        const statusColors = {
+          healthy: { bg: '#064e3b', fg: '#34d399', text: 'Healthy' },
+          warning: { bg: '#78350f', fg: '#fbbf24', text: 'Warning' },
+          repairing: { bg: '#164e63', fg: '#38bdf8', text: 'Repairing' },
+          recovered: { bg: '#1e3a8a', fg: '#60a5fa', text: 'Recovered' },
+          action_required: { bg: '#7c2d12', fg: '#fb923c', text: 'Action Needed' },
+          critical: { bg: '#7f1d1d', fg: '#f87171', text: 'Critical' }
+        };
+
+        for (const [key, sub] of Object.entries(summary.subsystems)) {
+          const badge = document.getElementById(`healthBadge-${key}`);
+          const msg = document.getElementById(`healthMsg-${key}`);
+          if (badge && sub) {
+            const conf = statusColors[sub.status] || statusColors.healthy;
+            badge.style.background = conf.bg;
+            badge.style.color = conf.fg;
+            badge.textContent = conf.text;
+          }
+          if (msg && sub && sub.message) {
+            msg.textContent = sub.message.slice(0, 48);
+          }
+        }
+      }
+
+      if (typeof api.getSystemHealth === 'function') {
+        api.getSystemHealth().then(updateSystemHealthDisplay).catch(() => {});
+      }
+      if (typeof api.onSystemHealthUpdated === 'function') {
+        api.onSystemHealthUpdated(updateSystemHealthDisplay);
+      }
+
+      document.getElementById('btnRunDiagnostics')?.addEventListener('click', async () => {
+        const btn = document.getElementById('btnRunDiagnostics');
+        const log = document.getElementById('systemHealthDetailsLog');
+        if (btn) btn.textContent = 'Running...';
+        if (typeof api.runSystemDiagnostics === 'function') {
+          try {
+            const res = await api.runSystemDiagnostics();
+            if (btn) btn.textContent = 'Run Full Diagnostics';
+            if (res && res.summary) updateSystemHealthDisplay(res.summary);
+            if (log) {
+              log.style.display = 'block';
+              log.textContent = `Diagnostic check complete at ${new Date().toLocaleTimeString()}.\nIssues detected: ${res.issuesFound.length}\nRepairs performed: ${res.repairsPerformed.length}\nOverall health: ${res.summary.overall.toUpperCase()}`;
+            }
+          } catch (err) {
+            if (btn) btn.textContent = 'Run Full Diagnostics';
+            if (log) {
+              log.style.display = 'block';
+              log.textContent = `Diagnostic execution error: ${err.message}`;
+            }
+          }
+        }
+      });
+
+      document.getElementById('btnExportDiagnostics')?.addEventListener('click', async () => {
+        if (typeof api.exportDiagnosticReport === 'function') {
+          try {
+            const res = await api.exportDiagnosticReport();
+            if (res && res.ok && res.filePath) {
+              showToast(`Exported report to ${res.filePath.split(/[\\/]/).pop()}`);
+            }
+          } catch (_) {}
         }
       });
 

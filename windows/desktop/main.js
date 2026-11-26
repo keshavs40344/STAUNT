@@ -36,47 +36,18 @@ const USER_DATA_PATH = app.getPath('userData');
 const WINDOW_STATE_FILE = path.join(USER_DATA_PATH, 'window-state.json');
 
 // =============================================================================
-// RESILIENT ATOMIC JSON STORAGE UTILITIES (Zero Corruption & .bak Recovery)
+// INTERNAL AUTOMATION ENGINE (Diagnostics, Self-Healing, Storage Integrity & Vault)
 // =============================================================================
+const { createAutomationEngine, SubsystemStatus, FailureCategory } = require('./src/internal');
+const automationEngine = createAutomationEngine(USER_DATA_PATH);
+const { healthMonitor, storageIntegrity, selfHealing, vaultManager, diagnostics } = automationEngine;
+
 function atomicWriteJson(filePath, data) {
-  try {
-    const tempFile = `${filePath}.${Date.now()}.${Math.random().toString(36).substr(2, 6)}.tmp`;
-    const bakFile = `${filePath}.bak`;
-    const jsonContent = typeof data === 'string' ? data : JSON.stringify(data, null, 2);
-    fs.writeFileSync(tempFile, jsonContent, 'utf-8');
-    if (fs.existsSync(filePath)) {
-      try {
-        fs.copyFileSync(filePath, bakFile);
-      } catch (e) {}
-    }
-    fs.renameSync(tempFile, filePath);
-  } catch (err) {
-    console.warn(`[ATOMIC WRITE ERROR] Failed writing ${filePath}:`, err.message);
-    try {
-      fs.writeFileSync(filePath, typeof data === 'string' ? data : JSON.stringify(data, null, 2), 'utf-8');
-    } catch (e) {}
-  }
+  return storageIntegrity.writeJsonAtomicSync(filePath, data);
 }
 
 function readJsonWithBak(filePath, fallback = null) {
-  try {
-    if (fs.existsSync(filePath)) {
-      return JSON.parse(fs.readFileSync(filePath, 'utf-8'));
-    }
-  } catch (err) {
-    console.warn(`[STORAGE RESILIENCE] Primary file corrupted: ${filePath}, attempting .bak restore:`, err.message);
-    const bakFile = `${filePath}.bak`;
-    try {
-      if (fs.existsSync(bakFile)) {
-        const restored = JSON.parse(fs.readFileSync(bakFile, 'utf-8'));
-        atomicWriteJson(filePath, restored);
-        return restored;
-      }
-    } catch (bakErr) {
-      console.error(`[STORAGE RESILIENCE] Backup restore failed for ${bakFile}:`, bakErr.message);
-    }
-  }
-  return fallback;
+  return storageIntegrity.readJsonSafe(filePath, fallback);
 }
 
 const DEFAULT_WINDOW_BOUNDS = {
@@ -532,52 +503,13 @@ function ensureReadingListDB() {
 }
 
 // =============================================================================
-// PHASE 9: PASSWORD VAULT (AES-256-GCM, PBKDF2 — Zero Plaintext on Disk)
+// PHASE 9: HARDENED PASSWORD VAULT (AES-256-GCM DEK + Scrypt KDF / OS safeStorage)
 // =============================================================================
-const crypto = require('crypto');
-const CREDENTIALS_FILE = path.join(USER_DATA_PATH, 'staunt_credentials.json');
-let credentialsDB = [];
-let credentialsDBLoaded = false;
 function ensureCredentialsDB() {
-  if (!credentialsDBLoaded) {
-    credentialsDB = readJsonWithBak(CREDENTIALS_FILE, []) || [];
-    if (!Array.isArray(credentialsDB)) credentialsDB = [];
-    credentialsDBLoaded = true;
+  if (vaultManager && !vaultManager.isUnlocked()) {
+    vaultManager.initialize();
   }
-  return credentialsDB;
-}
-
-// Key derivation: machine-local, stable, never stored externally
-function getVaultKey() {
-  const seed = crypto.createHash('sha256')
-    .update(USER_DATA_PATH + 'STAUNT_VAULT_V1_KEY')
-    .digest();
-  return crypto.scryptSync(seed, 'staunt-credentials-salt-v1', 32);
-}
-
-function encryptCredential(plaintext) {
-  const key = getVaultKey();
-  const iv = crypto.randomBytes(12);
-  const cipher = crypto.createCipheriv('aes-256-gcm', key, iv);
-  const enc = Buffer.concat([cipher.update(plaintext, 'utf8'), cipher.final()]);
-  const tag = cipher.getAuthTag();
-  return JSON.stringify({ iv: iv.toString('hex'), enc: enc.toString('hex'), tag: tag.toString('hex') });
-}
-
-function decryptCredential(stored) {
-  try {
-    const key = getVaultKey();
-    const { iv, enc, tag } = JSON.parse(stored);
-    const decipher = crypto.createDecipheriv('aes-256-gcm', key, Buffer.from(iv, 'hex'));
-    decipher.setAuthTag(Buffer.from(tag, 'hex'));
-    return decipher.update(Buffer.from(enc, 'hex')) + decipher.final('utf8');
-  } catch (_) {
-    return null;
-  }
-}
-
-function saveCredentialsDB() {
-  atomicWriteJson(CREDENTIALS_FILE, credentialsDB);
+  return vaultManager;
 }
 
 // =============================================================================
@@ -1949,6 +1881,18 @@ function setupWebContentsEvents(tabObj) {
     recoverCrashedTab(tabObj, details.reason);
   });
 
+  wc.on('unresponsive', () => {
+    console.warn(`[UNRESPONSIVE GUARD] Tab ${tabObj.id} became unresponsive.`);
+    healthMonitor.handleUnresponsiveTab(tabObj);
+    if (mainWindow && !mainWindow.isDestroyed()) {
+      mainWindow.webContents.send('tab-unresponsive', { tabId: tabObj.id });
+    }
+  });
+
+  wc.on('responsive', () => {
+    healthMonitor.updateSubsystem('tabs', SubsystemStatus.HEALTHY, 'All renderers responsive');
+  });
+
   // Find In Page Result Listener (wires match ordinal & count back to renderer)
   wc.on('found-in-page', (_event, result) => {
     if (tabObj.id === activeTabId && mainWindow && !mainWindow.isDestroyed()) {
@@ -2056,8 +2000,8 @@ function setupWebContentsEvents(tabObj) {
 
     // Check credentials available for origin and notify renderer
     const origin = normalizeSiteOrigin(loadedUrl);
-    if (origin && !tabObj.isIncognito && ensureCredentialsDB().length > 0) {
-      const matching = credentialsDB.filter(c => c.origin === origin);
+    if (origin && !tabObj.isIncognito && !vaultManager.isVaultLocked()) {
+      const matching = vaultManager.getCredentialsForOrigin(origin);
       if (matching.length > 0 && mainWindow && !mainWindow.isDestroyed()) {
         mainWindow.webContents.send('credentials-available-for-page', {
           tabId: tabObj.id,
@@ -2292,7 +2236,9 @@ function switchTab(tabId) {
 
     // Send credentials available notification on tab switch
     const targetOrigin = normalizeSiteOrigin(targetTab.url);
-    const matching = targetOrigin && !targetTab.isIncognito ? ensureCredentialsDB().filter(c => c.origin === targetOrigin) : [];
+    const matching = targetOrigin && !targetTab.isIncognito && !vaultManager.isVaultLocked()
+      ? vaultManager.getCredentialsForOrigin(targetOrigin)
+      : [];
     mainWindow.webContents.send('credentials-available-for-page', {
       tabId: targetTab.id,
       origin: targetOrigin,
@@ -2534,6 +2480,13 @@ function wakeHibernatedTab(tab) {
 
 function recoverCrashedTab(tabObj, reason) {
   if (!tabObj || !tabs.has(tabObj.id)) return;
+  healthMonitor.recordEvent({
+    subsystem: 'tabs',
+    type: 'crash',
+    severity: 'warning',
+    message: `Tab ${tabObj.id} (${tabObj.title || tabObj.url}) terminated (${reason || 'crashed'})`,
+    details: { tabId: tabObj.id, url: tabObj.url, reason }
+  });
   tabObj.isError = true;
   tabObj.failedUrl = tabObj.url;
   tabObj.title = 'Tab Crashed';
@@ -4912,86 +4865,59 @@ ipcMain.handle('clear-browsing-data-selective', async (e, payload) => {
 });
 
 // =============================================================================
-// PHASE 9: PASSWORD VAULT IPC HANDLERS
+// PHASE 9: HARDENED PASSWORD VAULT IPC HANDLERS
 // =============================================================================
 
 ipcMain.handle('get-credentials', (e, origin) => {
   if (!verifyIpcSender(e)) return [];
-  ensureCredentialsDB();
+  if (vaultManager.isVaultLocked()) return [];
   const org = String(origin || '').trim().toLowerCase();
   if (!org) return [];
-  return credentialsDB
-    .filter(c => c.origin === org)
-    .map(c => ({ id: c.id, origin: c.origin, username: c.username, createdAt: c.createdAt, updatedAt: c.updatedAt }));
+  return vaultManager.getCredentialsForOrigin(org);
 });
 
 ipcMain.handle('save-credential', (e, payload) => {
   if (!verifyIpcSender(e)) return { ok: false, error: 'Unauthorized' };
-  ensureCredentialsDB();
-  const { origin, username, password } = payload || {};
-  const org = String(origin || '').trim().toLowerCase().slice(0, 512);
-  const user = String(username || '').trim().slice(0, 256);
-  const pass = String(password || '').slice(0, 1024);
-  if (!org || !pass) return { ok: false, error: 'origin and password required' };
-  const encPass = encryptCredential(pass);
-  const existing = credentialsDB.findIndex(c => c.origin === org && c.username === user);
-  const now = Date.now();
-  if (existing !== -1) {
-    credentialsDB[existing].encryptedPassword = encPass;
-    credentialsDB[existing].updatedAt = now;
-  } else {
-    credentialsDB.unshift({
-      id: now.toString(36) + Math.random().toString(36).substr(2, 6),
-      origin: org,
-      username: user,
-      encryptedPassword: encPass,
-      createdAt: now,
-      updatedAt: now
-    });
+  if (vaultManager.isVaultLocked()) {
+    return { ok: false, error: 'Vault is locked. Unlock vault before saving credentials.' };
   }
-  saveCredentialsDB();
-  return { ok: true };
+  const { origin, username, password } = payload || {};
+  return vaultManager.saveCredential(origin, username, password);
 });
 
 ipcMain.handle('delete-credential', (e, id) => {
   if (!verifyIpcSender(e)) return { ok: false, error: 'Unauthorized' };
-  ensureCredentialsDB();
-  const cleanId = String(id || '').trim().slice(0, 64);
-  const before = credentialsDB.length;
-  credentialsDB = credentialsDB.filter(c => c.id !== cleanId);
-  if (credentialsDB.length < before) {
-    saveCredentialsDB();
-    return { ok: true };
-  }
-  return { ok: false, error: 'Not found' };
+  if (vaultManager.isVaultLocked()) return { ok: false, error: 'Vault is locked' };
+  return vaultManager.deleteCredential(id);
 });
 
 ipcMain.handle('fill-credential', (e, id) => {
   if (!verifyIpcSender(e)) return null;
-  ensureCredentialsDB();
+  if (vaultManager.isVaultLocked()) return null;
   const cleanId = String(id || '').trim().slice(0, 64);
-  const cred = credentialsDB.find(c => c.id === cleanId);
-  if (!cred) return null;
-  const password = decryptCredential(cred.encryptedPassword);
+  const password = vaultManager.getPassword(cleanId);
   if (password === null) return null;
-  return { username: cred.username, password };
+  const creds = vaultManager.getAllCredentials();
+  const found = creds.find(c => c.id === cleanId);
+  return { username: found ? found.username : '', password };
 });
 
 ipcMain.handle('autofill-active-tab', async (e, credId) => {
   if (!verifyIpcSender(e)) return { ok: false, error: 'Unauthorized' };
-  ensureCredentialsDB();
+  if (vaultManager.isVaultLocked()) return { ok: false, error: 'Vault is locked' };
   const tab = tabs.get(activeTabId);
   if (!tab || !tab.view || !tab.view.webContents || tab.view.webContents.isDestroyed()) {
     return { ok: false, error: 'No active tab' };
   }
   const cleanId = String(credId || '').trim();
-  const cred = credentialsDB.find(c => c.id === cleanId);
+  const creds = vaultManager.getAllCredentials();
+  const cred = creds.find(c => c.id === cleanId);
   if (!cred) return { ok: false, error: 'Credential not found' };
   const tabOrigin = normalizeSiteOrigin(tab.view.webContents.getURL());
   if (tabOrigin !== cred.origin) {
     return { ok: false, error: 'Origin mismatch' };
   }
-  const plainPassword = decryptCredential(cred.encryptedPassword);
+  const plainPassword = vaultManager.getPassword(cleanId);
   if (!plainPassword) return { ok: false, error: 'Decryption failed' };
 
   try {
@@ -5021,80 +4947,57 @@ ipcMain.handle('autofill-active-tab', async (e, credId) => {
   }
 });
 
-let isVaultUnlocked = true;
-function isVaultCurrentlyLocked() {
-  if (!settingsDB || !settingsDB.masterPasswordHash) return false;
-  return !isVaultUnlocked;
-}
-function hashMasterPassword(password, salt) {
-  return crypto.scryptSync(password, salt || 'staunt-master-salt-v1', 32).toString('hex');
-}
-
 ipcMain.handle('is-vault-locked', (e) => {
-  if (!verifyIpcSender(e)) return { locked: false, hasMasterPassword: false };
+  if (!verifyIpcSender(e)) return { locked: true, hasMasterPassword: false };
   return {
-    locked: isVaultCurrentlyLocked(),
-    hasMasterPassword: Boolean(settingsDB && settingsDB.masterPasswordHash)
+    locked: vaultManager.isVaultLocked(),
+    hasMasterPassword: vaultManager.hasMasterPassword()
   };
 });
 
 ipcMain.handle('unlock-vault', (e, password) => {
   if (!verifyIpcSender(e)) return { ok: false, error: 'Unauthorized' };
-  if (!settingsDB || !settingsDB.masterPasswordHash) {
-    isVaultUnlocked = true;
-    return { ok: true };
+  const res = vaultManager.unlock(String(password || ''));
+  if (res.ok && mainWindow && !mainWindow.isDestroyed()) {
+    mainWindow.webContents.send('vault-status-changed', {
+      locked: false,
+      hasMasterPassword: vaultManager.hasMasterPassword()
+    });
   }
-  const inputPwd = String(password || '');
-  const salt = settingsDB.masterPasswordSalt || 'staunt-master-salt-v1';
-  const inputHash = hashMasterPassword(inputPwd, salt);
-  if (inputHash === settingsDB.masterPasswordHash) {
-    isVaultUnlocked = true;
-    return { ok: true };
-  }
-  return { ok: false, error: 'Incorrect master password' };
+  return res;
 });
 
 ipcMain.handle('lock-vault', (e) => {
   if (!verifyIpcSender(e)) return { ok: false };
-  if (settingsDB && settingsDB.masterPasswordHash) {
-    isVaultUnlocked = false;
+  const res = vaultManager.lock();
+  if (mainWindow && !mainWindow.isDestroyed()) {
+    mainWindow.webContents.send('vault-status-changed', {
+      locked: true,
+      hasMasterPassword: vaultManager.hasMasterPassword()
+    });
   }
-  return { ok: true, locked: isVaultCurrentlyLocked() };
+  return res;
 });
 
 ipcMain.handle('set-master-password', (e, payload) => {
   if (!verifyIpcSender(e)) return { ok: false, error: 'Unauthorized' };
   const currentPwd = String(payload && payload.currentPassword || '');
   const newPwd = String(payload && payload.newPassword || '').trim();
-  if (settingsDB && settingsDB.masterPasswordHash) {
-    const salt = settingsDB.masterPasswordSalt || 'staunt-master-salt-v1';
-    const checkHash = hashMasterPassword(currentPwd, salt);
-    if (checkHash !== settingsDB.masterPasswordHash) {
-      return { ok: false, error: 'Current master password incorrect' };
-    }
+  const res = vaultManager.setMasterPassword(currentPwd, newPwd);
+  if (res.ok && mainWindow && !mainWindow.isDestroyed()) {
+    mainWindow.webContents.send('vault-status-changed', {
+      locked: vaultManager.isVaultLocked(),
+      hasMasterPassword: vaultManager.hasMasterPassword()
+    });
   }
-  if (!newPwd) {
-    delete settingsDB.masterPasswordHash;
-    delete settingsDB.masterPasswordSalt;
-    isVaultUnlocked = true;
-  } else {
-    const salt = crypto.randomBytes(16).toString('hex');
-    settingsDB.masterPasswordSalt = salt;
-    settingsDB.masterPasswordHash = hashMasterPassword(newPwd, salt);
-    isVaultUnlocked = true;
-  }
-  saveSettingsDB();
-  return { ok: true, hasMasterPassword: Boolean(settingsDB && settingsDB.masterPasswordHash) };
+  return res;
 });
 
 ipcMain.handle('copy-credential-password', (e, credId) => {
   if (!verifyIpcSender(e)) return { ok: false, error: 'Unauthorized' };
-  if (isVaultCurrentlyLocked()) return { ok: false, error: 'Vault is locked' };
-  ensureCredentialsDB();
+  if (vaultManager.isVaultLocked()) return { ok: false, error: 'Vault is locked' };
   const cleanId = String(credId || '').trim();
-  const cred = credentialsDB.find(c => c.id === cleanId);
-  if (!cred) return { ok: false, error: 'Credential not found' };
-  const plain = decryptCredential(cred.encryptedPassword);
+  const plain = vaultManager.getPassword(cleanId);
   if (!plain) return { ok: false, error: 'Decryption failed' };
   clipboard.writeText(plain);
   return { ok: true };
@@ -5102,46 +5005,67 @@ ipcMain.handle('copy-credential-password', (e, credId) => {
 
 ipcMain.handle('update-credential', (e, payload) => {
   if (!verifyIpcSender(e)) return { ok: false, error: 'Unauthorized' };
-  if (isVaultCurrentlyLocked()) return { ok: false, error: 'Vault is locked' };
-  ensureCredentialsDB();
+  if (vaultManager.isVaultLocked()) return { ok: false, error: 'Vault is locked' };
   const cleanId = String(payload && payload.id || '').trim();
-  const cred = credentialsDB.find(c => c.id === cleanId);
+  const creds = vaultManager.getAllCredentials();
+  const cred = creds.find(c => c.id === cleanId);
   if (!cred) return { ok: false, error: 'Credential not found' };
-  if (typeof payload.username === 'string') cred.username = payload.username.trim().slice(0, 256);
-  if (typeof payload.password === 'string' && payload.password) {
-    cred.encryptedPassword = encryptCredential(payload.password);
-  }
-  cred.updatedAt = Date.now();
-  saveCredentialsDB();
-  return { ok: true };
+  const user = (typeof payload.username === 'string') ? payload.username.trim() : cred.username;
+  const pass = (typeof payload.password === 'string' && payload.password) ? payload.password : vaultManager.getPassword(cleanId);
+  if (!pass) return { ok: false, error: 'Password required' };
+  vaultManager.deleteCredential(cleanId);
+  return vaultManager.saveCredential(cred.origin, user, pass);
 });
 
 ipcMain.handle('get-all-credentials', (e) => {
   if (!verifyIpcSender(e)) return [];
-  if (isVaultCurrentlyLocked()) return [];
-  ensureCredentialsDB();
-  return credentialsDB.map(c => ({
-    id: c.id,
-    origin: c.origin,
-    username: c.username,
-    createdAt: c.createdAt,
-    updatedAt: c.updatedAt
-  }));
+  if (vaultManager.isVaultLocked()) return [];
+  return vaultManager.getAllCredentials();
 });
 
 ipcMain.handle('check-saved-credential', (e, origin) => {
   if (!verifyIpcSender(e)) return false;
-  ensureCredentialsDB();
+  if (vaultManager.isVaultLocked()) return false;
   const org = String(origin || '').trim().toLowerCase();
-  return credentialsDB.some(c => c.origin === org);
+  return vaultManager.hasCredential(org);
 });
 
 ipcMain.handle('delete-all-credentials', (e) => {
   if (!verifyIpcSender(e)) return { ok: false };
-  ensureCredentialsDB();
-  credentialsDB = [];
-  saveCredentialsDB();
-  return { ok: true };
+  if (vaultManager.isVaultLocked()) return { ok: false, error: 'Vault is locked' };
+  return vaultManager.deleteAllCredentials();
+});
+
+// =============================================================================
+// SYSTEM HEALTH & AUTONOMOUS DIAGNOSTICS IPC HANDLERS
+// =============================================================================
+ipcMain.handle('get-system-health', (e) => {
+  if (!verifyIpcSender(e)) return null;
+  return healthMonitor.getHealthSummary();
+});
+
+ipcMain.handle('run-system-diagnostics', async (e) => {
+  if (!verifyIpcSender(e)) return null;
+  return await healthMonitor.runStartupSelfCheck({
+    downloadPath: settingsDB.downloadPath
+  });
+});
+
+ipcMain.handle('export-diagnostic-report', async (e) => {
+  if (!verifyIpcSender(e)) return null;
+  const report = healthMonitor.exportDiagnosticReport();
+  if (mainWindow && !mainWindow.isDestroyed()) {
+    const { canceled, filePath } = await dialog.showSaveDialog(mainWindow, {
+      title: 'Export Diagnostic Report',
+      defaultPath: `staunt-health-report-${Date.now()}.json`,
+      filters: [{ name: 'JSON Files', extensions: ['json'] }]
+    });
+    if (!canceled && filePath) {
+      fs.writeFileSync(filePath, JSON.stringify(report, null, 2), 'utf8');
+      return { ok: true, filePath };
+    }
+  }
+  return { ok: false, report };
 });
 
 // =============================================================================
@@ -5319,8 +5243,23 @@ if (!gotTheSingleInstanceLock) {
     } catch (_) {}
   }
 
-  app.whenReady().then(() => {
+  app.whenReady().then(async () => {
+    try {
+      await healthMonitor.runStartupSelfCheck({
+        downloadPath: settingsDB.downloadPath
+      });
+    } catch (e) {
+      console.warn('[HEALTH MONITOR] Startup self-check warning:', e.message);
+    }
+
     createMainWindow();
+
+    healthMonitor.onHealthUpdated((summary) => {
+      if (mainWindow && !mainWindow.isDestroyed()) {
+        mainWindow.webContents.send('system-health-updated', summary);
+      }
+    });
+
     app.on('activate', () => {
       if (BrowserWindow.getAllWindows().length === 0) createMainWindow();
     });
@@ -5328,6 +5267,7 @@ if (!gotTheSingleInstanceLock) {
 }
 
 app.on('before-quit', () => {
+  healthMonitor.stop();
   flushHistorySync();
   flushDownloadsSync();
 });

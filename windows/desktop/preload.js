@@ -252,6 +252,16 @@ const secureAPI = Object.freeze({
   clearCacheAsync: () => ipcRenderer.invoke('clear-browser-cache-async'),
   getRuntimeStats: () => ipcRenderer.invoke('get-runtime-stats'),
   getMemoryStats: () => ipcRenderer.invoke('get-memory-stats'),
+  getSystemHealth: () => ipcRenderer.invoke('get-system-health'),
+  runSystemDiagnostics: () => ipcRenderer.invoke('run-system-diagnostics'),
+  exportDiagnosticReport: () => ipcRenderer.invoke('export-diagnostic-report'),
+  onSystemHealthUpdated: (callback) => {
+    if (typeof callback === 'function') {
+      const sub = (_e, summary) => callback(summary);
+      ipcRenderer.on('system-health-updated', sub);
+      return () => ipcRenderer.removeListener('system-health-updated', sub);
+    }
+  },
 
   toggleDevTools: () => {
     ipcRenderer.send('toggle-devtools');

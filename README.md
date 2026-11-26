@@ -75,7 +75,9 @@ STAUNT/
   - `GET /download/android` — Real Android APK package download
 
 ### 2. STAUNT Browser for Windows
-- **Engine**: Genuine Chromium core running on Electron v33 runtime with multi-process architecture and `WebContentsView`.
+- **Engine**: Genuine Chromium core running on Electron 45.4.1 (Chromium 156.0.8078.100, Node 24.22.3) with multi-process architecture and `WebContentsView`.
+- **Internal Automation & Self-Healing Engine**: Autonomous diagnostics, 8-subsystem health tracking (`runtime`, `storage`, `vault`, `ipc`, `tabs`, `downloads`, `memory`, `recovery`), loop-prevented self-healing, corruption recovery with forensic preservation, and sanitized diagnostics.
+- **Hardened Password Vault v2**: AES-256-GCM authenticated encryption, random 256-bit DEK, Scrypt KDF (`N=16384, r=8, p=1`), OS DPAPI fallback, and strict locked-state fail-closed IPC enforcement.
 - **Search Sovereignty**: 24 built-in global and privacy search engines with fully visible operational addresses, plus arbitrary custom search URL templates (`%s`, `{query}`, `{searchTerms}`).
 - **Living Ambient Interface**: 8 offline living backdrop scenes with subtle natural motion (Living Sky, Mountain Escape, Aurora, Ocean Depths, Living Cosmos, Ambient Flow, Midnight Slate, Warm Cloud).
 - **Features**: Complete native tab lifecycle, smart omnibox URL vs search classification, bookmarks vault, history vault, atomic two-phase commit JSON settings persistence, three-dot menu, and native window controls with 0px bounds drift protection.

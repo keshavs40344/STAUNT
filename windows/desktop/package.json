@@ -1,6 +1,6 @@
 {
   "name": "staunt-browser",
-  "version": "2.0.1",
+  "version": "2.0.2",
   "description": "Staunt Browser Ultra — Desktop Browser",
   "main": "main.js",
   "author": "VASTUDA Sovereign Systems",
@@ -19,7 +19,7 @@
     "http-proxy-middleware": "^3.0.0"
   },
   "devDependencies": {
-    "electron": "^33.4.11",
+    "electron": "45.4.1",
     "electron-builder": "^25.1.8"
   },
   "build": {
