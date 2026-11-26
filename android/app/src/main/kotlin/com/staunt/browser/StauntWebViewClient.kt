@@ -12,6 +12,7 @@ class StauntWebViewClient(
     private val context: Context,
     private val adBlockEngine: AdBlockEngine,
     private val historyDb: HistoryDb,
+    private val isIncognito: () -> Boolean = { false },
     private val onPageStarted: (String) -> Unit,
     private val onPageFinished: (String, String?) -> Unit
 ) : WebViewClient() {
@@ -104,8 +105,9 @@ class StauntWebViewClient(
 
     override fun doUpdateVisitedHistory(view: WebView, url: String, isReload: Boolean) {
         super.doUpdateVisitedHistory(view, url, isReload)
-        // Issue 5 fix: skip internal asset/blank pages from persisted history
+        // Skip internal asset/blank pages and incognito private sessions from persisted history
         if (!isReload && url.isNotBlank()
+            && !isIncognito()
             && !url.startsWith("file://")
             && !url.startsWith("about:")
             && !url.startsWith("data:")) {

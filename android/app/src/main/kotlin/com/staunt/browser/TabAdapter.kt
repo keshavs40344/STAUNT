@@ -29,9 +29,13 @@ class TabAdapter(
 
     override fun onBindViewHolder(holder: TabViewHolder, position: Int) {
         val tab = tabs[position]
-        holder.tvTitle.text = if (tab.title.isNotBlank()) tab.title else (if (tab.url.isNotBlank()) tab.url else "New Tab")
+        val prefix = if (tab.isIncognito) "🕶️ " else ""
+        val baseTitle = if (tab.title.isNotBlank()) tab.title else (if (tab.url.isNotBlank()) tab.url else (if (tab.isIncognito) "Incognito Tab" else "New Tab"))
+        holder.tvTitle.text = "$prefix$baseTitle"
         
-        if (tab.favicon != null) {
+        if (tab.isIncognito) {
+            holder.ivFavicon.setImageResource(R.drawable.ic_shield)
+        } else if (tab.favicon != null) {
             holder.ivFavicon.setImageBitmap(tab.favicon)
         } else {
             holder.ivFavicon.setImageResource(R.drawable.ic_staunt_globe)

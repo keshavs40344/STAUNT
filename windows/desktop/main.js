@@ -2180,8 +2180,12 @@ function setupWebContentsEvents(tabObj) {
       { type: 'separator' },
       ...(isSafeHttpUrl(wc.getURL()) ? [
         { label: 'View Page Source', click: () => createTab('view-source:' + wc.getURL(), { workspaceId: tabObj.workspaceId, isIncognito: tabObj.isIncognito }) },
+        { label: 'Print...', click: () => { if (!wc.isDestroyed()) wc.print({ silent: false, printBackground: true }); } },
         { type: 'separator' }
-      ] : []),
+      ] : [
+        { label: 'Print...', click: () => { if (!wc.isDestroyed()) wc.print({ silent: false, printBackground: true }); } },
+        { type: 'separator' }
+      ]),
       { label: 'Inspect Element', click: () => { wc.inspectElement(params.x, params.y); } }
     ].filter(Boolean));
     const viewX = (isSplitViewActive && tabObj.id === secondaryTabId && mainWindow && !mainWindow.isDestroyed())

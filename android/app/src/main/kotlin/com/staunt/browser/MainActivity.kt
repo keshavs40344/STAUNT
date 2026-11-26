@@ -163,6 +163,9 @@ class MainActivity : AppCompatActivity() {
         btnCloseSwitcher = findViewById(R.id.btnCloseSwitcher)
         btnNewTab = findViewById(R.id.btnNewTab)
 
+        val btnCloseAllTabs = tabSwitcherContainer.findViewById<Button>(R.id.btnCloseAllTabs)
+        val btnNewIncognitoTab = tabSwitcherContainer.findViewById<Button>(R.id.btnNewIncognitoTab)
+
         rvTabs.layoutManager = GridLayoutManager(this, 2)
         tabAdapter = TabAdapter(
             tabs = tabManager.tabs,
@@ -183,8 +186,12 @@ class MainActivity : AppCompatActivity() {
                 hideTabSwitcher()
             },
             onTabClosed = { tab ->
+                val wasIncognito = tab.isIncognito
                 tabManager.closeTab(tab.id)
                 updateTabCount()
+                if (wasIncognito && tabManager.tabs.none { it.isIncognito }) {
+                    IncognitoSession().clearData(this)
+                }
                 if (tabManager.tabs.isEmpty()) {
                     createNewTab()
                 }
@@ -198,8 +205,27 @@ class MainActivity : AppCompatActivity() {
         }
 
         btnNewTab.setOnClickListener {
-            createNewTab()
+            createNewTab(isIncognito = false)
             hideTabSwitcher()
+        }
+
+        btnNewIncognitoTab?.setOnClickListener {
+            createNewTab(isIncognito = true)
+            hideTabSwitcher()
+        }
+
+        btnCloseAllTabs?.setOnClickListener {
+            AlertDialog.Builder(this)
+                .setTitle("Close all tabs?")
+                .setMessage("All active tabs and private sessions will be closed.")
+                .setPositiveButton("Close all") { _, _ ->
+                    tabManager.closeAllTabs()
+                    IncognitoSession().clearData(this)
+                    createNewTab(isIncognito = false)
+                    hideTabSwitcher()
+                }
+                .setNegativeButton("Cancel", null)
+                .show()
         }
     }
 
@@ -291,12 +317,19 @@ class MainActivity : AppCompatActivity() {
     }
 
     private fun updateSecurityIcon(url: String) {
-        if (url.startsWith("https://")) {
+        val activeTab = tabManager.getActiveTab()
+        if (activeTab?.isIncognito == true) {
+            ivSecurity.setImageResource(R.drawable.ic_shield)
+            ivSecurity.setColorFilter(getColor(R.color.staunt_accent))
+            etUrl.hint = "Search privately with Staunt"
+        } else if (url.startsWith("https://")) {
             ivSecurity.setImageResource(R.drawable.ic_lock)
             ivSecurity.setColorFilter(getColor(R.color.staunt_success))
+            etUrl.hint = getString(R.string.search_or_enter_url)
         } else {
             ivSecurity.setImageResource(R.drawable.ic_shield)
             ivSecurity.setColorFilter(getColor(R.color.staunt_error))
+            etUrl.hint = getString(R.string.search_or_enter_url)
         }
     }
 
@@ -333,6 +366,8 @@ class MainActivity : AppCompatActivity() {
         val isDesktop = activeTab?.isDesktopSite == true
 
         popup.menu.add(0, 1, 0, getString(R.string.new_tab))
+        popup.menu.add(0, 11, 0, "🕶️ " + getString(R.string.incognito_mode))
+        popup.menu.add(0, 12, 0, "🖨️ Print / Save as PDF")
         popup.menu.add(0, 2, 0, "Bookmark page")
         popup.menu.add(0, 3, 0, getString(R.string.bookmarks))
         popup.menu.add(0, 4, 0, getString(R.string.history))
@@ -351,13 +386,21 @@ class MainActivity : AppCompatActivity() {
         popup.setOnMenuItemClickListener { item ->
             when (item.itemId) {
                 1 -> {
-                    createNewTab()
+                    createNewTab(isIncognito = false)
+                    true
+                }
+                11 -> {
+                    createNewTab(isIncognito = true)
+                    true
+                }
+                12 -> {
+                    printCurrentPage()
                     true
                 }
                 2 -> {
-                    val activeTab = tabManager.getActiveTab()
-                    val url = activeTab?.webView?.url ?: ""
-                    val title = activeTab?.webView?.title ?: url
+                    val currentTab = tabManager.getActiveTab()
+                    val url = currentTab?.webView?.url ?: ""
+                    val title = currentTab?.webView?.title ?: url
                     if (url.isNotBlank() && url != NEW_TAB_URL) {
                         bookmarkDb.addBookmark(url, title)
                         Toast.makeText(this, "Bookmark saved", Toast.LENGTH_SHORT).show()
@@ -411,9 +454,21 @@ class MainActivity : AppCompatActivity() {
         popup.show()
     }
 
-    private fun createNewTab() {
-        val tab = tabManager.createTab()
-        setupWebView(tab.webView)
+    private fun printCurrentPage() {
+        val webView = tabManager.getActiveTab()?.webView ?: return
+        val printManager = getSystemService(android.content.Context.PRINT_SERVICE) as? android.print.PrintManager
+        if (printManager == null) {
+            Toast.makeText(this, "Print service is unavailable", Toast.LENGTH_SHORT).show()
+            return
+        }
+        val jobName = "STAUNT - " + (webView.title ?: "Page")
+        val printAdapter = webView.createPrintDocumentAdapter(jobName)
+        printManager.print(jobName, printAdapter, android.print.PrintAttributes.Builder().build())
+    }
+
+    private fun createNewTab(isIncognito: Boolean = false) {
+        val tab = tabManager.createTab(isIncognito)
+        setupWebView(tab.webView, isIncognito)
         applyDesktopSite(tab.webView, tab.isDesktopSite)
         tabManager.switchTab(tab.id)
         updateTabCount()
@@ -452,11 +507,11 @@ class MainActivity : AppCompatActivity() {
         }
     }
 
-    private fun setupWebView(webView: WebView) {
+    private fun setupWebView(webView: WebView, isIncognito: Boolean = false) {
         webView.settings.apply {
             javaScriptEnabled = true
-            domStorageEnabled = true
-            databaseEnabled = true
+            domStorageEnabled = !isIncognito
+            databaseEnabled = !isIncognito
             useWideViewPort = true
             loadWithOverviewMode = true
             setSupportZoom(true)
@@ -471,7 +526,12 @@ class MainActivity : AppCompatActivity() {
             mediaPlaybackRequiresUserGesture = false
             mixedContentMode = WebSettings.MIXED_CONTENT_COMPATIBILITY_MODE
             javaScriptCanOpenWindowsAutomatically = true
-            cacheMode = WebSettings.LOAD_DEFAULT
+            cacheMode = if (isIncognito) WebSettings.LOAD_NO_CACHE else WebSettings.LOAD_DEFAULT
+        }
+        if (isIncognito) {
+            webView.clearCache(true)
+            webView.clearFormData()
+            webView.clearHistory()
         }
         webView.addJavascriptInterface(StauntWebAppInterface(), "StauntAndroid")
 
@@ -479,6 +539,7 @@ class MainActivity : AppCompatActivity() {
             this,
             adBlockEngine,
             historyDb,
+            isIncognito = { tabManager.tabs.find { it.webView == webView }?.isIncognito == true },
             onPageStarted = { url ->
                 val searchQ = NativeSearchClient.extractSearchQuery(url)
                 if (searchQ != null) {

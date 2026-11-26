@@ -27,6 +27,17 @@
                 android:textColor="@color/staunt_text_white"
                 android:textSize="18sp"
                 android:fontFamily="sans-serif-medium" />
+
+            <Button
+                android:id="@+id/btnCloseAllTabs"
+                android:layout_width="wrap_content"
+                android:layout_height="36dp"
+                android:text="Close all"
+                android:textSize="12sp"
+                android:textColor="@color/staunt_text_dim"
+                android:background="?attr/selectableItemBackgroundBorderless"
+                android:minWidth="0dp"
+                android:paddingHorizontal="12dp" />
                 
             <ImageButton
                 android:id="@+id/btnCloseSwitcher"
@@ -44,12 +55,32 @@
             android:padding="8dp"
             android:clipToPadding="false" />
             
-        <Button
-            android:id="@+id/btnNewTab"
+        <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_margin="16dp"
-            android:text="@string/new_tab"
-            android:backgroundTint="@color/staunt_accent" />
+            android:orientation="horizontal"
+            android:paddingHorizontal="16dp"
+            android:paddingVertical="12dp"
+            android:gravity="center">
+
+            <Button
+                android:id="@+id/btnNewTab"
+                android:layout_width="0dp"
+                android:layout_weight="1"
+                android:layout_height="wrap_content"
+                android:layout_marginEnd="8dp"
+                android:text="+ New Tab"
+                android:backgroundTint="@color/staunt_accent" />
+
+            <Button
+                android:id="@+id/btnNewIncognitoTab"
+                android:layout_width="0dp"
+                android:layout_weight="1"
+                android:layout_height="wrap_content"
+                android:layout_marginStart="8dp"
+                android:text="🕶️ Incognito"
+                android:backgroundTint="@color/staunt_bg_surface"
+                android:textColor="@color/staunt_text_white" />
+        </LinearLayout>
     </LinearLayout>
 </FrameLayout>

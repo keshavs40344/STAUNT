@@ -51,6 +51,15 @@ class TabManager(private val context: Context, private val container: ViewGroup)
         }
     }
 
+    fun closeAllTabs() {
+        for (tab in tabs) {
+            tab.webView.destroy()
+        }
+        tabs.clear()
+        activeTabId = null
+        container.removeAllViews()
+    }
+
     fun getActiveTab(): TabData? {
         return tabs.find { it.id == activeTabId }
     }
