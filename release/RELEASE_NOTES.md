@@ -1,112 +1,71 @@
-# STAUNT 2.0.0 — Release Notes
+# STAUNT Browser — Comprehensive Release History
 
-**Release Date:** September 28, 2026  
-**Product Version:** 2.0.0  
+This document details the official release history and changelogs for STAUNT Browser.
+
+---
+
+## STAUNT Browser v2.0.2
+**Release Date:** November 2026  
 **Status:** General Availability (Public Release)
 
----
+### Key Improvements & Hardening
+- **Internal Automation Engine**: Real-time health monitoring across 8 subsystems (`runtime`, `storage`, `vault`, `ipc`, `tabs`, `downloads`, `memory`, `recovery`) with an event-driven 45s low-overhead cadence.
+- **Automated Safe Self-Healing**: Safe recovery with loop prevention (max 3 retries in 5 minutes). Automatically restores corrupt files from verified `.bak` copies, generates safe defaults with timestamped forensic backups (`*.corrupt.<timestamp>`), reconciles orphaned downloads, and recreates missing directories.
+- **Password Vault v2 Architecture**:
+  - Genuine AES-256-GCM authenticated encryption with 96-bit unique nonces per credential.
+  - Random 256-bit Data Encryption Key (DEK).
+  - Scrypt key derivation function (`N=16384, r=8, p=1, maxmem=32MB`) for master-password protection.
+  - Windows DPAPI `safeStorage` wrapping fallback when no master password is set.
+  - Strict fail-closed lock enforcement across all credential IPC channels (`get-credentials`, `save-credential`, `fill-credential`, etc.).
+  - Memory zeroisation of active DEK buffers upon locking or application exit.
+  - Failed-attempt progressive throttling to mitigate brute-force attacks.
+- **Modern Desktop Runtime**: Pinned upgrade to **Electron 45.4.1** (Chromium 156.0.8078.100, Node 24.22.3, V8 15.6.75.57).
+- **Tab Hibernation & Form Protection**:
+  - Checks for active/unsaved form inputs before putting background tabs to sleep.
+  - Preserves scroll position and navigation state before unloading views.
+  - Automatically restores scroll offset upon tab waking.
+- **Crash Recovery Guard**: Detects repeated renderer crashes, prevents infinite reload loops, and provides actionable visual recovery cards.
+- **Preload Listener Safety**: Event subscription bridges in `preload.js` now return safe unsubscribe functions to prevent memory leaks.
+- **Settings UI**: Added Autonomous Diagnostics & System Health dashboard with 8 live subsystem status indicators and report export controls.
 
-## 1. Overview
-STAUNT is a lightweight, privacy-focused sovereign web browser built for Windows and Android. Designed to provide autonomous, tracker-free web browsing with built-in ad-blocking, local session persistence, and tight integration with the STAUNT sovereign search engine, STAUNT 2.0.0 delivers an enterprise-hardened browsing experience without commercial telemetry, third-party analytics, or forced cloud accounts.
-
----
-
-## 2. Windows Features (Staunt Browser Ultra)
-* **Architecture:** Electron 33.4.11 / Chromium 130 runtime packaged as a 64-bit NSIS installer.
-* **Modern Tab Interface:** Multi-tab browsing with dynamic title resolution, favicon loading, tab closing/switching, and split-screen viewing capability.
-* **Navigation Controls:** Back, forward, reload/stop, home, and intelligent omnibox address bar.
-* **In-Page Tools:** Native Find-in-Page (`Ctrl+F`), zoom controls (`Ctrl+` / `Ctrl-` / `Ctrl+0`), fullscreen toggle (`F11`), and PDF printing/export (`Ctrl+P`).
-* **Session Persistence:** Remembers open tabs across app launches; saves window geometry and state cleanly in user profile.
-* **Local Data Management:** Full local bookmarks system, searchable browsing history vault, and customizable settings modal.
-* **Custom Download Destination:** User-selectable download directory in Settings with native folder picker and automatic fallback to standard OS Downloads if the custom folder is removed.
-
----
-
-## 3. Android Features (Staunt Browser)
-* **Architecture:** Native Kotlin Android application built against Android 14 (API 34) with compatibility down to Android 8.0 (API 26).
-* **Tab Management:** Integrated grid-based tab switcher with tab count indicator and real-time tab thumbnail previews.
-* **Navigation:** Responsive omnibox with progress indication, swipe-to-refresh, security indicator, and hardware back-button navigation handling.
-* **Tools:** Native Find-in-Page modal with match count and next/previous jumping; local bookmarks and history tracking.
-* **Downloads:** Built-in download manager using Android DownloadManager and Scoped Storage without demanding broad legacy storage permissions.
-* **Incognito Mode:** Private browsing session support leaving zero persistent records in local history databases.
-
----
-
-## 4. STAUNT Search Integration
-* **Production Endpoint:** Directly connected to `https://staunt.vercel.app` for web search and query suggestions.
-* **Intelligent Omnibox Classification:**
-  * Full URLs (`https://...`, `file://...`, `staunt://...`) navigate directly.
-  * Domain names (`github.com`, `wikipedia.org`, `localhost:3000`) resolve directly with protocol normalization.
-  * Mathematical expressions (`120*45`, `250/5`) trigger instant calculation.
-  * Keyword queries (`python`, `Virat Kohli`) route to STAUNT Sovereign Search.
-* **Search Autocomplete:** Fast suggestion suggestions via `/api/suggest` with zero tracking cookies or identifier transmission.
-* **Resilient SERP Fallbacks:** Graceful multi-provider fallbacks and custom branded error recovery when offline.
+### Artifacts & Checksums
+- **Windows Package:** `release/STAUNT-2.0.2-Windows-x64-Setup.exe`
+- **Windows File Size:** 116,847,377 bytes (~111.4 MB)
+- **Windows SHA-256:** `cd4a75d727437cd79bf4be78280d916afa022218d35f9c1b46e68e681f8d9743`
 
 ---
 
-## 5. Privacy & Security
-* **Zero Telemetry:** No analytics SDKs, no behavioral tracking beacons, no cloud telemetry pings.
-* **No Profiling:** Search queries and navigation history are never bound to an identity or monetized.
-* **Process Sandboxing:** Windows `WebContentsView` instances run with `contextIsolation: true` and `nodeIntegration: false`.
-* **IPC Channel Hardening:** All inter-process communication is validated with `verifyIpcSender` checks to prevent unauthorized DOM-level escalation.
-* **Built-in Ad & Tracker Blocker:** Ghostery AdBlocker integrated into Windows network request pipeline; native regex-based `AdBlockEngine` on Android.
-* **Isolated Private Storage:** Windows user profiles remain isolated in `%APPDATA%\staunt-browser`; Android profiles remain strictly in app-private sandbox `/data/data/com.staunt.browser`.
+## STAUNT Browser v2.0.1
+**Release Date:** October 2026  
+**Status:** Superseded by v2.0.2
+
+### Improvements
+- Dynamic application version resolution in About dialog via Electron runtime API.
+- Tab navigation resilience: automatic waking of hibernated background tabs prior to omnibox navigation.
+- Navigational guard blocks dangerous schemes (`javascript:`, `vbscript:`, `chrome:`, `ms-appx:`).
+- Fixed connection error card retry button navigation logic.
+- Defense-in-depth IPC sender verification (`verifyIpcSender`) enforced across all navigation and vault channels.
+
+### Artifacts & Checksums
+- **Windows Package:** `release/STAUNT-2.0.1-Windows-x64-Setup.exe`
+- **Windows SHA-256:** `b0c40b92f089df7fd15fe19d3548d17f49b1339de71bbd2dda814cd84da14a2f`
 
 ---
 
-## 6. Downloads
-* **Windows:**
-  * Configurable download folder in Settings > General > Download Location.
-  * Real-time download progress tracking in the Downloads panel.
-  * Directory validation with graceful, crash-free fallback to standard OS Downloads folder (`app.getPath('downloads')`).
-* **Android:**
-  * Downloads route through Android's system DownloadManager into the standard `Downloads` directory using Scoped Storage guidelines.
+## STAUNT Browser v2.0.0
+**Release Date:** September 2026  
+**Status:** Initial GA Release
 
----
+### Features
+- Native multi-tab browsing with dynamic title resolution, favicon loading, tab closing/switching, and split-screen viewing.
+- Navigation controls: Back, forward, reload, home, and intelligent omnibox address bar with 24 pre-configured search engines.
+- Built-in Find-in-Page (`Ctrl+F`), zoom controls, and PDF export (`Ctrl+P`).
+- Bookmarks management with Netscape HTML export and import.
+- Android application with Kotlin architecture, grid tab switcher, desktop site toggle, and in-process ad blocking.
 
-## 7. Verified Browser Functionality
-The following core capabilities have been implemented and verified:
-- [x] Omnibox URL navigation & domain resolution
-- [x] Multi-tab lifecycle (create, switch, close, restore)
-- [x] Search query classification & autocomplete
-- [x] Bookmarks storage & quick launch
-- [x] Searchable browsing history vault
-- [x] Private / Incognito browsing
-- [x] File downloads with progress & folder customizer (Windows)
-- [x] Find-in-page (`Ctrl+F` / in-page bar)
-- [x] Page zoom (in, out, reset)
-- [x] Fullscreen mode toggle
-- [x] PDF printing & export
-- [x] Math expression evaluation
-- [x] Branded offline & network error recovery
-
----
-
-## 8. Release Artifacts
-| Platform | Artifact Name | Size | SHA-256 Checksum |
-| :--- | :--- | :--- | :--- |
-| **Windows x64** | `STAUNT-2.0.0-Windows-x64-Setup.exe` | 83,220,366 bytes | `0a82170929fb91037ac8e90dca9ac729d0f82c780a8a32f21dd502eb368912d7` |
-| **Android** | `STAUNT-2.0.0-Android.apk` | 2,364,332 bytes | `04c54718b7881cff9d29006deefc659696d2d01b93c592b09fbfe0affc9eead8` |
-
----
-
-## 9. Known Limitations
-1. **Windows Authenticode Signing:** The Windows installer is currently unsigned (built without a commercial EV certificate). Windows SmartScreen may present an "Unknown Publisher" prompt upon first launch.
-2. **Android Distribution:** The Android APK is distributed as a standalone APK file for direct sideloading and is not hosted on the Google Play Store.
-3. **Android Download Path:** Due to Android's strict Scoped Storage architecture, Android downloads always target the system `Download` folder and cannot be pointed to arbitrary external paths.
-4. **Chrome Extensions:** Third-party Chrome Web Store extensions are not supported.
-
----
-
-## 10. Verification & Checksums
-All release binaries can be verified using the provided `SHA256SUMS.txt` file or via standard command-line tools:
-
-**Windows (PowerShell):**
-```powershell
-Get-FileHash -Algorithm SHA256 .\STAUNT-2.0.0-Windows-x64-Setup.exe
-```
-
-**Linux / macOS / Android Termux:**
-```bash
-sha256sum -c SHA256SUMS.txt
-```
+### Artifacts & Checksums
+- **Windows Package:** `release/STAUNT-2.0.0-Windows-x64-Setup.exe`
+- **Windows SHA-256:** `0a82170929fb91037ac8e90dca9ac729d0f82c780a8a32f21dd502eb368912d7`
+- **Android Package:** `release/STAUNT-2.0.0-Android.apk`
+- **Android File Size:** 4,495,595 bytes
+- **Android SHA-256:** `b10b693e4db11c1a608e1994ab4076cb752e70822d34ce0452a5f4b28e7d70d1`

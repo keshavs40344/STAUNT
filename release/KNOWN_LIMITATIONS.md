@@ -1,22 +1,18 @@
-# STAUNT 2.0.0 — Known Limitations
+# STAUNT 2.0.2 — Known Limitations & System Boundaries
 
-This document lists the verified technical and distribution limitations of STAUNT Browser 2.0.0.
+This document truthfully specifies the verified technical, distribution, and functional boundaries of STAUNT Browser.
 
 ---
 
 ## 1. Distribution & Code Signing
-* **Unsigned Windows Installer:** The Windows executable (`STAUNT-2.0.0-Windows-x64-Setup.exe`) is not signed with a commercial Microsoft Authenticode Extended Validation (EV) certificate. As a result, Windows Defender SmartScreen may display an "Unknown Publisher" warning on initial installation. Users must verify the SHA-256 hash and click "More info -> Run anyway".
-* **Direct APK Distribution (Android):** The Android release (`STAUNT-2.0.0-Android.apk`) is distributed directly as an APK and is not available through Google Play Store. Users must allow installation from "Unknown Sources" on Android.
+* **Unsigned Windows Installer:** The Windows executable (`STAUNT-2.0.2-Windows-x64-Setup.exe`) is not signed with a commercial Microsoft Authenticode Extended Validation (EV) certificate. Consequently, Windows Defender SmartScreen may display an "Unknown Publisher" prompt on initial installation. Users must verify the SHA-256 hash and click "More info -> Run anyway".
+* **Direct APK Distribution (Android):** The Android release (`STAUNT-2.0.0-Android.apk`) is distributed directly as an APK and is not currently published to Google Play Store. Users must permit installation from external sources.
 
 ---
 
-## 2. Platform & OS Capabilities
-* **Android Download Directory:** On Android 10 and higher, file downloads are managed by the Android system `DownloadManager` and adhere to Android's Scoped Storage security model. Downloads are stored in the public `Download/` folder; user-defined custom directory paths are not supported on Android.
-* **Chrome Extensions / Web Store:** STAUNT does not support extensions from the Google Chrome Web Store (`.crx` extensions) or custom browser add-on frameworks.
-* **DRM / Widevine Content:** Protected media streams requiring proprietary Widevine DRM (such as Netflix or Spotify Web Player) may not play due to the absence of proprietary Google DRM binaries in custom Electron builds.
-
----
-
-## 3. Network & Cloud Services
-* **Cross-Device Sync:** STAUNT is local-first and does not provide an integrated cloud account system to synchronize tabs, history, or bookmarks between Windows and Android devices.
-* **Anonymity Limits:** STAUNT is not an anonymizing proxy or Tor client. While third-party trackers and ads are actively blocked, websites and ISPs still observe the user's public IP address during normal HTTPS browsing.
+## 2. Platform & Feature Boundaries
+* **DRM & Widevine Protected Media:** Proprietary Google Widevine DRM binaries are not embedded in open Electron builds. Streaming platforms requiring hardware-enforced Widevine DRM (such as Netflix or Spotify Web Player) are not supported.
+* **Chrome Web Store Extensions:** Browser extensions (`.crx` / WebExtensions) from the Google Chrome Web Store are not supported.
+* **Cross-Device Cloud Sync:** STAUNT operates strictly as a local-first browser. There is no remote account server or centralized cloud synchronization of tabs, bookmarks, or passwords across devices.
+* **Network Anonymity:** STAUNT is not an anonymizing proxy or Tor onion router. While third-party ad and tracker requests are blocked in-process, your internet service provider (ISP) and visited destination servers observe your standard public IP address during network traffic.
+* **Android Download Directory:** On Android 10 and higher, file downloads are routed through the Android system `DownloadManager` in compliance with Scoped Storage. Custom user-defined absolute directory paths are not available on Android.

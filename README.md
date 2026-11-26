@@ -1,13 +1,13 @@
 # STAUNT — Sovereign Search Engine & Native Browsers
 
 Official repository containing the three core STAUNT products:
-1. **STAUNT Search Engine**: High-speed, private, neural-augmented web discovery and search API.
-2. **STAUNT Browser for Windows**: Production-grade, custom-built native Chromium desktop browser.
-3. **STAUNT Browser for Android**: Fast, battery-efficient Android browser powered by hardware-accelerated WebView and native ad-blocking.
+1. **STAUNT Search Engine**: Private, neural-augmented web discovery and search API.
+2. **STAUNT Browser for Windows**: Native Chromium desktop browser built on Electron.
+3. **STAUNT Browser for Android**: Fast, battery-efficient Android browser powered by hardware-accelerated WebView.
 
 ---
 
-## 🏛️ Target Product Architecture
+## 🏛️ System Architecture
 
 ```
                          STAUNT
@@ -33,7 +33,7 @@ STAUNT/
     search-engine/
         backend/       # Flask search backend, FTS5 BM25 retrieval, query engine
         frontend/      # Static assets & scripts
-        templates/     # Clean, search-first Web UI (no browser simulation)
+        templates/     # Search Web UI
         static/        # Icons, stylesheets, client JavaScript
         crawler/       # Discovery crawler, seed URLs, HTML parser
         index/         # SQLite/FTS5 persistent index storage
@@ -42,8 +42,8 @@ STAUNT/
         requirements.txt
 
     windows/
-        desktop/       # Verified Electron & WebContentsView desktop engine
-        installer/     # Windows Setup installer and portable packages
+        desktop/       # Electron 45.4.1 & WebContentsView desktop application
+        installer/     # Windows Setup installer and packaging scripts
         tests/         # Regression, resilience, and UI contract tests
 
     android/
@@ -51,105 +51,104 @@ STAUNT/
         gradle/        # Gradle build scripts and properties
         tests/         # Android unit & parity checks
 
-    releases/          # Official release binaries and SHA-256 releases.json
-    docs/              # Architectural documentation & manuals
+    release/           # Official release notes, installation guides, and SHA256 checksums
+    docs/              # Architectural documentation & technical specifications
     README.md
     .gitignore
 ```
 
 ---
 
-## 🚀 Products Overview
+## 🚀 Products & Implementation Status
 
-### 1. STAUNT Search Engine
-- **Search-First Web Interface**: Clean, minimalist Google/DuckDuckGo style interface. Zero decorative widget bloat, zero simulated browser chrome, zero fake stock/weather cards.
-- **Backend Core**: Python Flask with SQLite/FTS5 full-text indexing, BM25 ranking, exact phrase matching, domain diversity damping, and AI summary overviews.
-- **Security Hardened**: Non-wildcard CORS (strict origin reflection), Content-Security-Policy (CSP), HSTS over HTTPS, and per-endpoint rate limits returning HTTP 429 with `Retry-After`.
+### 1. STAUNT Search Engine `[Implemented and verified]`
+- **Search Interface**: Minimalist search-first interface with zero third-party tracking scripts or advertising widgets.
+- **Backend Core**: Python Flask with SQLite/FTS5 full-text indexing, BM25 ranking, exact phrase matching, domain diversity damping, and AI query overviews.
+- **Security Hardening**: Non-wildcard CORS, Content-Security-Policy (CSP), HTTPS support, and per-endpoint rate limiting returning HTTP 429.
 - **Verified Endpoints**:
   - `GET /` — Minimalist Search Homepage
-  - `GET /health` — High-speed JSON health probe (`status`, `service`, `version`, `timestamp`)
-  - `GET /api/search?q={query}` — Neural web search results
-  - `GET /api/suggest?q={prefix}` — Fast autocomplete suggestions
+  - `GET /health` — High-speed JSON health probe
+  - `GET /api/search?q={query}` — Search results API
+  - `GET /api/suggest?q={prefix}` — Autocomplete query suggestions
   - `POST /api/overview` — Neural synthesis overview
-  - `GET /download/windows` — Real Windows setup executable download
-  - `GET /download/android` — Real Android APK package download
+  - `GET /download/windows` — Windows setup executable distribution
+  - `GET /download/android` — Android APK package distribution
 
-### 2. STAUNT Browser for Windows
-- **Engine**: Genuine Chromium core running on Electron 45.4.1 (Chromium 156.0.8078.100, Node 24.22.3) with multi-process architecture and `WebContentsView`.
-- **Internal Automation & Self-Healing Engine**: Autonomous diagnostics, 8-subsystem health tracking (`runtime`, `storage`, `vault`, `ipc`, `tabs`, `downloads`, `memory`, `recovery`), loop-prevented self-healing, corruption recovery with forensic preservation, and sanitized diagnostics.
-- **Hardened Password Vault v2**: AES-256-GCM authenticated encryption, random 256-bit DEK, Scrypt KDF (`N=16384, r=8, p=1`), OS DPAPI fallback, and strict locked-state fail-closed IPC enforcement.
-- **Search Sovereignty**: 24 built-in global and privacy search engines with fully visible operational addresses, plus arbitrary custom search URL templates (`%s`, `{query}`, `{searchTerms}`).
-- **Living Ambient Interface**: 8 offline living backdrop scenes with subtle natural motion (Living Sky, Mountain Escape, Aurora, Ocean Depths, Living Cosmos, Ambient Flow, Midnight Slate, Warm Cloud).
-- **Features**: Complete native tab lifecycle, smart omnibox URL vs search classification, bookmarks vault, history vault, atomic two-phase commit JSON settings persistence, three-dot menu, and native window controls with 0px bounds drift protection.
+### 2. STAUNT Browser for Windows (Staunt Browser Ultra) `[Implemented and verified]`
+- **Runtime**: Genuine Chromium core running on pinned Electron `45.4.1` (Chromium `156.0.8078.100`, Node `24.22.3`, V8 `15.6.75.57`) with multi-process architecture and `WebContentsView`.
+- **Internal Automation & Self-Healing Engine**: Autonomous health tracking across 8 subsystems (`runtime`, `storage`, `vault`, `ipc`, `tabs`, `downloads`, `memory`, `recovery`), loop-prevented self-healing (max 3 retries in 5 minutes), atomic file writes, and corrupt data recovery with timestamped forensic copies (`*.corrupt.<timestamp>`).
+- **Hardened Password Vault v2**: Authenticated **AES-256-GCM** credential encryption, random 256-bit DEK, Scrypt key derivation (`N=16384, r=8, p=1`), Windows DPAPI safeStorage fallback, locked-state fail-closed IPC boundaries, zero plaintext keys on disk, and failed-attempt throttling.
+- **Tab Lifecycle & Safe Hibernation**: Tab management, pinning, grouping, tab search (`Ctrl+Shift+A`), split view, and safe memory hibernation that saves scroll position, preserves navigation state, and protects unsaved form inputs from being discarded.
+- **Crash Recovery Guard**: `render-process-gone` monitoring, crash loop prevention, and actionable visual recovery cards.
+- **Search Sovereignty**: 24 built-in global and privacy search engines with fully visible operational addresses, plus customizable `%s` search URL templates.
+- **Living Ambient Interface**: 8 offline backdrop scenes (Living Sky, Mountain Escape, Aurora, Ocean Depths, Living Cosmos, Ambient Flow, Midnight Slate, Warm Cloud).
 
-### 3. STAUNT Browser for Android
-- **Engine**: Native hardware-accelerated Android System WebView with Kotlin app architecture.
-- **Desktop Site Mode**: Per-tab toggleable Desktop Mode delivering Linux x86_64 Desktop Chrome User Agent, wide viewport (`useWideViewPort = true`), and overview mode (`loadWithOverviewMode = true`).
-- **Desktop Parity New Tab**: Embedded living ambient backdrop canvas with offline scenes, floating scene controller, multi-engine selector badge, and 10 squircle shortcuts.
-- **Search Integration**: Full 24 search engines with visible operational addresses, URL query extraction in omnibox, and settings integration with custom template support.
-- **Content Blocking**: In-process `AdBlockEngine` checking network requests against known tracking/ad host patterns before dispatch.
-
----
-
-## 🏆 Competitive Strategy: How STAUNT Outperforms Big Tech Browsers
-
-For the in-depth architectural blueprint and roadmap detailing how STAUNT surpasses **Google Chrome**, **Microsoft Edge**, and **Apple Safari**, see our dedicated technical document:
-
-* 📄 **[STAUNT vs. Chrome, Edge & Safari: Architectural Supremacy & Roadmap](docs/CHROME_EDGE_SAFARI_COMPETITIVE_ROADMAP.md)**
-  * **Privacy**: Zero corporate telemetry, offline ad-blocking that survives Manifest V3, and clean partition isolation.
-  * **Resource Efficiency**: 8.4 MB mobile APK (vs Chrome's 150MB+), 85% RAM reduction on background tabs via intelligent hibernation.
-  * **Search Sovereignty**: 24+ search engines with visible query addresses vs Google/Edge/Safari search monopoly lock-in.
-  * **Aesthetics & Utility**: Living ambient scenes, native Command Palette (`Ctrl+Shift+P`), and split-view productivity.
-* 🚀 **[Comprehensive Future Implementation Blueprint](docs/FUTURE_IMPLEMENTATIONS.md)**
-  * **Deep Tab Sleep**: 85% memory compression for inactive tabs with instant state resurrection.
-  * **Dual Viewport**: Side-by-side split screen with synchronized document scrolling.
-  * **Chrome Extension Bridge**: Native Chrome Web Store extension loading with privacy permission firewalls.
-  * **Sovereign P2P Sync**: Serverless zero-knowledge encrypted sync between Windows and Android using WebRTC.
-  * **On-Device Private AI**: 100% offline local WebGPU page summarization and reader cleaning.
-  * **Download Accelerator**: Multi-threaded parallel segmented chunk fetching with checksum validation.
+### 3. STAUNT Browser for Android `[Implemented and verified]`
+- **Engine**: Hardware-accelerated Android System WebView with Kotlin app architecture.
+- **Desktop Site Mode**: Per-tab toggleable Desktop Mode delivering Linux x86_64 Desktop Chrome User Agent with wide viewport.
+- **Ad & Tracker Blocking**: In-process `AdBlockEngine` checking network requests against known tracking/ad host patterns before dispatch.
+- **Local Privacy**: Local bookmarks, browsing history, and isolated incognito session support.
 
 ---
 
-## 📦 Current Release (STAUNT 2.1.0)
+## 📦 Current Releases
 
-**Latest Release:** November 2026  
-**Status:** General Availability (Public Release)
+### Windows Desktop (Version 2.0.2)
+- **Status:** `[Implemented and verified]`
+- **Package:** `release/STAUNT-2.0.2-Windows-x64-Setup.exe`
+- **Architecture:** Windows 10 / Windows 11 (x64) NSIS Installer
+- **File Size:** 116,847,377 bytes (~111.4 MB)
+- **SHA-256 Checksum:** `cd4a75d727437cd79bf4be78280d916afa022218d35f9c1b46e68e681f8d9743`
+- **Runtime:** Electron 45.4.1 (Chromium 156.0.8078.100, Node 24.22.3)
 
-| Platform | Filename | Size | SHA-256 Hash / Status |
+### Android Mobile (Version 2.0.0)
+- **Status:** `[Implemented and verified]`
+- **Package:** `release/STAUNT-2.0.0-Android.apk`
+- **Architecture:** Android 8.0+ (API 26+)
+- **File Size:** 4,495,595 bytes (~4.28 MB)
+- **SHA-256 Checksum:** `b10b693e4db11c1a608e1994ab4076cb752e70822d34ce0452a5f4b28e7d70d1`
+
+---
+
+## 📋 Architectural Roadmap & Future Implementation Status
+
+| Capability | Category | Implementation Status | Technical Summary |
 | :--- | :--- | :--- | :--- |
-| **Windows x64** | `STAUNT-2.1.0-Windows-x64-Setup.exe` | ~85 MB | Verified via Automated Electron Test Suites (Audit & Search E2E) |
-| **Android** | `app-debug.apk` | 8,473,101 bytes (8.47 MB) | Verified via `gradlew testDebugUnitTest` & `assembleDebug` |
-
-### Release Documentation
-* **[Release Notes](release/RELEASE_NOTES.md)**: Full changelog, supported capabilities, and verified browser features.
-* **[Future Implementation Blueprint](docs/FUTURE_IMPLEMENTATIONS.md)**: Technical specifications for upcoming milestones.
-* **[Competitive Roadmap](docs/CHROME_EDGE_SAFARI_COMPETITIVE_ROADMAP.md)**: Engineering plan for dominance over Chrome, Edge, and Safari.
-* **[Installation Guide](release/INSTALLATION.md)**: Step-by-step installation instructions and checksum verification for Windows & Android.
-* **[Privacy & Data Architecture](release/PRIVACY.md)**: Zero-telemetry policy, local storage layout, and network communication disclosure.
-* **[Known Limitations](release/KNOWN_LIMITATIONS.md)**: Verified boundaries including unsigned Windows installer and Android Scoped Storage behavior.
-* **[Checksums](release/SHA256SUMS.txt)**: Direct SHA-256 checksums file.
+| **AES-256-GCM Password Vault v2** | Security | **Implemented & verified** | Scrypt KDF, DPAPI wrapping, random DEK, zero plaintext |
+| **Autonomous Self-Healing** | Reliability | **Implemented & verified** | 8 subsystems, loop prevention, atomic backups, crash guard |
+| **Electron 45.4.1 Modernization** | Platform | **Implemented & verified** | Chromium 156, Node 24, contextIsolation, sandboxing |
+| **Safe Tab Hibernation** | Performance | **Implemented & verified** | Preserves scroll offset & protects dirty form inputs |
+| **Search Engine Matrix (24 engines)** | Sovereignty | **Implemented & verified** | Visible query URLs, custom `%s` template support |
+| **Site Permissions Control** | Privacy | **Implemented & verified** | Origin-partitioned camera, mic, location & storage controls |
+| **WebExtensions Support** | Extensions | **Planned** | Under architectural evaluation for future release |
+| **P2P Encrypted Device Sync** | Sync | **Planned** | Zero-knowledge local device synchronization |
+| **Widevine DRM Content** | Media | **Known limitation** | Proprietary Google DRM binaries not embedded in open build |
+| **Cloud Cross-Device Sync** | Cloud | **Unsupported** | Local-first architecture; no remote tracking accounts |
 
 ---
 
-## 🧪 Verification & Test Suite
+## 🧪 Verification & Test Suites
 
-Run test suites from the root directory:
+Execute verification suites from the workspace directory:
 
 ```bash
-# 1. Search Engine Quality & Ranking
-python search-engine/tests/test_phase5_3.py
-python search-engine/tests/test_phase5_4.py
+# 1. Internal Automation & Self-Healing Regression Suite (14 Scenarios)
+node windows/desktop/test_internal_automation_self_healing.js
 
-# 2. Search Engine Contract & Security
-python search-engine/tests/test_phase5_8.py
-python search-engine/tests/test_failure_simulations.py
-python search-engine/tests/test_backup_restore.py
+# 2. Phase 11 Production Release Acceptance Suite (12 Contracts)
+npx electron windows/desktop/test_phase11_release_acceptance.js
 
-# 3. Windows Browser Architecture & Resilience
-python windows/tests/test_browser_phase5_6.py
-python windows/tests/test_browser_phase5_7.py
-python windows/tests/test_browser_resilience.py
-python windows/tests/test_step31_regression.py
+# 3. Production NSIS Installer & Packaging Lifecycle Suite
+node windows/desktop/test_production_installer_lifecycle.js
+
+# 4. Real-World E2E Daily Workflows Suite
+node windows/desktop/test_realworld_e2e_workflows.js
+
+# 5. Windows Desktop Native Integration Suite
+node windows/desktop/test_windows_desktop_native.js
+
+# 6. Universal Website & Web App Compatibility Suite
+node windows/desktop/test_website_compatibility.js
 ```
 
 ---

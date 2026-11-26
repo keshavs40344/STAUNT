@@ -100,37 +100,92 @@ async function runTests() {
     fail('P11-03', 'Preload audit threw', err.message);
   }
 
-  // ─── P11-04: Password Vault Encryption at Rest (Phase 9 Integration) ───────
+  // ─── P11-04: Production Password Vault Architecture (Real Module Verification) ──
   try {
-    const credFile = path.join(TEST_DATA_DIR, 'staunt_credentials.json');
+    const { VaultManager } = require('./src/internal');
+    const vaultDir = path.join(TEST_DATA_DIR, 'prod_vault_test');
+    fs.mkdirSync(vaultDir, { recursive: true });
+
+    const vm = new VaultManager(vaultDir);
+    const initRes = vm.initialize();
+    if (!initRes.initialized) throw new Error('VaultManager failed to initialize');
+
+    // 1. Configure Master Password (wrapping random DEK via Scrypt KDF)
+    const setPass = vm.setMasterPassword('', 'MasterSecretKey_2026!');
+    if (!setPass.ok) throw new Error('Failed to set master password: ' + setPass.error);
+    if (!vm.isUnlocked()) throw new Error('Vault should be unlocked after initial password set');
+
+    // 2. Save Credential via production AES-256-GCM
     const secret = 'EnterpriseGradePassword_2026!';
-    const seed = crypto.createHash('sha256').update(TEST_DATA_DIR + 'STAUNT_VAULT_V1_KEY').digest();
-    const key = crypto.scryptSync(seed, 'staunt-credentials-salt-v1', 32);
-    const iv = crypto.randomBytes(12);
-    const cipher = crypto.createCipheriv('aes-256-gcm', key, iv);
-    const enc = Buffer.concat([cipher.update(secret, 'utf8'), cipher.final()]);
-    const tag = cipher.getAuthTag();
-    const stored = JSON.stringify({ iv: iv.toString('hex'), enc: enc.toString('hex'), tag: tag.toString('hex') });
+    const saveRes = vm.saveCredential('https://bank.example.com', 'corporate_admin', secret);
+    if (!saveRes.ok) throw new Error('Failed to save credential: ' + saveRes.error);
 
-    atomicWriteJson(credFile, [{
-      id: 'cred1',
-      origin: 'https://bank.example.com',
-      username: 'corporate_admin',
-      encryptedPassword: stored
-    }]);
+    // 3. Verify zero plaintext on disk
+    const rawDisk = fs.readFileSync(path.join(vaultDir, 'staunt_credentials.json'), 'utf-8');
+    if (rawDisk.includes(secret)) throw new Error('Plaintext password detected on disk!');
+    if (rawDisk.includes('MasterSecretKey_2026!')) throw new Error('Plaintext master password detected on disk!');
 
-    const rawDisk = fs.readFileSync(credFile, 'utf-8');
-    const decipher = crypto.createDecipheriv('aes-256-gcm', key, iv);
-    decipher.setAuthTag(tag);
-    const decrypted = decipher.update(enc) + decipher.final('utf8');
+    // 4. Retrieve & decrypt password while unlocked
+    const creds = vm.getAllCredentials();
+    if (!creds || creds.length !== 1) throw new Error('Expected 1 saved credential');
+    const decrypted = vm.getPassword(creds[0].id);
+    if (decrypted !== secret) throw new Error('Decryption mismatch');
 
-    if (!rawDisk.includes(secret) && decrypted === secret) {
-      pass('P11-04', 'Password vault: zero plaintext stored on disk, AES-256-GCM round-trip verified');
-    } else {
-      fail('P11-04', 'Plaintext leaked or decryption failed');
+    // 5. Test Lock & Locked-state access rejection
+    vm.lock();
+    if (vm.isUnlocked()) throw new Error('Vault should be locked after lock()');
+    if (vm.getAllCredentials().length !== 0) throw new Error('getAllCredentials leaked data while locked');
+    if (vm.getCredentialsForOrigin('https://bank.example.com').length !== 0) throw new Error('getCredentialsForOrigin leaked data while locked');
+    if (vm.getPassword(creds[0].id) !== null) throw new Error('getPassword leaked data while locked');
+    const lockedSave = vm.saveCredential('https://other.com', 'user', 'pass');
+    if (lockedSave.ok) throw new Error('saveCredential should fail while locked');
+
+    // 6. Test incorrect master password rejection & throttling
+    const wrongUnlock = vm.unlock('WrongPassword_123');
+    if (wrongUnlock.ok) throw new Error('Wrong password unlocked vault!');
+    if (vm.isUnlocked()) throw new Error('Vault unlocked with wrong password');
+
+    // 7. Test correct unlock
+    const correctUnlock = vm.unlock('MasterSecretKey_2026!');
+    if (!correctUnlock.ok) throw new Error('Correct password failed to unlock: ' + correctUnlock.error);
+    if (!vm.isUnlocked()) throw new Error('Vault should be unlocked after correct password');
+    if (vm.getPassword(creds[0].id) !== secret) throw new Error('Failed to decrypt after unlocking');
+
+    // 8. Test restart locking (simulating app restart)
+    const vmRestart = new VaultManager(vaultDir);
+    const restartInit = vmRestart.initialize();
+    if (!restartInit.initialized || restartInit.state !== 'locked_master_password') {
+      throw new Error('Vault did not start in locked_master_password state on restart');
     }
+    if (vmRestart.isUnlocked()) throw new Error('Vault must be locked after restart');
+
+    // 9. Tampered ciphertext rejection (invalid auth tag)
+    const diskObj = JSON.parse(fs.readFileSync(path.join(vaultDir, 'staunt_credentials.json'), 'utf-8'));
+    const goodTag = diskObj.credentials[0].encPassword.tag;
+    diskObj.credentials[0].encPassword.tag = 'deadbeef000000000000000000000000'; // Corrupt auth tag
+    fs.writeFileSync(path.join(vaultDir, 'staunt_credentials.json'), JSON.stringify(diskObj), 'utf-8');
+
+    const vmTamper = new VaultManager(vaultDir);
+    vmTamper.initialize();
+    vmTamper.unlock('MasterSecretKey_2026!');
+    const tamperedDecrypt = vmTamper.getPassword(creds[0].id);
+    if (tamperedDecrypt !== null) throw new Error('Tampered authentication tag was not rejected!');
+
+    // Restore good tag
+    diskObj.credentials[0].encPassword.tag = goodTag;
+    fs.writeFileSync(path.join(vaultDir, 'staunt_credentials.json'), JSON.stringify(diskObj), 'utf-8');
+
+    // 10. Master-password change
+    vm.setMasterPassword('MasterSecretKey_2026!', 'NewRotatedPassword_2027!');
+    vm.lock();
+    const oldPassAttempt = vm.unlock('MasterSecretKey_2026!');
+    if (oldPassAttempt.ok) throw new Error('Old password should not unlock after password rotation');
+    const newPassAttempt = vm.unlock('NewRotatedPassword_2027!');
+    if (!newPassAttempt.ok) throw new Error('New password failed to unlock after password rotation');
+
+    pass('P11-04', 'Production Vault: real AES-256-GCM + Scrypt KDF, restart locking, tampering rejection, rotation & zero plaintext verified');
   } catch (err) {
-    fail('P11-04', 'Password vault integration threw', err.message);
+    fail('P11-04', 'Production vault integration verification failed', err.message);
   }
 
   // ─── P11-05: Download Manager Lifecycle & Filter (Phase 9 Integration) ─────

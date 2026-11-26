@@ -13,6 +13,18 @@ function sanitizeNumber(val, fallback = 0) {
   return Number.isFinite(n) ? n : fallback;
 }
 
+// Safe Inbound Event Listener Bridge with Unsubscribe Support
+function bindListener(channel, cb) {
+  if (typeof cb !== 'function') return () => {};
+  const handler = (_event, ...args) => cb(...args);
+  ipcRenderer.on(channel, handler);
+  return () => {
+    try {
+      ipcRenderer.removeListener(channel, handler);
+    } catch (_) {}
+  };
+}
+
 const secureAPI = Object.freeze({
   platform: process.platform,
   // Tabs Lifecycle API
@@ -294,39 +306,39 @@ const secureAPI = Object.freeze({
   toggleFullscreen: () => ipcRenderer.send('toggle-fullscreen'),
   getWindowState: () => ipcRenderer.invoke('get-window-state'),
 
-  // Safe Parameterized Inbound Listeners
-  onWindowStateChanged: (cb) => { if (typeof cb === 'function') ipcRenderer.on('window-state-changed', (e, d) => cb(d)); },
-  onUrlUpdated: (cb) => { if (typeof cb === 'function') ipcRenderer.on('url-updated', (e, d) => cb(d)); },
-  onTabCreated: (cb) => { if (typeof cb === 'function') ipcRenderer.on('tab-created', (e, d) => cb(d)); },
-  onTabUpdated: (cb) => { if (typeof cb === 'function') ipcRenderer.on('tab-updated', (e, d) => cb(d)); },
-  onTabClosed: (cb) => { if (typeof cb === 'function') ipcRenderer.on('tab-closed', (e, d) => cb(d)); },
-  onTabSwitched: (cb) => { if (typeof cb === 'function') ipcRenderer.on('tab-switched', (e, d) => cb(d)); },
-  onTabCrashed: (cb) => { if (typeof cb === 'function') ipcRenderer.on('tab-crashed', (e, d) => cb(d)); },
-  onSplitViewUpdated: (cb) => { if (typeof cb === 'function') ipcRenderer.on('split-view-updated', (e, d) => cb(d)); },
-  onShieldUpdated: (cb) => { if (typeof cb === 'function') ipcRenderer.on('shield-updated', (e, d) => cb(d)); },
-  onPermissionRequested: (cb) => { if (typeof cb === 'function') ipcRenderer.on('permission-requested', (e, d) => cb(d)); },
-  onFindResult: (cb) => { if (typeof cb === 'function') ipcRenderer.on('find-result', (e, d) => cb(d)); },
-  onZoomChanged: (cb) => { if (typeof cb === 'function') ipcRenderer.on('zoom-changed', (e, d) => cb(d)); },
-  onDownloadProgress: (cb) => { if (typeof cb === 'function') ipcRenderer.on('download-progress', (e, d) => cb(d)); },
-  onDownloadComplete: (cb) => { if (typeof cb === 'function') ipcRenderer.on('download-complete', (e, d) => cb(d)); },
-  onBookmarkStatusChanged: (cb) => { if (typeof cb === 'function') ipcRenderer.on('bookmark-status-changed', (e, d) => cb(d)); },
-  onBookmarksUpdated: (cb) => { if (typeof cb === 'function') ipcRenderer.on('bookmarks-updated', (e, d) => cb(d)); },
-  onFavouritesBarToggled: (cb) => { if (typeof cb === 'function') ipcRenderer.on('favourites-bar-visibility-changed', (e, d) => cb(d)); },
-  onShowBookmarks: (cb) => { if (typeof cb === 'function') ipcRenderer.on('show-bookmarks', () => cb()); },
-  onToggleFindBar: (cb) => { if (typeof cb === 'function') ipcRenderer.on('toggle-find-bar', () => cb()); },
-  onOpenSettingsModal: (cb) => { if (typeof cb === 'function') ipcRenderer.on('open-settings-modal', () => cb()); },
-  onOpenHistoryModal: (cb) => { if (typeof cb === 'function') ipcRenderer.on('open-history-modal', () => cb()); },
-  onOpenBookmarksModal: (cb) => { if (typeof cb === 'function') ipcRenderer.on('open-bookmarks-modal', () => cb()); },
-  onOpenDownloadsModal: (cb) => { if (typeof cb === 'function') ipcRenderer.on('open-downloads-modal', () => cb()); },
-  onOpenClearDataModal: (cb) => { if (typeof cb === 'function') ipcRenderer.on('open-clear-data-modal', () => cb()); },
-  onOpenAboutModal: (cb) => { if (typeof cb === 'function') ipcRenderer.on('open-about-modal', () => cb()); },
-  onFocusOmnibox: (cb) => { if (typeof cb === 'function') ipcRenderer.on('focus-omnibox', () => cb()); },
-  onOmniboxPopupChosen: (cb) => { if (typeof cb === 'function') ipcRenderer.on('omnibox-popup-chosen', (_e, idx) => cb(idx)); },
-  onOmniboxPopupHover: (cb) => { if (typeof cb === 'function') ipcRenderer.on('omnibox-popup-hover', (_e, idx) => cb(idx)); },
-  onChromeShortcut: (cb) => { if (typeof cb === 'function') ipcRenderer.on('chrome-shortcut', (_e, action) => cb(action)); },
-  onShieldLevelChanged: (cb) => { if (typeof cb === 'function') ipcRenderer.on('shield-level-changed', (_e, lvl) => cb(lvl)); },
-  onFavAction: (cb) => { if (typeof cb === 'function') ipcRenderer.on('fav-action', (_e, data) => cb(data)); },
-  onToastMessage: (cb) => { if (typeof cb === 'function') ipcRenderer.on('toast-message', (_e, msg) => cb(msg)); },
+  // Safe Parameterized Inbound Listeners (returns unsubscribe function to prevent leaks)
+  onWindowStateChanged: (cb) => bindListener('window-state-changed', cb),
+  onUrlUpdated: (cb) => bindListener('url-updated', cb),
+  onTabCreated: (cb) => bindListener('tab-created', cb),
+  onTabUpdated: (cb) => bindListener('tab-updated', cb),
+  onTabClosed: (cb) => bindListener('tab-closed', cb),
+  onTabSwitched: (cb) => bindListener('tab-switched', cb),
+  onTabCrashed: (cb) => bindListener('tab-crashed', cb),
+  onSplitViewUpdated: (cb) => bindListener('split-view-updated', cb),
+  onShieldUpdated: (cb) => bindListener('shield-updated', cb),
+  onPermissionRequested: (cb) => bindListener('permission-requested', cb),
+  onFindResult: (cb) => bindListener('find-result', cb),
+  onZoomChanged: (cb) => bindListener('zoom-changed', cb),
+  onDownloadProgress: (cb) => bindListener('download-progress', cb),
+  onDownloadComplete: (cb) => bindListener('download-complete', cb),
+  onBookmarkStatusChanged: (cb) => bindListener('bookmark-status-changed', cb),
+  onBookmarksUpdated: (cb) => bindListener('bookmarks-updated', cb),
+  onFavouritesBarToggled: (cb) => bindListener('favourites-bar-visibility-changed', cb),
+  onShowBookmarks: (cb) => bindListener('show-bookmarks', cb),
+  onToggleFindBar: (cb) => bindListener('toggle-find-bar', cb),
+  onOpenSettingsModal: (cb) => bindListener('open-settings-modal', cb),
+  onOpenHistoryModal: (cb) => bindListener('open-history-modal', cb),
+  onOpenBookmarksModal: (cb) => bindListener('open-bookmarks-modal', cb),
+  onOpenDownloadsModal: (cb) => bindListener('open-downloads-modal', cb),
+  onOpenClearDataModal: (cb) => bindListener('open-clear-data-modal', cb),
+  onOpenAboutModal: (cb) => bindListener('open-about-modal', cb),
+  onFocusOmnibox: (cb) => bindListener('focus-omnibox', cb),
+  onOmniboxPopupChosen: (cb) => bindListener('omnibox-popup-chosen', cb),
+  onOmniboxPopupHover: (cb) => bindListener('omnibox-popup-hover', cb),
+  onChromeShortcut: (cb) => bindListener('chrome-shortcut', cb),
+  onShieldLevelChanged: (cb) => bindListener('shield-level-changed', cb),
+  onFavAction: (cb) => bindListener('fav-action', cb),
+  onToastMessage: (cb) => bindListener('toast-message', cb),
 
   // Unified Sovereign Account & Sync API
   getAccountState: () => ipcRenderer.invoke('get-account-state'),
@@ -342,8 +354,8 @@ const secureAPI = Object.freeze({
   },
   signOutAccount: () => ipcRenderer.invoke('sign-out-account'),
   openAuthPage: () => ipcRenderer.send('open-auth-page'),
-  onOpenAccountModal: (cb) => { if (typeof cb === 'function') ipcRenderer.on('open-account-modal', () => cb()); },
-  onAccountStateChanged: (cb) => { if (typeof cb === 'function') ipcRenderer.on('account-state-changed', (_e, state) => cb(state)); },
+  onOpenAccountModal: (cb) => bindListener('open-account-modal', cb),
+  onAccountStateChanged: (cb) => bindListener('account-state-changed', cb),
 
   // Phase 7: Tab Group Productivity, Tab Search, Reading List & Reader Mode
   renameTabGroup: (oldName, newName, newColor) => {
@@ -360,7 +372,7 @@ const secureAPI = Object.freeze({
     const g = sanitizeString(groupName, 40);
     if (g) ipcRenderer.send('close-tab-group', g);
   },
-  onOpenGroupEditor: (cb) => { if (typeof cb === 'function') ipcRenderer.on('open-group-editor', (_e, data) => cb(data)); },
+  onOpenGroupEditor: (cb) => bindListener('open-group-editor', cb),
 
   getTabSearchData: () => ipcRenderer.invoke('get-tab-search-data'),
   restoreClosedTabAt: (stackIndex) => ipcRenderer.invoke('restore-closed-tab-at', sanitizeNumber(stackIndex, -1)),
@@ -407,8 +419,8 @@ const secureAPI = Object.freeze({
   getAllWebsiteData: () => ipcRenderer.invoke('get-all-website-data'),
   removeWebsiteData: (domain) => ipcRenderer.invoke('remove-website-data', sanitizeString(domain, 256)),
   clearBrowsingDataSelective: (payload) => ipcRenderer.invoke('clear-browsing-data-selective', payload),
-  onSitePermissionsUpdated: (cb) => { if (typeof cb === 'function') ipcRenderer.on('site-permissions-updated', (_e, d) => cb(d)); },
-  onGlobalPermissionsUpdated: (cb) => { if (typeof cb === 'function') ipcRenderer.on('global-permissions-updated', (_e, d) => cb(d)); },
+  onSitePermissionsUpdated: (cb) => bindListener('site-permissions-updated', cb),
+  onGlobalPermissionsUpdated: (cb) => bindListener('global-permissions-updated', cb),
 
   // Phase 9: Password Vault API
   getCredentials: (origin) => ipcRenderer.invoke('get-credentials', sanitizeString(origin, 512)),
@@ -439,8 +451,8 @@ const secureAPI = Object.freeze({
   }),
   checkSavedCredential: (origin) => ipcRenderer.invoke('check-saved-credential', sanitizeString(origin, 512)),
   deleteAllCredentials: () => ipcRenderer.invoke('delete-all-credentials'),
-  onSavePasswordPrompt: (cb) => { if (typeof cb === 'function') ipcRenderer.on('save-password-prompt', (_e, d) => cb(d)); },
-  onCredentialsAvailable: (cb) => { if (typeof cb === 'function') ipcRenderer.on('credentials-available-for-page', (_e, d) => cb(d)); },
+  onSavePasswordPrompt: (cb) => bindListener('save-password-prompt', cb),
+  onCredentialsAvailable: (cb) => bindListener('credentials-available-for-page', cb),
 
   // Phase 9: Download Manager Enhancements
   clearCompletedDownloads: () => ipcRenderer.invoke('clear-completed-downloads'),

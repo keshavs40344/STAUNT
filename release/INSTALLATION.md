@@ -1,6 +1,6 @@
-# STAUNT 2.0.0 — Installation Guide
+# STAUNT 2.0.2 — Installation & Verification Guide
 
-This document provides step-by-step instructions for installing and verifying STAUNT Browser 2.0.0 on Windows and Android.
+This document provides step-by-step instructions for installing and verifying STAUNT Browser on Windows and Android.
 
 ---
 
@@ -8,36 +8,34 @@ This document provides step-by-step instructions for installing and verifying ST
 
 ### Step 1: Download the Installer
 Download the official 64-bit setup package:
-* File: `STAUNT-2.0.0-Windows-x64-Setup.exe` (or `Staunt Browser Ultra Setup 2.0.0.exe`)
-* Size: ~79.3 MB (83,220,366 bytes)
+* **File:** `STAUNT-2.0.2-Windows-x64-Setup.exe` (or `Staunt Browser Ultra Setup 2.0.2.exe`)
+* **Size:** ~111.4 MB (116,847,377 bytes)
+* **Architecture:** 64-bit Windows 10 / Windows 11
 
 ### Step 2: Verify Checksum (Recommended)
-Before running the executable, verify that the downloaded binary is authentic and untampered:
-1. Open PowerShell in the folder where the file was downloaded.
+Before executing the installer, verify that the downloaded binary is authentic and untampered:
+1. Open PowerShell in the directory containing the downloaded file.
 2. Run:
    ```powershell
-   Get-FileHash -Algorithm SHA256 .\STAUNT-2.0.0-Windows-x64-Setup.exe
+   Get-FileHash -Algorithm SHA256 .\STAUNT-2.0.2-Windows-x64-Setup.exe
    ```
 3. Confirm that the output matches:
-   ```
-   0A82170929FB91037AC8E90DCA9AC729D0F82C780A8A32F21DD502EB368912D7
+   ```text
+   CD4A75D727437CD79BF4BE78280D916AFA022218D35F9C1B46E68E681F8D9743
    ```
 
 ### Step 3: Run the Installer
-1. Double-click `STAUNT-2.0.0-Windows-x64-Setup.exe`.
-2. Follow the NSIS setup wizard prompts to select an installation folder (defaults to `%LOCALAPPDATA%\Programs\Staunt Browser Ultra`).
-3. Complete the installation. Desktop and Start Menu shortcuts ("Staunt Browser") will be created automatically.
+1. Double-click `STAUNT-2.0.2-Windows-x64-Setup.exe`.
+2. Follow the setup wizard prompts to select an installation location (defaults to `%LOCALAPPDATA%\Programs\Staunt Browser Ultra`).
+3. Complete the installation. Desktop and Start Menu shortcuts will be created automatically.
 
 ### Notice Concerning Windows SmartScreen
-Because this is an independent, open-source build that does not currently embed an expensive commercial Authenticode EV code-signing certificate, Microsoft Defender SmartScreen may display an informational dialog stating:
+Because this is an independent build that does not currently embed a commercial Authenticode EV code-signing certificate, Microsoft Defender SmartScreen may display an informational dialog stating:
 > *"Windows protected your PC — Microsoft Defender SmartScreen prevented an unrecognized app from starting."*
 
-**What this means:**
-Windows displays this notice for newly released or independently compiled applications that haven't yet accumulated widespread cryptographic reputation across Microsoft servers. It does not indicate the presence of malware.
-
-**How to proceed:**
-* Always verify the SHA-256 checksum first against the official release list.
-* If the hash matches the official release hash, you can safely proceed by clicking **"More info"** and then selecting **"Run anyway"**.
+**Guidance:**
+* Verify the SHA-256 checksum first against the official release list above.
+* If the hash matches, click **"More info"** and select **"Run anyway"**.
 
 ---
 
@@ -45,34 +43,21 @@ Windows displays this notice for newly released or independently compiled applic
 
 ### Step 1: Download the APK
 Download the Android release package:
-* File: `STAUNT-2.0.0-Android.apk` (or `Staunt Browser 2.0.0.apk`)
-* Size: ~2.25 MB (2,364,332 bytes)
-* Minimum Requirements: Android 8.0 (API 26) or higher.
+* **File:** `STAUNT-2.0.0-Android.apk`
+* **Size:** ~4.28 MB (4,495,595 bytes)
+* **Minimum Requirements:** Android 8.0 (API 26) or higher.
 
 ### Step 2: Verify Checksum (Recommended)
-You can verify the file hash on your device using a terminal app (such as Termux) or on your computer before transferring:
+Verify the file hash before installation:
 ```bash
 sha256sum STAUNT-2.0.0-Android.apk
 ```
 Confirm the hash matches:
+```text
+b10b693e4db11c1a608e1994ab4076cb752e70822d34ce0452a5f4b28e7d70d1
 ```
-04c54718b7881cff9d29006deefc659696d2d01b93c592b09fbfe0affc9eead8
-```
 
-### Step 3: Sideload & Install the APK
-STAUNT is distributed directly as an APK and is **not** hosted on the Google Play Store.
-1. Tap the downloaded `.apk` file in your browser or file manager.
-2. If prompted by Android about installing apps from unknown sources:
-   * Android may notify you: *"For your security, your phone is not allowed to install unknown apps from this source."*
-   * Tap **Settings** on the prompt.
-   * Toggle **"Allow from this source"** for your file manager or browser.
-   * Return to the installer and tap **Install**.
-3. Once installation completes, tap **Open** to launch Staunt Browser.
-
----
-
-## 3. Upgrades and Reinstallation
-* **Data Safety:** Reinstalling or running a newer version installer will preserve your bookmarks, history vault, open session tabs, and settings.
-* **Windows Data Location:** `%APPDATA%\staunt-browser`
-* **Android Data Location:** `/data/data/com.staunt.browser`
-* Running the uninstaller on Windows will remove the program binaries without deleting your user profile data.
+### Step 3: Install
+1. Transfer or download the APK to your Android device.
+2. Allow installation from unknown sources for your browser/file manager if prompted.
+3. Tap the file to install and open Staunt Browser.

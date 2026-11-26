@@ -5,6 +5,16 @@
 const { app, BrowserWindow, WebContentsView, BrowserView, session, ipcMain, Menu, dialog, clipboard, screen, shell, Notification } = require('electron');
 const path = require('path');
 const fs = require('fs');
+
+// Fast CLI Version and Help Inspection
+if (process.argv.includes('--version') || process.argv.includes('-v')) {
+  process.stdout.write(`Staunt Browser Ultra v${app.getVersion()}\n`);
+  process.exit(0);
+}
+if (process.argv.includes('--help') || process.argv.includes('-h')) {
+  process.stdout.write(`Staunt Browser Ultra v${app.getVersion()}\nUsage: staunt [options] [url]\n\nOptions:\n  --version, -v   Print version and exit\n  --help, -h      Print this help message\n`);
+  process.exit(0);
+}
 const { isHomographOrDeceptive } = require('./src/adblocker');
 const {
   initStauntShieldEngine,
@@ -2427,6 +2437,14 @@ setInterval(async () => {
         continue; // Protect user work from being discarded!
       }
 
+      let scrollOffset = { x: 0, y: 0 };
+      try {
+        if (tab.view && tab.view.webContents && !tab.view.webContents.isDestroyed()) {
+          scrollOffset = await tab.view.webContents.executeJavaScript('({ x: window.scrollX || 0, y: window.scrollY || 0 })').catch(() => ({ x: 0, y: 0 }));
+        }
+      } catch (_) {}
+      tab.scrollOffset = scrollOffset;
+
       console.log(`[RAM HIBERNATION] Sleeping tab ${tab.id}: ${tab.title}`);
       detachTabView(tab);
       try {
@@ -2474,31 +2492,59 @@ function wakeHibernatedTab(tab) {
 
   tab.isHibernated = false;
   setupWebContentsEvents(tab);
+
+  // Restore scroll position after page finishes loading
+  const targetScroll = tab.scrollOffset;
+  if (targetScroll && (targetScroll.x > 0 || targetScroll.y > 0)) {
+    tab.view.webContents.once('did-finish-load', () => {
+      tab.view.webContents.executeJavaScript(`window.scrollTo(${targetScroll.x}, ${targetScroll.y});`).catch(() => {});
+    });
+  }
+
   tab.view.webContents.loadURL(formatUrlOrSearch(tab.url)).catch(() => {});
   notifyTabUpdated(tab);
 }
 
+const tabCrashTracker = new Map(); // tabId -> { count: number, firstCrash: number }
+
 function recoverCrashedTab(tabObj, reason) {
   if (!tabObj || !tabs.has(tabObj.id)) return;
+  const now = Date.now();
+  const history = tabCrashTracker.get(tabObj.id) || { count: 0, firstCrash: now };
+  if (now - history.firstCrash > 120000) {
+    history.count = 1;
+    history.firstCrash = now;
+  } else {
+    history.count += 1;
+  }
+  tabCrashTracker.set(tabObj.id, history);
+
+  const isLoop = history.count >= 3;
   healthMonitor.recordEvent({
     subsystem: 'tabs',
     type: 'crash',
-    severity: 'warning',
-    message: `Tab ${tabObj.id} (${tabObj.title || tabObj.url}) terminated (${reason || 'crashed'})`,
-    details: { tabId: tabObj.id, url: tabObj.url, reason }
+    severity: isLoop ? 'critical' : 'warning',
+    message: `Tab ${tabObj.id} (${tabObj.title || tabObj.url}) terminated (${reason || 'crashed'})${isLoop ? ' [Crash loop prevented]' : ''}`,
+    details: { tabId: tabObj.id, url: tabObj.url, reason, crashCount: history.count }
   });
+
   tabObj.isError = true;
   tabObj.failedUrl = tabObj.url;
-  tabObj.title = 'Tab Crashed';
+  tabObj.title = isLoop ? 'Tab Crash Loop Prevented' : 'Tab Crashed';
   notifyTabUpdated(tabObj);
   broadcastUrlSync(tabObj);
 
   if (mainWindow && !mainWindow.isDestroyed()) {
     mainWindow.webContents.send('tab-crashed', {
       tabId: tabObj.id,
-      reason: reason || 'crashed'
+      reason: reason || 'crashed',
+      crashCount: history.count,
+      isLoop
     });
-    mainWindow.webContents.send('toast-message', `Tab terminated (${reason || 'crashed'}). Reload to recover.`);
+    mainWindow.webContents.send('toast-message', isLoop 
+      ? `Tab repeatedly crashed (${reason || 'crashed'}). Automatic reload stopped to protect browser.`
+      : `Tab terminated (${reason || 'crashed'}). Reload to recover.`
+    );
   }
 
   detachTabView(tabObj);
@@ -2544,7 +2590,7 @@ function recoverCrashedTab(tabObj, reason) {
       url: tabObj.failedUrl || '',
       code: '-1',
       desc: reason || 'crashed',
-      kind: 'crash',
+      kind: isLoop ? 'loop' : 'crash',
       q: '',
       searchBase: STAUNT_SEARCH_URL
     });
@@ -2555,7 +2601,7 @@ function recoverCrashedTab(tabObj, reason) {
   }
 }
 
-function hibernateTabManually(tabId) {
+async function hibernateTabManually(tabId) {
   const tab = tabs.get(tabId);
   if (!tab || tab.isHibernated || tabId === activeTabId || tabId === secondaryTabId) {
     return { success: false, reason: 'Tab cannot be put to sleep' };
@@ -2566,6 +2612,32 @@ function hibernateTabManually(tabId) {
   if (tab.isAudioPlaying) {
     return { success: false, reason: 'Tabs playing audio cannot be put to sleep' };
   }
+
+  // Check unsaved forms and capture scroll position
+  let hasUnsaved = false;
+  let scrollOffset = { x: 0, y: 0 };
+  try {
+    if (tab.view && tab.view.webContents && !tab.view.webContents.isDestroyed()) {
+      hasUnsaved = await tab.view.webContents.executeJavaScript(`
+        (() => {
+          if (window.onbeforeunload) return true;
+          const inputs = document.querySelectorAll('input:not([type="hidden"]):not([type="submit"]):not([type="button"]), textarea');
+          for (const el of inputs) {
+            if (el.value && el.value !== el.defaultValue) return true;
+          }
+          return false;
+        })()
+      `).catch(() => false);
+
+      scrollOffset = await tab.view.webContents.executeJavaScript('({ x: window.scrollX || 0, y: window.scrollY || 0 })').catch(() => ({ x: 0, y: 0 }));
+    }
+  } catch (_) {}
+
+  if (hasUnsaved) {
+    return { success: false, reason: 'Tab contains unsaved form inputs. Sleep canceled to protect your work.' };
+  }
+
+  tab.scrollOffset = scrollOffset;
   detachTabView(tab);
   try {
     if (tab.view && tab.view.webContents && !tab.view.webContents.isDestroyed()) {
