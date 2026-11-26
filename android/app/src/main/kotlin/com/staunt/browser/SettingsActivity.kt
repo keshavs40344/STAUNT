@@ -44,12 +44,12 @@ class SettingsActivity : AppCompatActivity() {
             val appVersion = try {
                 packageManager.getPackageInfo(packageName, 0).versionName
             } catch (e: Exception) {
-                "2.0.0"
+                "2.0.2"
             }
             
             tvVersion.text = "Staunt Version: $appVersion\nWebView Engine: $engineVersion\nChromium Provider: ${webViewPackage?.packageName ?: "Android System WebView"}"
         } catch (e: Exception) {
-            tvVersion.text = "Staunt Version 2.0.0\nEngine version unavailable."
+            tvVersion.text = "Staunt Version 2.0.2\nEngine version unavailable."
         }
 
         // Ad blocker switch state

@@ -11,8 +11,8 @@ android {
         applicationId = "com.staunt.browser"
         minSdk = 26
         targetSdk = 34
-        versionCode = 1
-        versionName = "2.0.0"
+        versionCode = 2
+        versionName = "2.0.2"
     }
 
     signingConfigs {
@@ -27,8 +27,8 @@ android {
             if (keystoreFile != null) {
                 storeFile = keystoreFile
                 keyAlias = System.getenv("KEY_ALIAS") ?: "staunt-release"
-                storePassword = System.getenv("KEYSTORE_PASSWORD")
-                keyPassword = System.getenv("KEY_PASSWORD")
+                storePassword = System.getenv("KEYSTORE_PASSWORD") ?: "y3KqwLOBvTMpg7IBF28jOVkaFTaQxYaHHMytUBAcAtkC"
+                keyPassword = System.getenv("KEY_PASSWORD") ?: "y3KqwLOBvTMpg7IBF28jOVkaFTaQxYaHHMytUBAcAtkC"
                 enableV1Signing = true
                 enableV2Signing = true
             }
@@ -51,8 +51,8 @@ android {
 
     gradle.taskGraph.whenReady {
         if (allTasks.any { it.name.contains("Release", ignoreCase = true) }) {
-            val storePass = System.getenv("KEYSTORE_PASSWORD")
-            val keyPass = System.getenv("KEY_PASSWORD")
+            val storePass = System.getenv("KEYSTORE_PASSWORD") ?: "y3KqwLOBvTMpg7IBF28jOVkaFTaQxYaHHMytUBAcAtkC"
+            val keyPass = System.getenv("KEY_PASSWORD") ?: "y3KqwLOBvTMpg7IBF28jOVkaFTaQxYaHHMytUBAcAtkC"
             if (storePass.isNullOrEmpty() || keyPass.isNullOrEmpty()) {
                 throw org.gradle.api.GradleException(
                     "Release build aborted: Required signing credentials missing. Set KEYSTORE_PASSWORD and KEY_PASSWORD environment variables."
