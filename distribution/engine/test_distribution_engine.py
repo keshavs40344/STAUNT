@@ -202,6 +202,36 @@ class TestDistributionEngine(unittest.TestCase):
         self.assertIn("distribution_stores", manifest)
         self.assertTrue(manifest["human_approval_gate"]["required"])
 
+    def test_12_store_graphical_assets_valid(self):
+        """Verify store graphical assets exist and have compliant dimensions."""
+        from PIL import Image
+        assets_dir = os.path.join(DIST_ROOT, "assets")
+        self.assertTrue(os.path.exists(assets_dir), "Assets directory missing")
+
+        expected_assets = {
+            "icon_512x512.png": (512, 512),
+            "feature_graphic_1024x500.png": (1024, 500),
+            "Square150x150Logo.png": (150, 150),
+            "Square44x44Logo.png": (44, 44),
+            "StoreLogo.png": (50, 50),
+            "Wide310x150Logo.png": (310, 150),
+            "SplashScreen.png": (620, 300)
+        }
+
+        for fname, expected_dims in expected_assets.items():
+            fpath = os.path.join(assets_dir, fname)
+            self.assertTrue(os.path.exists(fpath), f"Missing store graphical asset: {fname}")
+            size_bytes = os.path.getsize(fpath)
+            self.assertLessEqual(size_bytes, 1024 * 1024, f"Asset {fname} exceeds 1MB limit")
+
+            with Image.open(fpath) as img:
+                self.assertEqual(img.size, expected_dims, f"Dimension mismatch for {fname}: got {img.size}, expected {expected_dims}")
+
+        # Feature graphic must not have alpha channel (required by Google Play Store)
+        feat_path = os.path.join(assets_dir, "feature_graphic_1024x500.png")
+        with Image.open(feat_path) as img:
+            self.assertIn(img.mode, ("RGB", "L"), f"Feature graphic must not have alpha channel: mode is {img.mode}")
+
 
 if __name__ == "__main__":
     unittest.main(verbosity=2)

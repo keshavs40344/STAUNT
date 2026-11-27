@@ -3,12 +3,12 @@
   "version": "2.0.2",
   "version_code": 2,
   "release_date": "2026-11-27",
-  "generated_at": "2026-11-27T07:38:36.443598+00:00",
+  "generated_at": "2026-11-27T07:52:42.509730+00:00",
   "git_revision": {
     "branch": "main",
-    "commit": "21e8f673a23e3ee76f2f48e67a532a21914b1a7d",
+    "commit": "314fa55c7748c0462010d03cdbd19f0c94b4bbec",
     "clean": false,
-    "status_summary": "8 modified files"
+    "status_summary": "3 modified files"
   },
   "human_approval_gate": {
     "required": true,
