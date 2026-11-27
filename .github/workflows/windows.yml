@@ -1,0 +1,41 @@
+name: Windows Desktop CI & Automation Verification
+
+on:
+  push:
+    branches: [ main, develop ]
+    paths:
+      - 'windows/desktop/**'
+      - '.github/workflows/windows.yml'
+  pull_request:
+    branches: [ main ]
+    paths:
+      - 'windows/desktop/**'
+      - '.github/workflows/windows.yml'
+
+jobs:
+  test-and-verify:
+    name: Desktop Automation & UI Audit Tests
+    runs-on: windows-latest
+
+    steps:
+      - name: Checkout Repository
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js 20.x
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: 'npm'
+          cache-dependency-path: windows/desktop/package-lock.json
+
+      - name: Install Desktop Dependencies
+        working-directory: windows/desktop
+        run: npm ci
+
+      - name: Run Internal Automation & Self-Healing Tests
+        working-directory: windows/desktop
+        run: node test_internal_automation_self_healing.js
+
+      - name: Run Electron UI Audit & Integration Suite
+        working-directory: windows/desktop
+        run: npx electron test_phase3_audit.js

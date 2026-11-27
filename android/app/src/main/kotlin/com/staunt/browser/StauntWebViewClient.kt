@@ -21,7 +21,12 @@ class StauntWebViewClient(
         val url = request.url.toString()
         val scheme = request.url.scheme?.lowercase() ?: ""
 
-        // Allow standard web, asset-only file:// and about: schemes to load normally
+        // Block dangerous schemes
+        if (scheme == "javascript" || scheme == "data" || scheme == "content") {
+            return true
+        }
+
+        // Allow standard web and internal asset pages
         if (scheme == "http" || scheme == "https" || scheme == "about") return false
 
         // Only allow access to bundled assets; block all other file:// paths
@@ -29,11 +34,11 @@ class StauntWebViewClient(
             return !url.startsWith("file:///android_asset/")
         }
 
-        // Handle Android intent:// deep links properly
+        // Handle Android intent:// deep links securely
         if (scheme == "intent") {
             return try {
                 val intent = android.content.Intent.parseUri(url, android.content.Intent.URI_INTENT_SCHEME)
-                // Strip component/selector to prevent open redirect
+                // Strip component/selector to prevent open redirect and privilege escalation
                 intent.component = null
                 intent.selector = null
                 intent.addCategory(android.content.Intent.CATEGORY_BROWSABLE)
@@ -46,14 +51,16 @@ class StauntWebViewClient(
                     android.content.Intent.parseUri(url, android.content.Intent.URI_INTENT_SCHEME)
                         .getStringExtra("browser_fallback_url")
                 } catch (_: Exception) { null }
-                if (!fallback.isNullOrEmpty()) view.loadUrl(fallback)
+                if (!fallback.isNullOrEmpty() && (fallback.startsWith("http://") || fallback.startsWith("https://"))) {
+                    view.loadUrl(fallback)
+                }
                 true
             } catch (_: Exception) {
                 true
             }
         }
 
-        // All other custom schemes — launch via system dispatcher
+        // Custom schemes (e.g. mailto:, tel:) — launch safely via system browsable dispatcher
         return try {
             val intent = android.content.Intent(android.content.Intent.ACTION_VIEW, request.url)
             intent.addCategory(android.content.Intent.CATEGORY_BROWSABLE)
@@ -73,20 +80,21 @@ class StauntWebViewClient(
     }
 
     override fun onReceivedSslError(view: WebView?, handler: SslErrorHandler?, error: SslError?) {
+        // HARDENED: Never proceed on invalid/expired/untrusted TLS certificates
+        handler?.cancel()
+
         val primaryError = when (error?.primaryError) {
             SslError.SSL_EXPIRED -> "The security certificate has expired."
             SslError.SSL_IDMISMATCH -> "The security certificate hostname does not match."
             SslError.SSL_UNTRUSTED -> "The security certificate authority is untrusted."
             SslError.SSL_NOTYETVALID -> "The security certificate is not yet valid."
-            else -> "An SSL security error occurred."
+            else -> "A secure TLS connection could not be established."
         }
 
         AlertDialog.Builder(context)
-            .setTitle("⚠️ Security Warning: Invalid SSL Certificate")
-            .setMessage("$primaryError\n\nContinuing may expose your sensitive information to attackers. Do you wish to proceed?")
-            .setPositiveButton("Proceed (Unsafe)") { _, _ -> handler?.proceed() }
-            .setNegativeButton("Go Back (Recommended)") { _, _ ->
-                handler?.cancel()
+            .setTitle("🔒 Connection Halted: SSL Security Error")
+            .setMessage("$primaryError\n\nTo protect your privacy and sensitive data, STAUNT strictly blocks invalid certificates. The connection was cancelled.")
+            .setPositiveButton("Go Back") { _, _ ->
                 if (view?.canGoBack() == true) view.goBack()
             }
             .setCancelable(false)
@@ -115,6 +123,20 @@ class StauntWebViewClient(
         }
     }
 
+    private fun safeHtml(text: String): String {
+        return android.text.TextUtils.htmlEncode(text)
+    }
+
+    private fun safeJs(text: String): String {
+        return text.replace("\\", "\\\\")
+            .replace("'", "\\'")
+            .replace("\"", "\\\"")
+            .replace("\n", "\\n")
+            .replace("\r", "\\r")
+            .replace("<", "\\x3C")
+            .replace(">", "\\x3E")
+    }
+
     override fun onReceivedError(
         view: WebView,
         request: WebResourceRequest,
@@ -125,15 +147,18 @@ class StauntWebViewClient(
             val failedUrl = request.url.toString()
             val searchQuery = NativeSearchClient.extractSearchQuery(failedUrl)
             val isSearchFailure = searchQuery != null
-            val titleText = if (isSearchFailure) "Search Service Unavailable" else "Site Cannot Be Reached"
-            val descText = if (isSearchFailure) 
+            val rawTitle = if (isSearchFailure) "Search Service Unavailable" else "Site Cannot Be Reached"
+            val rawDesc = if (isSearchFailure) 
                 "Unable to connect to STAUNT Search. Please check your network connection." 
                 else "Connection timed out or network offline."
-            val queryBadge = if (isSearchFailure) 
-                """<div style="margin-bottom:12px;font-size:14px;color:#d4a359;background:rgba(212,163,89,0.12);border:1px solid rgba(212,163,89,0.25);padding:6px 12px;border-radius:6px;display:inline-block;">Query: &ldquo;${searchQuery}&rdquo;</div>""" 
+
+            val safeTitle = safeHtml(rawTitle)
+            val safeDesc = safeHtml(rawDesc)
+            val safeFailedUrlForJs = safeJs(failedUrl)
+            val safeQueryBadge = if (searchQuery != null) 
+                """<div style="margin-bottom:12px;font-size:14px;color:#d4a359;background:rgba(212,163,89,0.12);border:1px solid rgba(212,163,89,0.25);padding:6px 12px;border-radius:6px;display:inline-block;">Query: &ldquo;${safeHtml(searchQuery)}&rdquo;</div>""" 
                 else ""
 
-            val escapedFailedUrl = failedUrl.replace("\\", "\\\\").replace("'", "\\'")
             val errorHtml = """
                 <!DOCTYPE html>
                 <html>
@@ -150,10 +175,10 @@ class StauntWebViewClient(
                 <body>
                     <div class="box">
                         <div style="font-size: 40px;">${if (isSearchFailure) "🔍" else "🌐"}</div>
-                        <h2>$titleText</h2>
-                        $queryBadge
-                        <p>$descText</p>
-                        <button onclick="window.location.href='$escapedFailedUrl'">Retry</button>
+                        <h2>$safeTitle</h2>
+                        $safeQueryBadge
+                        <p>$safeDesc</p>
+                        <button onclick="window.location.replace('$safeFailedUrlForJs')">Retry</button>
                     </div>
                 </body>
                 </html>

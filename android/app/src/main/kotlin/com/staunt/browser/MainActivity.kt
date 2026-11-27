@@ -475,10 +475,19 @@ class MainActivity : AppCompatActivity() {
         tab.webView.loadUrl("$NEW_TAB_URL?engine=${NativeSearchClient.activeEngine}")
     }
 
-    inner class StauntWebAppInterface {
+    inner class StauntWebAppInterface(private val targetWebView: WebView) {
+        private fun isTrustedCaller(): Boolean {
+            val u = targetWebView.url ?: ""
+            return u == NEW_TAB_URL || u.startsWith("file:///android_asset/")
+        }
+
         @android.webkit.JavascriptInterface
         fun setSearchEngine(engine: String) {
             runOnUiThread {
+                if (!isTrustedCaller()) {
+                    android.util.Log.w("StauntSecurity", "Blocked untrusted JavaScript bridge call from ${targetWebView.url}")
+                    return@runOnUiThread
+                }
                 NativeSearchClient.setSearchEngine(engine)
                 val prefs = getSharedPreferences("staunt_settings", android.content.Context.MODE_PRIVATE)
                 prefs.edit().putString("search_engine", engine).apply()
@@ -488,6 +497,10 @@ class MainActivity : AppCompatActivity() {
         @android.webkit.JavascriptInterface
         fun openSettings() {
             runOnUiThread {
+                if (!isTrustedCaller()) {
+                    android.util.Log.w("StauntSecurity", "Blocked openSettings from untrusted content")
+                    return@runOnUiThread
+                }
                 startActivity(Intent(this@MainActivity, SettingsActivity::class.java))
             }
         }
@@ -495,6 +508,10 @@ class MainActivity : AppCompatActivity() {
         @android.webkit.JavascriptInterface
         fun openDownloads() {
             runOnUiThread {
+                if (!isTrustedCaller()) {
+                    android.util.Log.w("StauntSecurity", "Blocked openDownloads from untrusted content")
+                    return@runOnUiThread
+                }
                 startActivity(Intent(this@MainActivity, DownloadsActivity::class.java))
             }
         }
@@ -502,6 +519,10 @@ class MainActivity : AppCompatActivity() {
         @android.webkit.JavascriptInterface
         fun showTabs() {
             runOnUiThread {
+                if (!isTrustedCaller()) {
+                    android.util.Log.w("StauntSecurity", "Blocked showTabs from untrusted content")
+                    return@runOnUiThread
+                }
                 showTabSwitcher()
             }
         }
@@ -517,15 +538,15 @@ class MainActivity : AppCompatActivity() {
             setSupportZoom(true)
             builtInZoomControls = true
             displayZoomControls = false
-            allowFileAccess = true
+            allowFileAccess = false
             @Suppress("DEPRECATION")
-            allowFileAccessFromFileURLs = true
+            allowFileAccessFromFileURLs = false
             @Suppress("DEPRECATION")
             allowUniversalAccessFromFileURLs = false
-            allowContentAccess = true
+            allowContentAccess = false
             mediaPlaybackRequiresUserGesture = false
-            mixedContentMode = WebSettings.MIXED_CONTENT_COMPATIBILITY_MODE
-            javaScriptCanOpenWindowsAutomatically = true
+            mixedContentMode = WebSettings.MIXED_CONTENT_NEVER_ALLOW
+            javaScriptCanOpenWindowsAutomatically = false
             cacheMode = if (isIncognito) WebSettings.LOAD_NO_CACHE else WebSettings.LOAD_DEFAULT
         }
         if (isIncognito) {
@@ -533,7 +554,7 @@ class MainActivity : AppCompatActivity() {
             webView.clearFormData()
             webView.clearHistory()
         }
-        webView.addJavascriptInterface(StauntWebAppInterface(), "StauntAndroid")
+        webView.addJavascriptInterface(StauntWebAppInterface(webView), "StauntAndroid")
 
         webView.webViewClient = StauntWebViewClient(
             this,

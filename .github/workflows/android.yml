@@ -1,0 +1,70 @@
+name: Android CI & Release Verification
+
+on:
+  push:
+    branches: [ main, develop ]
+    paths:
+      - 'android/**'
+      - '.github/workflows/android.yml'
+  pull_request:
+    branches: [ main ]
+    paths:
+      - 'android/**'
+      - '.github/workflows/android.yml'
+
+jobs:
+  build-and-test:
+    name: Android Unit Tests & Packaging
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout Repository
+        uses: actions/checkout@v4
+
+      - name: Set up JDK 17
+        uses: actions/setup-java@v4
+        with:
+          java-version: '17'
+          distribution: 'temurin'
+          cache: gradle
+
+      - name: Grant Execute Permission to Gradle Wrapper
+        working-directory: android
+        run: chmod +x gradlew
+
+      - name: Run Unit & Security Hardening Tests
+        working-directory: android
+        run: ./gradlew testReleaseUnitTest --no-daemon --stacktrace
+
+      - name: Generate Dummy Keystore for CI Release Verification
+        working-directory: android
+        run: |
+          mkdir -p ~/.android
+          keytool -genkeypair -v \
+            -keystore ~/.android/staunt-release.keystore \
+            -alias staunt-release \
+            -keyalg RSA \
+            -keysize 2048 \
+            -validity 10000 \
+            -storepass "y3KqwLOBvTMpg7IBF28jOVkaFTaQxYaHHMytUBAcAtkC" \
+            -keypass "y3KqwLOBvTMpg7IBF28jOVkaFTaQxYaHHMytUBAcAtkC" \
+            -dname "CN=STAUNT Browser, OU=Release, O=VASTUDA Sovereign, L=Delhi, S=Delhi, C=IN"
+
+      - name: Assemble Release APK & Bundle AAB
+        working-directory: android
+        env:
+          KEYSTORE_PASSWORD: "y3KqwLOBvTMpg7IBF28jOVkaFTaQxYaHHMytUBAcAtkC"
+          KEY_PASSWORD: "y3KqwLOBvTMpg7IBF28jOVkaFTaQxYaHHMytUBAcAtkC"
+        run: ./gradlew assembleRelease bundleRelease --no-daemon
+
+      - name: Upload Release APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: staunt-android-release-apk
+          path: android/app/build/outputs/apk/release/app-release.apk
+
+      - name: Upload Release AAB
+        uses: actions/upload-artifact@v4
+        with:
+          name: staunt-android-release-aab
+          path: android/app/build/outputs/bundle/release/app-release.aab

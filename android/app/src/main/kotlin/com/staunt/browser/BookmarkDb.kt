@@ -18,8 +18,12 @@ class BookmarkDb(context: Context) : SQLiteOpenHelper(context, "bookmarks.db", n
     }
 
     override fun onUpgrade(db: SQLiteDatabase, oldVersion: Int, newVersion: Int) {
-        db.execSQL("DROP TABLE IF EXISTS bookmarks")
-        onCreate(db)
+        // Non-destructive database migration: preserve existing user bookmarks
+        if (oldVersion < 2) {
+            try {
+                db.execSQL("ALTER TABLE bookmarks ADD COLUMN folder TEXT DEFAULT 'Default'")
+            } catch (_: Exception) {}
+        }
     }
 
     fun addBookmark(url: String, title: String): Long {

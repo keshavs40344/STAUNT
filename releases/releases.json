@@ -5,16 +5,25 @@
     "version": "2.0.2",
     "size_bytes": 116847377,
     "sha256": "cd4a75d727437cd79bf4be78280d916afa022218d35f9c1b46e68e681f8d9743",
-    "release_date": "2026-11-26",
+    "release_date": "2026-11-27",
     "download_url": "https://github.com/keshavs40344/STAUNT/releases/download/v2.0.2/STAUNT-2.0.2-Windows-x64-Setup.exe"
   },
   {
-    "platform": "Android",
+    "platform": "Android APK",
     "filename": "STAUNT-2.0.2-Android.apk",
     "version": "2.0.2",
-    "size_bytes": 4499667,
-    "sha256": "3f1e1e450e92aa7662e170c0e25e5cc5be4b55063717bc7a673f222c99ae04ca",
-    "release_date": "2026-11-26",
+    "size_bytes": 4500339,
+    "sha256": "2e483c7fb694d81ef06374536d24840a297cf45da23570eb5089e4190da27df3",
+    "release_date": "2026-11-27",
     "download_url": "https://github.com/keshavs40344/STAUNT/releases/download/v2.0.2/STAUNT-2.0.2-Android.apk"
+  },
+  {
+    "platform": "Android App Bundle (AAB)",
+    "filename": "STAUNT-2.0.2-Android.aab",
+    "version": "2.0.2",
+    "size_bytes": 4895029,
+    "sha256": "4b779b0ed8dfea8b9e7e240f9478ff1553b1bbc3c5d19027b1b021ca1a7f1661",
+    "release_date": "2026-11-27",
+    "download_url": "https://github.com/keshavs40344/STAUNT/releases/download/v2.0.2/STAUNT-2.0.2-Android.aab"
   }
 ]

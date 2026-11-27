@@ -16,7 +16,7 @@ class TabManager(private val context: Context, private val container: ViewGroup)
             )
         }
         val tab = TabData(
-            id = System.currentTimeMillis().toString(),
+            id = java.util.UUID.randomUUID().toString(),
             webView = webView,
             isIncognito = isIncognito
         )

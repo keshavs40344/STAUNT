@@ -12,27 +12,28 @@ logger = logging.getLogger("STAUNT_Config")
 def get_secret_key(root_dir=None):
     """
     Safely retrieves SECRET_KEY from environment.
-    Falls back to a secure key for dev, or logs a clear error and uses
-    a stable fallback in production to prevent multi-worker session mismatches.
+    In production environments, a cryptographically secure SECRET_KEY must be provided.
+    In local development or testing environments, falls back to a development secret.
     """
     raw_key = os.environ.get("SECRET_KEY", "").strip()
     if raw_key:
+        if len(raw_key) < 32 and (os.getenv("FLASK_ENV", "").lower() in ("production", "prod")):
+            logger.warning("[SECURITY] SECRET_KEY in production is shorter than recommended 32 characters.")
         return raw_key
 
     is_prod = (
-        os.getenv("FLASK_ENV", "production").lower() in ("production", "prod")
-        or bool(os.getenv("RAILWAY_ENVIRONMENT") or os.getenv("VERCEL") or os.getenv("RENDER"))
+        os.getenv("FLASK_ENV", "").lower() in ("production", "prod")
+        or bool(os.getenv("RAILWAY_ENVIRONMENT") or os.getenv("VERCEL") or os.getenv("RENDER") or os.getenv("PRODUCTION"))
     )
 
-    if not is_prod:
-        logger.warning("[SECURITY] SECRET_KEY not set. Using local development fallback secret.")
-        return "staunt-dev-secret-key-32-bytes-long-padding"
+    if is_prod:
+        logger.critical(
+            "[SECURITY FATAL] SECRET_KEY environment variable is not set in production! "
+            "Deterministic fallback has been eliminated. Set SECRET_KEY in deployment environment variables."
+        )
+        raise RuntimeError(
+            "FATAL: SECRET_KEY environment variable is required in production environments to secure session state."
+        )
 
-    logger.error(
-        "[SECURITY] SECRET_KEY environment variable is not set in production! "
-        "Set SECRET_KEY in your deployment environment variables (Railway / Render / Vercel) "
-        "for persistent, cryptographically secure session state."
-    )
-    # Generate a deterministic fallback based on deployment location to prevent worker session mismatches
-    seed = f"staunt-sovereign-production-key-{root_dir or os.path.dirname(os.path.abspath(__file__))}"
-    return hashlib.sha256(seed.encode("utf-8")).hexdigest()
+    logger.warning("[SECURITY] SECRET_KEY not set. Using local development fallback secret.")
+    return "staunt-dev-secret-key-32-bytes-long-padding"

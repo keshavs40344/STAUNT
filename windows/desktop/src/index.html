@@ -2951,6 +2951,12 @@
   <script>
     (function() {
       'use strict';
+      window.addEventListener('error', function(e) {
+        console.error('[UNCAUGHT ERROR]', e.error ? e.error.stack : e.message);
+      });
+      window.addEventListener('unhandledrejection', function(e) {
+        console.error('[UNHANDLED REJECTION]', e.reason ? (e.reason.stack || e.reason) : 'Unknown rejection');
+      });
 
       const searchClient = new NativeSearchClient();
       const api = window.stauntAPI || window.stauntSecureBridge;
@@ -4716,7 +4722,7 @@
         return (bytes / (1024 * 1024)).toFixed(1) + ' MB';
       }
 
-      function renderDownloadsItems(items) {
+      function renderDownloadsDOM(items) {
         if (!downloadsScrollList) return;
         downloadsScrollList.innerHTML = '';
         if (!items || items.length === 0) {
@@ -4833,12 +4839,11 @@
       // Phase 9: Downloads filter input
       const downloadsFilterInput = document.getElementById('downloadsFilterInput');
       let _lastDownloadsItems = [];
-      const _origRenderDownloadsItems = renderDownloadsItems;
       function renderDownloadsItems(items) {
         _lastDownloadsItems = items || [];
         const q = (downloadsFilterInput ? downloadsFilterInput.value : '').toLowerCase().trim();
         const filtered = q ? _lastDownloadsItems.filter(d => (d.fileName||'').toLowerCase().includes(q) || (d.url||'').toLowerCase().includes(q)) : _lastDownloadsItems;
-        _origRenderDownloadsItems(filtered);
+        renderDownloadsDOM(filtered);
       }
       downloadsFilterInput?.addEventListener('input', () => {
         renderDownloadsItems(_lastDownloadsItems);

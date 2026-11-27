@@ -100,14 +100,25 @@ def verify_turnstile(token: str, remote_ip: str = None):
         return False, "Bot verification token is required"
     clean_token = str(token).strip()
 
-    # Cloudflare official testing tokens / test bypasses
-    if clean_token in ("XXXX.DUMMY.TOKEN.XXXX", "pass", "test-token", "1x00000000000000000000AA"):
-        return True, ""
-    if clean_token in ("fail", "invalid-token", "2x00000000000000000000AB"):
-        return False, "Anti-bot verification failed: invalid token"
-    if TURNSTILE_SECRET_KEY.startswith("1x0000000000"):
-        # Cloudflare test secret key: passes valid testing flow
-        return True, ""
+    is_prod = (
+        os.getenv("FLASK_ENV", "").lower() in ("production", "prod")
+        or bool(os.getenv("RAILWAY_ENVIRONMENT") or os.getenv("VERCEL") or os.getenv("RENDER") or os.getenv("PRODUCTION"))
+    )
+
+    if is_prod:
+        # In production, bypass tokens and dummy keys are strictly prohibited
+        if clean_token in ("XXXX.DUMMY.TOKEN.XXXX", "pass", "test-token", "1x00000000000000000000AA"):
+            return False, "Test bypass tokens are not permitted in production environment"
+        if TURNSTILE_SECRET_KEY.startswith("1x0000000000"):
+            return False, "Production Turnstile secret key not configured"
+    else:
+        # Development / testing environment bypasses
+        if clean_token in ("XXXX.DUMMY.TOKEN.XXXX", "pass", "test-token", "1x00000000000000000000AA"):
+            return True, ""
+        if clean_token in ("fail", "invalid-token", "2x00000000000000000000AB"):
+            return False, "Anti-bot verification failed: invalid token"
+        if TURNSTILE_SECRET_KEY.startswith("1x0000000000"):
+            return True, ""
 
     try:
         verify_url = "https://challenges.cloudflare.com/turnstile/v0/siteverify"
@@ -935,27 +946,75 @@ def api_auth_config():
 @app.route("/api/auth/session", methods=["POST"])
 def api_auth_session():
     data = request.get_json() or {}
-    uid = data.get("uid", "").strip()
-    email = data.get("email", "").strip()
-    display_name = data.get("displayName", "").strip() or data.get("name", "").strip()
-    photo_url = data.get("photoURL", "").strip()
-    if not uid or not email:
-        return jsonify({"error": "Missing uid or email"}), 400
+    id_token = data.get("idToken") or data.get("id_token")
+    auth_header = request.headers.get("Authorization", "")
+    if not id_token and auth_header.startswith("Bearer "):
+        id_token = auth_header[7:].strip()
 
-    # Store minimal account metadata in session without passwords
-    session["user_id"] = uid
-    session["user_email"] = email
-    session["user_name"] = display_name or email.split("@")[0]
+    is_prod = (
+        os.getenv("FLASK_ENV", "").lower() in ("production", "prod")
+        or bool(os.getenv("RAILWAY_ENVIRONMENT") or os.getenv("VERCEL") or os.getenv("RENDER") or os.getenv("PRODUCTION"))
+    )
+
+    verified_uid = None
+    verified_email = None
+    verified_name = None
+
+    if id_token:
+        # Cryptographic verification via Google Identity Toolkit REST API
+        firebase_api_key = os.getenv("FIREBASE_API_KEY", "")
+        if firebase_api_key:
+            try:
+                verify_url = f"https://identitytoolkit.googleapis.com/v1/accounts:lookup?key={firebase_api_key}"
+                resp = requests.post(verify_url, json={"idToken": id_token}, timeout=5)
+                if resp.status_code == 200:
+                    resp_data = resp.json()
+                    users = resp_data.get("users", [])
+                    if users:
+                        verified_uid = users[0].get("localId")
+                        verified_email = users[0].get("email")
+                        verified_name = users[0].get("displayName")
+                    else:
+                        return jsonify({"error": "Invalid Firebase token: user not found"}), 401
+                else:
+                    return jsonify({"error": "Failed to verify Firebase token with identity provider"}), 401
+            except Exception as e:
+                logger.error(f"Error during Firebase token verification: {e}")
+                return jsonify({"error": "Identity verification service error"}), 500
+        else:
+            if not is_prod:
+                verified_uid = data.get("uid", "").strip()
+                verified_email = data.get("email", "").strip()
+                verified_name = data.get("displayName", "").strip() or data.get("name", "").strip()
+            else:
+                return jsonify({"error": "Firebase service is not configured in production"}), 500
+    else:
+        # No id_token provided
+        if is_prod:
+            return jsonify({"error": "Authentication token required: missing Firebase ID token"}), 401
+        verified_uid = data.get("uid", "").strip()
+        verified_email = data.get("email", "").strip()
+        verified_name = data.get("displayName", "").strip() or data.get("name", "").strip()
+
+    if not verified_uid or not verified_email:
+        return jsonify({"error": "Missing or unverified user credentials"}), 400
+
+    photo_url = data.get("photoURL", "").strip()
+
+    # Store verified account metadata in session without passwords
+    session["user_id"] = verified_uid
+    session["user_email"] = verified_email
+    session["user_name"] = verified_name or verified_email.split("@")[0]
     session["user_photo"] = photo_url
-    session["provider"] = "password"
+    session["provider"] = "firebase" if id_token else "password"
     return jsonify({
         "status": "success",
         "user": {
-            "uid": uid,
-            "email": email,
+            "uid": verified_uid,
+            "email": verified_email,
             "name": session["user_name"],
             "photoURL": photo_url,
-            "provider": "password"
+            "provider": session["provider"]
         }
     })
 

@@ -137,8 +137,17 @@ app.whenReady().then(async () => {
   ipcMain.handle('clear-site-storage', async () => ({ ok: true }));
   ipcMain.handle('toggle-site-shield', async () => ({ ok: true }));
   ipcMain.handle('clear-browsing-data-selective', async () => ({ ok: true }));
-  ipcMain.handle('open-download-checked', async (e, p) => ({ success: true }));
-  ipcMain.handle('show-in-folder-checked', async (e, p) => ({ success: true }));
+  ipcMain.handle('open-download-checked', async (e, p) => {
+    openedFiles.push(p);
+    return { success: true };
+  });
+  ipcMain.handle('show-in-folder-checked', async (e, p) => {
+    shownInFolder.push(p);
+    return { success: true };
+  });
+  ipcMain.handle('get-system-health', async () => ({ score: 100, status: 'healthy', checks: [] }));
+  ipcMain.handle('get-runtime-stats', async () => ({ uptime: 100, memoryMB: 50 }));
+  ipcMain.handle('get-memory-stats', async () => ({ total: 100, renderer: 50 }));
 
   ipcMain.on('open-download', (e, p) => openedFiles.push(p));
   ipcMain.on('show-in-folder', (e, p) => shownInFolder.push(p));
@@ -164,8 +173,10 @@ app.whenReady().then(async () => {
     }
   });
 
-  testWindow.webContents.on('console-message', (e, level, message) => {
-    if (level > 1) console.log(`[RENDERER ERROR/WARN] ${message}`);
+  testWindow.webContents.on('console-message', (e, level, message, line, sourceId) => {
+    if (level > 1 || message.includes('Error') || message.includes('stack')) {
+      console.log(`[RENDERER ERROR/WARN] (line ${line}): ${message}`);
+    }
   });
 
   testWindow.loadFile(path.join(__dirname, 'src', 'index.html'));
@@ -234,9 +245,11 @@ app.whenReady().then(async () => {
     await testWindow.webContents.executeJavaScript(`document.getElementById('btnCloseSettingsModal')?.click();`);
     await sleep(200);
 
-    // Direct IPC send: open downloads modal without going through native menu
-    testWindow.webContents.send('open-downloads-modal');
-    await sleep(500);
+    // Click downloads button in toolbar
+    await testWindow.webContents.executeJavaScript(`
+      document.getElementById('btnDeskDownloads')?.click();
+    `);
+    await sleep(600);
 
     const shot3 = await captureAudit('audit_3_downloads.png');
 

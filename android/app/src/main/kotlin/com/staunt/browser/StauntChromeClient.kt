@@ -36,25 +36,86 @@ class StauntChromeClient(
         return super.onShowFileChooser(webView, filePathCallback, fileChooserParams)
     }
 
-    // Native Permission Handlers: Geolocation
+    // Native Permission Handlers: Geolocation (Origin-Aware, HTTPS-Only)
     override fun onGeolocationPermissionsShowPrompt(
         origin: String?,
         callback: GeolocationPermissions.Callback?
     ) {
+        if (origin.isNullOrBlank() || !origin.startsWith("https://")) {
+            // Strict rejection of insecure HTTP origins
+            callback?.invoke(origin, false, false)
+            return
+        }
+
+        // Verify Android OS runtime location permission
+        val fineLocation = androidx.core.content.ContextCompat.checkSelfPermission(
+            context,
+            android.Manifest.permission.ACCESS_FINE_LOCATION
+        )
+        val coarseLocation = androidx.core.content.ContextCompat.checkSelfPermission(
+            context,
+            android.Manifest.permission.ACCESS_COARSE_LOCATION
+        )
+        if (fineLocation != android.content.pm.PackageManager.PERMISSION_GRANTED &&
+            coarseLocation != android.content.pm.PackageManager.PERMISSION_GRANTED) {
+            callback?.invoke(origin, false, false)
+            return
+        }
+
         AlertDialog.Builder(context)
             .setTitle("Location Permission")
-            .setMessage("The website '$origin' would like to access your device location.")
+            .setMessage("The secure website '$origin' would like to access your device location.")
             .setPositiveButton("Allow") { _, _ -> callback?.invoke(origin, true, true) }
             .setNegativeButton("Deny") { _, _ -> callback?.invoke(origin, false, false) }
             .setCancelable(false)
             .show()
     }
 
-    // Native Permission Handlers: Camera / Microphone
+    // Native Permission Handlers: Camera / Microphone (Origin-Aware, HTTPS-Only)
     override fun onPermissionRequest(request: PermissionRequest?) {
         if (request == null) return
+
+        // Verify origin is secure HTTPS
+        val originScheme = request.origin?.scheme?.lowercase() ?: ""
+        if (originScheme != "https") {
+            // Strictly deny camera/mic access to non-secure origins
+            request.deny()
+            return
+        }
+
         val requestedResources = request.resources
-        val resNames = requestedResources.joinToString(", ") { res ->
+        val grantedResources = mutableListOf<String>()
+
+        for (res in requestedResources) {
+            when (res) {
+                PermissionRequest.RESOURCE_VIDEO_CAPTURE -> {
+                    if (androidx.core.content.ContextCompat.checkSelfPermission(
+                            context,
+                            android.Manifest.permission.CAMERA
+                        ) == android.content.pm.PackageManager.PERMISSION_GRANTED) {
+                        grantedResources.add(res)
+                    }
+                }
+                PermissionRequest.RESOURCE_AUDIO_CAPTURE -> {
+                    if (androidx.core.content.ContextCompat.checkSelfPermission(
+                            context,
+                            android.Manifest.permission.RECORD_AUDIO
+                        ) == android.content.pm.PackageManager.PERMISSION_GRANTED) {
+                        grantedResources.add(res)
+                    }
+                }
+                PermissionRequest.RESOURCE_PROTECTED_MEDIA_ID -> {
+                    grantedResources.add(res)
+                }
+            }
+        }
+
+        if (grantedResources.isEmpty()) {
+            request.deny()
+            return
+        }
+
+        val resNames = grantedResources.joinToString(", ") { res ->
             when (res) {
                 PermissionRequest.RESOURCE_VIDEO_CAPTURE -> "Camera"
                 PermissionRequest.RESOURCE_AUDIO_CAPTURE -> "Microphone"
@@ -65,8 +126,8 @@ class StauntChromeClient(
 
         AlertDialog.Builder(context)
             .setTitle("Device Permission Request")
-            .setMessage("The website '${request.origin}' is requesting access to: $resNames.")
-            .setPositiveButton("Grant") { _, _ -> request.grant(request.resources) }
+            .setMessage("The verified website '${request.origin}' is requesting access to: $resNames.")
+            .setPositiveButton("Grant") { _, _ -> request.grant(grantedResources.toTypedArray()) }
             .setNegativeButton("Deny") { _, _ -> request.deny() }
             .setCancelable(false)
             .show()

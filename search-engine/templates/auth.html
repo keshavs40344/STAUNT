@@ -777,12 +777,22 @@
 
       const cred = await window.firebase.auth().signInWithEmailAndPassword(email, password);
       const user = cred.user;
+      let idToken = "";
+      try {
+        idToken = await user.getIdToken();
+      } catch(tokenErr) {
+        console.warn("Could not retrieve Firebase ID token:", tokenErr);
+      }
 
-      // Establish server session
+      // Establish server session with verified cryptographic token
       await fetch("/api/auth/session", {
         method: "POST",
-        headers: { "Content-Type": "application/json" },
+        headers: { 
+          "Content-Type": "application/json",
+          "Authorization": idToken ? `Bearer ${idToken}` : ""
+        },
         body: JSON.stringify({
+          idToken: idToken,
           uid: user.uid,
           email: user.email,
           displayName: user.displayName || user.email.split('@')[0],
@@ -869,11 +879,22 @@
         } catch(e) {}
       }
 
-      // Establish server session
+      let idToken = "";
+      try {
+        idToken = await user.getIdToken();
+      } catch(tokenErr) {
+        console.warn("Could not retrieve Firebase ID token:", tokenErr);
+      }
+
+      // Establish server session with verified cryptographic token
       await fetch("/api/auth/session", {
         method: "POST",
-        headers: { "Content-Type": "application/json" },
+        headers: { 
+          "Content-Type": "application/json",
+          "Authorization": idToken ? `Bearer ${idToken}` : ""
+        },
         body: JSON.stringify({
+          idToken: idToken,
           uid: user.uid,
           email: user.email,
           displayName: name,

@@ -18,8 +18,12 @@ class HistoryDb(context: Context) : SQLiteOpenHelper(context, "history.db", null
     }
 
     override fun onUpgrade(db: SQLiteDatabase, oldVersion: Int, newVersion: Int) {
-        db.execSQL("DROP TABLE IF EXISTS history")
-        onCreate(db)
+        // Non-destructive database migration: preserve existing user history
+        if (oldVersion < 2) {
+            try {
+                db.execSQL("ALTER TABLE history ADD COLUMN favicon TEXT DEFAULT ''")
+            } catch (_: Exception) {}
+        }
     }
 
     fun addEntry(url: String, title: String) {

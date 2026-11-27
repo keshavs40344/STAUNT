@@ -13,14 +13,56 @@ import threading
 BASE = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 LOCAL_API = "http://127.0.0.1:5000"
 
+# Dual adapter: support live HTTP server or fallback to in-memory test client
+class TestClientResponseAdapter:
+    def __init__(self, flask_resp):
+        self._resp = flask_resp
+        self.status_code = flask_resp.status_code
+        self.headers = flask_resp.headers
+
+    def json(self):
+        return self._resp.get_json()
+
+    @property
+    def text(self):
+        return self._resp.get_data(as_text=True)
+
+_server_running = False
+try:
+    _probe = requests.get(LOCAL_API + "/health", timeout=1)
+    if _probe.status_code == 200:
+        _server_running = True
+except Exception:
+    _server_running = False
+
+_test_client = None
+if not _server_running:
+    if BASE not in sys.path:
+        sys.path.insert(0, BASE)
+    try:
+        from backend import server as backend_server
+        _test_client = backend_server.app.test_client()
+    except Exception as e:
+        pass
+
 
 def _get(path, **kwargs):
-    """GET with 10s timeout."""
-    return requests.get(LOCAL_API + path, timeout=10, **kwargs)
+    """GET with 10s timeout or test_client fallback."""
+    if _server_running:
+        return requests.get(LOCAL_API + path, timeout=10, **kwargs)
+    headers = kwargs.get("headers", {})
+    resp = _test_client.get(path, headers=headers)
+    return TestClientResponseAdapter(resp)
 
 
 def _post(path, **kwargs):
-    return requests.post(LOCAL_API + path, timeout=10, **kwargs)
+    if _server_running:
+        return requests.post(LOCAL_API + path, timeout=10, **kwargs)
+    headers = kwargs.get("headers", {})
+    json_data = kwargs.get("json", None)
+    data = kwargs.get("data", None)
+    resp = _test_client.post(path, headers=headers, json=json_data, data=data)
+    return TestClientResponseAdapter(resp)
 
 
 class TestPhase58SecurityHeaders(unittest.TestCase):
@@ -97,12 +139,19 @@ class TestPhase58RateLimiting(unittest.TestCase):
         hit_429 = False
         for i in range(35):
             try:
-                r = requests.post(
-                    LOCAL_API + "/api/overview",
-                    json={"query": f"test{i}", "results": []},
-                    timeout=5,
-                    headers={"X-Real-IP": f"10.33.55.{i % 10}"}  # same-ish IP simulation
-                )
+                if _server_running:
+                    r = requests.post(
+                        LOCAL_API + "/api/overview",
+                        json={"query": f"test{i}", "results": []},
+                        timeout=5,
+                        headers={"X-Real-IP": f"10.33.55.{i % 10}"}  # same-ish IP simulation
+                    )
+                else:
+                    r = TestClientResponseAdapter(_test_client.post(
+                        "/api/overview",
+                        json={"query": f"test{i}", "results": []},
+                        headers={"X-Real-IP": f"10.33.55.{i % 10}"}
+                    ))
                 if r.status_code == 429:
                     hit_429 = True
                     last_resp = r
@@ -164,11 +213,18 @@ class TestPhase58APIContract(unittest.TestCase):
         self.assertEqual(r.json(), [])
 
     def test_19_cors_preflight_options(self):
-        r = requests.options(
-            LOCAL_API + "/api/search",
-            headers={"Origin": "http://localhost:5000", "Access-Control-Request-Method": "GET"},
-            timeout=5
-        )
+        if _server_running:
+            r = requests.options(
+                LOCAL_API + "/api/search",
+                headers={"Origin": "http://localhost:5000", "Access-Control-Request-Method": "GET"},
+                timeout=5
+            )
+        else:
+            r = TestClientResponseAdapter(_test_client.open(
+                "/api/search",
+                method="OPTIONS",
+                headers={"Origin": "http://localhost:5000", "Access-Control-Request-Method": "GET"}
+            ))
         # Should return 200 with CORS headers (not 405)
         self.assertIn(r.status_code, (200, 204))
         acao = r.headers.get("Access-Control-Allow-Origin", "")
