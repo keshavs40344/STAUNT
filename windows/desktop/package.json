@@ -54,6 +54,14 @@
       "createDesktopShortcut": true,
       "createStartMenuShortcut": true,
       "shortcutName": "Staunt Browser"
+    },
+    "appx": {
+      "applicationId": "com.vastuda.stauntbrowser",
+      "identityName": "VASTUDASovereignSystems.StauntBrowserUltra",
+      "publisher": "CN=VASTUDA-SOVEREIGN-DEV",
+      "publisherDisplayName": "VASTUDA Sovereign Systems",
+      "displayName": "Staunt Browser Ultra",
+      "backgroundColor": "#0b0f19"
     }
   },
   "allowScripts": {

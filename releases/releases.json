@@ -1,12 +1,30 @@
 [
   {
-    "platform": "Windows x64",
+    "platform": "Windows x64 Setup",
     "filename": "STAUNT-2.0.2-Windows-x64-Setup.exe",
     "version": "2.0.2",
     "size_bytes": 116847377,
     "sha256": "cd4a75d727437cd79bf4be78280d916afa022218d35f9c1b46e68e681f8d9743",
     "release_date": "2026-11-27",
     "download_url": "https://github.com/keshavs40344/STAUNT/releases/download/v2.0.2/STAUNT-2.0.2-Windows-x64-Setup.exe"
+  },
+  {
+    "platform": "Windows x64 MSIX (Microsoft Store)",
+    "filename": "STAUNT-2.0.2-Windows-x64.msix",
+    "version": "2.0.2",
+    "size_bytes": 165587999,
+    "sha256": "25c879916f97ec5513977e46a5ec2cc652ef9773024eec7e834f32747e21791e",
+    "release_date": "2026-11-27",
+    "download_url": "https://github.com/keshavs40344/STAUNT/releases/download/v2.0.2/STAUNT-2.0.2-Windows-x64.msix"
+  },
+  {
+    "platform": "Windows x64 Portable",
+    "filename": "STAUNT-2.0.2-Windows-x64-Portable.zip",
+    "version": "2.0.2",
+    "size_bytes": 160855108,
+    "sha256": "214f612983b6c7c67601a6f3f1acfd3830132e9d09ed9c32e759d21dfc04ac09",
+    "release_date": "2026-11-27",
+    "download_url": "https://github.com/keshavs40344/STAUNT/releases/download/v2.0.2/STAUNT-2.0.2-Windows-x64-Portable.zip"
   },
   {
     "platform": "Android APK",

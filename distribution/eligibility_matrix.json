@@ -1,0 +1,174 @@
+{
+  "system_version": "2.0.2",
+  "generated_at": "2026-11-27T12:58:30Z",
+  "distribution_targets": [
+    {
+      "platform": "Android",
+      "store": "Google Play Store",
+      "format": "AAB",
+      "eligibility": "ELIGIBLE",
+      "eligibility_notes": "Requires verified Google Play Console developer account and Play App Signing.",
+      "technical_status": "SUBMISSION READY",
+      "current_artifact": "STAUNT-2.0.2-Android.aab",
+      "target_sdk": 34,
+      "min_sdk": 26,
+      "size_limit_mb": 150,
+      "actual_size_mb": 4.67,
+      "key_requirements": [
+        "Android App Bundle format",
+        "Target SDK 34 (Android 14)",
+        "64-bit native support",
+        "Data Safety form completed",
+        "IARC Content Rating",
+        "Privacy Policy URL accessible via HTTPS"
+      ]
+    },
+    {
+      "platform": "Android",
+      "store": "PhonePe Appstore (Indus Appstore)",
+      "format": "AAB / APK",
+      "eligibility": "ELIGIBLE",
+      "eligibility_notes": "Requires Indus Appstore Developer Console account with Indian mobile or business KYC verification.",
+      "technical_status": "SUBMISSION READY",
+      "current_artifact": "STAUNT-2.0.2-Android.aab / STAUNT-2.0.2-Android.apk",
+      "target_sdk": 34,
+      "min_sdk": 26,
+      "size_limit_mb": 200,
+      "actual_size_mb": 4.29,
+      "key_requirements": [
+        "APK or AAB binary format",
+        "Target SDK >= 31",
+        "Localization for Indian markets (English and Hindi metadata)",
+        "Compliance with Indian Digital Personal Data Protection (DPDP) guidelines"
+      ]
+    },
+    {
+      "platform": "Android",
+      "store": "Samsung Galaxy Store",
+      "format": "APK",
+      "eligibility": "ELIGIBLE",
+      "eligibility_notes": "Requires Samsung Developer account registration and Seller Office validation.",
+      "technical_status": "SUBMISSION READY",
+      "current_artifact": "STAUNT-2.0.2-Android.apk",
+      "target_sdk": 34,
+      "min_sdk": 26,
+      "size_limit_mb": 1000,
+      "actual_size_mb": 4.29,
+      "key_requirements": [
+        "Signed Release APK",
+        "Samsung One UI compatibility verification",
+        "64-bit and 32-bit ABI compatibility",
+        "Zero GMS hard requirements for core navigation"
+      ]
+    },
+    {
+      "platform": "Android",
+      "store": "Amazon Appstore",
+      "format": "APK",
+      "eligibility": "ELIGIBLE",
+      "eligibility_notes": "Requires Amazon Developer account registration. Universal developer eligibility.",
+      "technical_status": "SUBMISSION READY",
+      "current_artifact": "STAUNT-2.0.2-Android.apk",
+      "target_sdk": 34,
+      "min_sdk": 26,
+      "size_limit_mb": 500,
+      "actual_size_mb": 4.29,
+      "key_requirements": [
+        "Release APK format",
+        "Fire OS compatibility (tested on Fire OS / standard Android)",
+        "No hard dependencies on Google Play Services",
+        "Amazon Content Rating declaration"
+      ]
+    },
+    {
+      "platform": "Android",
+      "store": "Xiaomi GetApps",
+      "format": "APK",
+      "eligibility": "ELIGIBLE_PENDING_IDENTITY",
+      "eligibility_notes": "Requires Xiaomi Developer Console account with identity / passport / business registration verification.",
+      "technical_status": "BUILD READY",
+      "current_artifact": "STAUNT-2.0.2-Android.apk",
+      "target_sdk": 34,
+      "min_sdk": 26,
+      "size_limit_mb": 1000,
+      "actual_size_mb": 4.29,
+      "key_requirements": [
+        "Signed APK with v2 signing scheme",
+        "MIUI / HyperOS permission compatibility",
+        "Compliance with Xiaomi privacy and application standards"
+      ]
+    },
+    {
+      "platform": "Android",
+      "store": "Huawei AppGallery",
+      "format": "AAB / APK",
+      "eligibility": "ELIGIBLE_PENDING_IDENTITY",
+      "eligibility_notes": "Requires Huawei Developer identity verification (passport / business license).",
+      "technical_status": "BUILD READY",
+      "current_artifact": "STAUNT-2.0.2-Android.aab / STAUNT-2.0.2-Android.apk",
+      "target_sdk": 34,
+      "min_sdk": 26,
+      "size_limit_mb": 1000,
+      "actual_size_mb": 4.29,
+      "key_requirements": [
+        "Standalone execution without Google Play Services (GMS)",
+        "EMUI / HarmonyOS compatibility",
+        "Huawei AppGallery privacy compliance"
+      ]
+    },
+    {
+      "platform": "Windows",
+      "store": "Microsoft Store",
+      "format": "MSIX / AppX",
+      "eligibility": "ELIGIBLE",
+      "eligibility_notes": "Requires active Microsoft Partner Center developer account ($19 individual registration).",
+      "technical_status": "SUBMISSION READY",
+      "current_artifact": "STAUNT-2.0.2-Windows-x64.msix",
+      "architecture": "x64",
+      "min_os_version": "Windows 10 Version 1809 (Build 17763) or higher",
+      "size_limit_mb": 2048,
+      "actual_size_mb": 157.92,
+      "key_requirements": [
+        "MSIX / AppX package format with valid AppxManifest.xml",
+        "Restricted capabilities (runFullTrust) declared for Win32 Electron desktop bridge",
+        "Store visual assets (StoreLogo, Square44x44, Square150x150)",
+        "Privacy policy URL declared in Partner Center",
+        "Clean Windows App Certification Kit (WACK) validation"
+      ]
+    },
+    {
+      "platform": "Windows",
+      "store": "Official STAUNT Website (Direct Distribution)",
+      "format": "NSIS Setup EXE / Portable ZIP",
+      "eligibility": "ELIGIBLE_ACTIVE",
+      "eligibility_notes": "Self-hosted via STAUNT official portal (https://staunt.vercel.app/download).",
+      "technical_status": "PUBLISHED",
+      "current_artifact": "STAUNT-2.0.2-Windows-x64-Setup.exe / STAUNT-2.0.2-Windows-x64-Portable.zip",
+      "architecture": "x64",
+      "min_os_version": "Windows 10 / Windows 11",
+      "actual_size_mb": 111.43,
+      "key_requirements": [
+        "Cryptographically signed or hash-verified Windows PE binary",
+        "Silent installation (/S) and custom directory support",
+        "Uninstaller provided with clean removal of binary files",
+        "Atomic user data resilience and backup preservation"
+      ]
+    },
+    {
+      "platform": "Windows",
+      "store": "Windows Package Manager (Winget)",
+      "format": "YAML Manifest / NSIS Installer",
+      "eligibility": "ELIGIBLE",
+      "eligibility_notes": "Submitted via GitHub pull request to microsoft/winget-pkgs repository.",
+      "technical_status": "SUBMISSION READY",
+      "current_artifact": "STAUNT-2.0.2-Windows-x64-Setup.exe",
+      "architecture": "x64",
+      "key_requirements": [
+        "Direct HTTPS download URL from release hosting",
+        "Exact SHA-256 hash matching binary",
+        "Silent install switches (/S)",
+        "Winget manifest YAML adhering to v1.6.0 schema"
+      ]
+    }
+  ]
+}

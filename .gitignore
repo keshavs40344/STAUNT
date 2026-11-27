@@ -42,6 +42,10 @@ tmp/
 # Release Binaries (distributed via GitHub Releases)
 release/*.exe
 release/*.apk
+release/*.aab
+release/*.msix
+release/*.appx
+release/*.zip
 
 # Keystores & Signing Secrets
 *.keystore

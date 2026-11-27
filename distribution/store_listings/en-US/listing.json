@@ -1,0 +1,32 @@
+{
+  "locale": "en-US",
+  "app_name": "STAUNT Browser Ultra",
+  "short_name": "STAUNT",
+  "subtitle": "Fast, Sovereign & Private Web Browser",
+  "short_description": "Fast, secure, private browser with sovereign search and zero tracking.",
+  "full_description": "STAUNT Browser Ultra is a high-performance, private, and sovereign web browser designed for users who value speed, security, and full digital autonomy.\n\nBuilt from the ground up to respect user freedom and privacy, STAUNT provides an uncompromised browsing experience with zero tracking scripts, native encrypted credential protection, and seamless access to modern web standards.\n\nKEY FEATURES:\n\n• Sovereign Web Navigation: Fast and responsive page loading powered by clean architecture without unnecessary background overhead.\n• Integrated Sovereign Search: Instant access to private search without surveillance, user tracking, or data monetization.\n• Built-in Password Vault: Cryptographically secured local credential management utilizing AES-256-GCM encryption with master key protection.\n• Advanced Content & Tracking Protection: Native protection against invasive scripts, intrusive ads, and cross-site telemetry without breaking legitimate web applications.\n• Native Downloads Manager: Full control over your downloaded files with inline resume, pause, and folder access.\n• Bookmarks & History Management: Organized, searchable, and exportable bookmarks with non-destructive, versioned database safety.\n• Customizable Themes & Personalization: Deep dark mode, vibrant themes, and clean minimalist layouts designed for modern desktop and mobile viewports.\n• Strict Data Privacy: STAUNT collects zero personal analytics, browsing history, or keystrokes. Your data stays strictly on your device.\n\nSTAUNT gives you the modern web experience you demand with the sovereign privacy you deserve.",
+  "keywords": [
+    "browser",
+    "private browser",
+    "sovereign browser",
+    "ad blocker",
+    "password vault",
+    "fast browser",
+    "privacy",
+    "no tracking",
+    "secure browser",
+    "staunt"
+  ],
+  "category": "COMMUNICATION",
+  "secondary_category": "TOOLS",
+  "content_rating": "EVERYONE",
+  "privacy_policy_url": "https://staunt.vercel.app/privacy",
+  "terms_of_service_url": "https://staunt.vercel.app/terms",
+  "support_email": "support@staunt.com",
+  "support_website": "https://staunt.vercel.app",
+  "developer_name": "VASTUDA Sovereign Systems",
+  "copyright": "© 2026 VASTUDA Sovereign Systems. All rights reserved.",
+  "version_name": "2.0.2",
+  "version_code": 2,
+  "release_notes": "What's New in Version 2.0.2:\n- Critical security hardening: Defused JavaScript bridge leaks and enforced caller origin authentication.\n- Android WebView security: Enforced strict HTTPS for sensitive permissions (camera, microphone, location) and blocked cleartext traffic.\n- Universal website compatibility: Improved HTML5 and modern web app rendering.\n- Desktop UI fixes: Resolved downloads manager rendering recursion; added native printing support.\n- Search engine integration: Hardened cryptographic session token verification and turnstile anti-bot checks.\n- General stability, speed, and memory optimizations."
+}

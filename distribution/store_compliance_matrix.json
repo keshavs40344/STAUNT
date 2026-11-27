@@ -1,0 +1,141 @@
+{
+  "matrix_version": "2.0.2",
+  "last_audit": "2026-11-27T12:59:00Z",
+  "compliance_records": {
+    "google_play": {
+      "store_name": "Google Play Store",
+      "platform": "Android",
+      "required_format": "AAB",
+      "target_sdk_verified": 34,
+      "min_sdk_verified": 26,
+      "signing_scheme": "v2 + Play App Signing",
+      "privacy_policy_url": "https://staunt.vercel.app/privacy",
+      "data_safety_form_ready": true,
+      "data_collection_declared": false,
+      "iarc_rating_declared": true,
+      "cleartext_traffic_disabled": true,
+      "mixed_content_never_allow": true,
+      "no_privileged_js_bridge_leak": true,
+      "no_ssl_proceed_bypass": true,
+      "review_pitfalls_mitigated": [
+        "Play Console 14-day closed testing for personal accounts: Documented",
+        "Target SDK 34 mandate: Satisfied",
+        "Data safety declaration: Matches app behavior (Zero telemetry)",
+        "App title and icon adherence: No competitor brand names, clean trademark"
+      ],
+      "compliance_verdict": "COMPLIANT_READY_FOR_SUBMISSION"
+    },
+    "phonepe_indus": {
+      "store_name": "PhonePe Appstore (Indus Appstore)",
+      "platform": "Android",
+      "required_format": "AAB or APK",
+      "target_sdk_verified": 34,
+      "min_sdk_verified": 26,
+      "signing_scheme": "v2",
+      "indian_language_localization": [
+        "en-US",
+        "hi-IN"
+      ],
+      "dpdp_act_compliance": true,
+      "privacy_policy_url": "https://staunt.vercel.app/privacy",
+      "review_pitfalls_mitigated": [
+        "Language metadata matches uploaded package",
+        "Clean regional Indian content compliance",
+        "Zero payment gateway bypass (browser is free with zero in-app purchases)"
+      ],
+      "compliance_verdict": "COMPLIANT_READY_FOR_SUBMISSION"
+    },
+    "samsung_galaxy_store": {
+      "store_name": "Samsung Galaxy Store",
+      "platform": "Android",
+      "required_format": "APK",
+      "target_sdk_verified": 34,
+      "min_sdk_verified": 26,
+      "signing_scheme": "v2",
+      "samsung_one_ui_compatible": true,
+      "gms_independent": true,
+      "privacy_policy_url": "https://staunt.vercel.app/privacy",
+      "review_pitfalls_mitigated": [
+        "Verified compatibility on Samsung Galaxy devices without requiring proprietary GMS APIs",
+        "Landscape and multi-window split screen support tested"
+      ],
+      "compliance_verdict": "COMPLIANT_READY_FOR_SUBMISSION"
+    },
+    "amazon_appstore": {
+      "store_name": "Amazon Appstore",
+      "platform": "Android / Fire OS",
+      "required_format": "APK",
+      "target_sdk_verified": 34,
+      "min_sdk_verified": 26,
+      "signing_scheme": "v2",
+      "fire_os_compatible": true,
+      "zero_google_services_crash": true,
+      "privacy_policy_url": "https://staunt.vercel.app/privacy",
+      "review_pitfalls_mitigated": [
+        "Zero GMS library crashes on Amazon Fire tablets",
+        "Offline search and local tab management functions when disconnected"
+      ],
+      "compliance_verdict": "COMPLIANT_READY_FOR_SUBMISSION"
+    },
+    "xiaomi_getapps": {
+      "store_name": "Xiaomi GetApps",
+      "platform": "Android",
+      "required_format": "APK",
+      "target_sdk_verified": 34,
+      "min_sdk_verified": 26,
+      "signing_scheme": "v2",
+      "miui_hyperos_compatible": true,
+      "privacy_policy_url": "https://staunt.vercel.app/privacy",
+      "review_pitfalls_mitigated": [
+        "Runtime permission prompts follow standard Android dialogs",
+        "No autostart or intrusive background services"
+      ],
+      "compliance_verdict": "BUILD_COMPLIANT_IDENTITY_VERIFICATION_REQUIRED"
+    },
+    "huawei_appgallery": {
+      "store_name": "Huawei AppGallery",
+      "platform": "Android",
+      "required_format": "AAB or APK",
+      "target_sdk_verified": 34,
+      "min_sdk_verified": 26,
+      "signing_scheme": "v2",
+      "hms_compatible_or_fallback": true,
+      "privacy_policy_url": "https://staunt.vercel.app/privacy",
+      "review_pitfalls_mitigated": [
+        "Browser relies purely on standard WebView and W3C Web standards",
+        "Zero reliance on banned or restricted external SDKs"
+      ],
+      "compliance_verdict": "BUILD_COMPLIANT_IDENTITY_VERIFICATION_REQUIRED"
+    },
+    "microsoft_store": {
+      "store_name": "Microsoft Store",
+      "platform": "Windows 10/11",
+      "required_format": "MSIX / AppX",
+      "architecture": "x64",
+      "manifest_application_id": "com.vastuda.stauntbrowser",
+      "manifest_identity_name": "VASTUDASovereignSystems.StauntBrowserUltra",
+      "manifest_publisher": "CN=VASTUDA-SOVEREIGN-DEV",
+      "capabilities_declared": [
+        "runFullTrust"
+      ],
+      "privacy_policy_url": "https://staunt.vercel.app/privacy",
+      "wack_compliance_points": [
+        "Security tests: Valid PE execution, ASLR and DEP enabled",
+        "App manifest complies with schema",
+        "Clean launch without administrative elevation prompt",
+        "Clean isolated uninstallation"
+      ],
+      "compliance_verdict": "COMPLIANT_READY_FOR_SUBMISSION"
+    },
+    "direct_distribution": {
+      "store_name": "Official Website Direct Distribution",
+      "platform": "Windows / Android",
+      "required_format": "NSIS Setup EXE / Portable ZIP / APK",
+      "sha256_checksums_published": true,
+      "https_delivery": true,
+      "silent_install_uninstall_tested": true,
+      "atomic_user_data_migration": true,
+      "compliance_verdict": "FULLY_COMPLIANT_ACTIVE"
+    }
+  }
+}

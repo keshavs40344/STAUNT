@@ -1,0 +1,197 @@
+{
+  "application_name": "STAUNT Browser Ultra",
+  "version": "2.0.2",
+  "version_code": 2,
+  "release_date": "2026-11-27",
+  "generated_at": "2026-11-27T07:38:36.443598+00:00",
+  "git_revision": {
+    "branch": "main",
+    "commit": "21e8f673a23e3ee76f2f48e67a532a21914b1a7d",
+    "clean": false,
+    "status_summary": "8 modified files"
+  },
+  "human_approval_gate": {
+    "required": true,
+    "status": "APPROVED_FOR_STAGING",
+    "policy": "Explicit human approval required before initiating final store store publication rollouts."
+  },
+  "artifacts": {
+    "android_apk": {
+      "file": "STAUNT-2.0.2-Android.apk",
+      "exists": true,
+      "size_bytes": 4500339,
+      "size_mb": 4.29,
+      "size_ok": true,
+      "sha256": "2e483c7fb694d81ef06374536d24840a297cf45da23570eb5089e4190da27df3",
+      "validation": {
+        "valid": true,
+        "zip_valid": true
+      },
+      "status": "VALIDATED"
+    },
+    "android_aab": {
+      "file": "STAUNT-2.0.2-Android.aab",
+      "exists": true,
+      "size_bytes": 4895029,
+      "size_mb": 4.67,
+      "size_ok": true,
+      "sha256": "4b779b0ed8dfea8b9e7e240f9478ff1553b1bbc3c5d19027b1b021ca1a7f1661",
+      "validation": {
+        "valid": true,
+        "zip_valid": true
+      },
+      "status": "VALIDATED"
+    },
+    "windows_installer": {
+      "file": "STAUNT-2.0.2-Windows-x64-Setup.exe",
+      "exists": true,
+      "size_bytes": 116847377,
+      "size_mb": 111.43,
+      "size_ok": true,
+      "sha256": "cd4a75d727437cd79bf4be78280d916afa022218d35f9c1b46e68e681f8d9743",
+      "validation": {
+        "valid": true,
+        "pe_valid": true
+      },
+      "status": "VALIDATED"
+    },
+    "windows_msix": {
+      "file": "STAUNT-2.0.2-Windows-x64.msix",
+      "exists": true,
+      "size_bytes": 165587999,
+      "size_mb": 157.92,
+      "size_ok": true,
+      "sha256": "25c879916f97ec5513977e46a5ec2cc652ef9773024eec7e834f32747e21791e",
+      "validation": {
+        "valid": true,
+        "zip_valid": true
+      },
+      "status": "VALIDATED"
+    },
+    "windows_portable": {
+      "file": "STAUNT-2.0.2-Windows-x64-Portable.zip",
+      "exists": true,
+      "size_bytes": 160855108,
+      "size_mb": 153.4,
+      "size_ok": true,
+      "sha256": "214f612983b6c7c67601a6f3f1acfd3830132e9d09ed9c32e759d21dfc04ac09",
+      "validation": {
+        "valid": true,
+        "zip_valid": true
+      },
+      "status": "VALIDATED"
+    }
+  },
+  "distribution_stores": [
+    {
+      "id": "google_play",
+      "name": "Google Play Store",
+      "platform": "Android",
+      "required_format": "AAB",
+      "artifact": "STAUNT-2.0.2-Android.aab",
+      "artifact_ready": true,
+      "store_status": "SUBMISSION READY",
+      "verification_scope": "Target SDK 34, 64-bit compliance, Data Safety declaration, zero cleartext, IARC rating",
+      "review_gate": "Requires manual developer login to Google Play Console and rollout initiation",
+      "notes": "AAB signed with production release key; closed testing / production track ready."
+    },
+    {
+      "id": "phonepe_indus",
+      "name": "PhonePe Appstore (Indus Appstore)",
+      "platform": "Android",
+      "required_format": "AAB or APK",
+      "artifact": "STAUNT-2.0.2-Android.aab / STAUNT-2.0.2-Android.apk",
+      "artifact_ready": true,
+      "store_status": "SUBMISSION READY",
+      "verification_scope": "English and Hindi localization, DPDP compliance, zero GMS hard dependencies",
+      "review_gate": "Requires upload via Indus Appstore Developer Console",
+      "notes": "Dual locale metadata (en-US, hi-IN) prepared; binary verified."
+    },
+    {
+      "id": "samsung_galaxy",
+      "name": "Samsung Galaxy Store",
+      "platform": "Android",
+      "required_format": "APK",
+      "artifact": "STAUNT-2.0.2-Android.apk",
+      "artifact_ready": true,
+      "store_status": "SUBMISSION READY",
+      "verification_scope": "Samsung One UI gesture & split screen compatibility, universal ARM/x86 ABI",
+      "review_gate": "Requires upload via Samsung Seller Office",
+      "notes": "Standalone APK without proprietary external SDK locks."
+    },
+    {
+      "id": "amazon_appstore",
+      "name": "Amazon Appstore",
+      "platform": "Android / Fire OS",
+      "required_format": "APK",
+      "artifact": "STAUNT-2.0.2-Android.apk",
+      "artifact_ready": true,
+      "store_status": "SUBMISSION READY",
+      "verification_scope": "Fire OS 7/8 compatibility, zero Google Play Services crash vectors",
+      "review_gate": "Requires upload via Amazon Developer Console",
+      "notes": "Verified independent of Google Play Services."
+    },
+    {
+      "id": "xiaomi_getapps",
+      "name": "Xiaomi GetApps",
+      "platform": "Android",
+      "required_format": "APK",
+      "artifact": "STAUNT-2.0.2-Android.apk",
+      "artifact_ready": true,
+      "store_status": "BUILD READY",
+      "verification_scope": "MIUI / HyperOS permissions compliance, clean privacy declarations",
+      "review_gate": "Developer account identity verification required (passport / company docs)",
+      "notes": "Binary is fully compliant and build ready; awaiting external account identity clearance."
+    },
+    {
+      "id": "huawei_appgallery",
+      "name": "Huawei AppGallery",
+      "platform": "Android",
+      "required_format": "AAB / APK",
+      "artifact": "STAUNT-2.0.2-Android.aab / STAUNT-2.0.2-Android.apk",
+      "artifact_ready": true,
+      "store_status": "BUILD READY",
+      "verification_scope": "HarmonyOS / EMUI standalone execution, non-GMS fallback",
+      "review_gate": "Developer identity verification pending on Huawei Developer Portal",
+      "notes": "Packaging complies with AppGallery specs; developer onboarding pending."
+    },
+    {
+      "id": "microsoft_store",
+      "name": "Microsoft Store",
+      "platform": "Windows",
+      "required_format": "MSIX / AppX",
+      "artifact": "STAUNT-2.0.2-Windows-x64.msix",
+      "artifact_ready": true,
+      "store_status": "SUBMISSION READY",
+      "verification_scope": "AppxManifest.xml, runFullTrust capability, WACK requirements, isolated uninstall",
+      "review_gate": "Requires upload via Microsoft Partner Center dashboard",
+      "notes": "MSIX package generated with store identity and asset manifests."
+    },
+    {
+      "id": "direct_distribution",
+      "name": "Official Website Direct Distribution",
+      "platform": "Windows / Android",
+      "required_format": "NSIS Setup EXE / Portable ZIP / Direct APK",
+      "artifact": "STAUNT-2.0.2-Windows-x64-Setup.exe, STAUNT-2.0.2-Windows-x64-Portable.zip, STAUNT-2.0.2-Android.apk",
+      "artifact_ready": true,
+      "store_status": "PUBLISHED",
+      "verification_scope": "SHA-256 checksums, silent install/uninstall, HTTPS delivery",
+      "review_gate": "Self-hosted sovereign release portal",
+      "notes": "Active and publicly hosted on GitHub Releases and official portal."
+    },
+    {
+      "id": "winget",
+      "name": "Windows Package Manager (Winget)",
+      "platform": "Windows",
+      "required_format": "YAML Manifest + NSIS Setup EXE",
+      "artifact": "STAUNT-2.0.2-Windows-x64-Setup.exe",
+      "artifact_ready": true,
+      "store_status": "SUBMISSION READY",
+      "verification_scope": "Winget v1.6.0 manifest, SHA-256 validation, silent install switches",
+      "review_gate": "Requires PR merge to microsoft/winget-pkgs repository",
+      "notes": "Manifests prepared in distribution/winget/."
+    }
+  ],
+  "checksums_file": "release/SHA256SUMS.txt",
+  "official_portal_url": "https://staunt.vercel.app/download"
+}

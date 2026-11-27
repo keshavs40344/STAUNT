@@ -1,0 +1,45 @@
+{
+  "system": "IARC (International Age Rating Coalition)",
+  "app_category": "Web Browser / General Purpose Utility",
+  "rating_summary": {
+    "ESRB": "Everyone",
+    "PEGI": "3",
+    "USK": "0",
+    "ClassInd": "Livre",
+    "ACB": "General",
+    "GARC": "ALL"
+  },
+  "questionnaire_responses": {
+    "violence": {
+      "has_violence": false,
+      "details": "Application contains no depictions of violence."
+    },
+    "fear_horror": {
+      "has_fear_elements": false
+    },
+    "sexuality": {
+      "has_sexual_content": false,
+      "has_nudity": false
+    },
+    "language": {
+      "has_offensive_language": false
+    },
+    "controlled_substances": {
+      "has_alcohol_tobacco_drugs": false
+    },
+    "gambling": {
+      "has_simulated_gambling": false,
+      "real_money_gambling": false
+    },
+    "online_interaction": {
+      "shares_physical_location": false,
+      "unrestricted_internet_access": true,
+      "user_to_user_chat_native": false,
+      "notes": "Application is a general-purpose web browser allowing navigation to user-specified URLs over the public internet."
+    },
+    "personal_data_collection": {
+      "collects_personal_info": false,
+      "shares_data_with_third_parties": false
+    }
+  }
+}

@@ -65,7 +65,12 @@ STAUNT Browser Ultra v2.0.2 introduces a permanent internal automation and self-
 
 ---
 
-### Distribution Artifacts
-- **Windows Installer**: `release/STAUNT-2.0.2-Windows-x64-Setup.exe`
-- **Target Platform**: Windows 10 / Windows 11 (x64)
-- **Packaging Format**: NSIS Installer
+### Multi-Platform Distribution Artifacts (v2.0.2)
+
+| Platform | Channel / Target | Package File | Size | SHA-256 Checksum |
+| :--- | :--- | :--- | :--- | :--- |
+| **Windows x64** | Official Direct / Mirrors | `STAUNT-2.0.2-Windows-x64-Setup.exe` | 111.4 MB | `cd4a75d727437cd79bf4be78280d916afa022218d35f9c1b46e68e681f8d9743` |
+| **Windows x64** | Microsoft Store | `STAUNT-2.0.2-Windows-x64.msix` | 157.9 MB | `25c879916f97ec5513977e46a5ec2cc652ef9773024eec7e834f32747e21791e` |
+| **Windows x64** | Standalone Portable | `STAUNT-2.0.2-Windows-x64-Portable.zip` | 153.4 MB | `214f612983b6c7c67601a6f3f1acfd3830132e9d09ed9c32e759d21dfc04ac09` |
+| **Android** | Direct / Galaxy / Amazon / Xiaomi | `STAUNT-2.0.2-Android.apk` | 4.29 MB | `2e483c7fb694d81ef06374536d24840a297cf45da23570eb5089e4190da27df3` |
+| **Android** | Google Play / Indus Appstore | `STAUNT-2.0.2-Android.aab` | 4.67 MB | `4b779b0ed8dfea8b9e7e240f9478ff1553b1bbc3c5d19027b1b021ca1a7f1661` |

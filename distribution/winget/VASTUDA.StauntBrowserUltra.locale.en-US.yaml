@@ -1,0 +1,22 @@
+PackageIdentifier: VASTUDA.StauntBrowserUltra
+PackageVersion: 2.0.2
+PackageLocale: en-US
+Publisher: VASTUDA Sovereign Systems
+PublisherUrl: https://staunt.vercel.app
+PublisherSupportUrl: https://staunt.vercel.app
+PrivacyPolicyUrl: https://staunt.vercel.app/privacy
+PackageName: Staunt Browser Ultra
+PackageUrl: https://staunt.vercel.app
+License: MIT
+Copyright: © 2026 VASTUDA Sovereign Systems
+ShortDescription: Fast, secure, and private browser with integrated sovereign search and zero tracking.
+Description: STAUNT Browser Ultra is a high-performance, private, and sovereign web browser designed for users who value speed, security, and full digital autonomy.
+Tags:
+  - browser
+  - privacy
+  - security
+  - search
+  - sovereign
+ReleaseNotesUrl: https://github.com/keshavs40344/STAUNT/releases/tag/v2.0.2
+ManifestType: defaultLocale
+ManifestVersion: 1.6.0

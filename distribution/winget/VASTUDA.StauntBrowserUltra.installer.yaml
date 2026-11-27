@@ -1,0 +1,17 @@
+PackageIdentifier: VASTUDA.StauntBrowserUltra
+PackageVersion: 2.0.2
+MinimumOSVersion: 10.0.17763.0
+InstallerType: nullsoft
+Scope: user
+InstallModes:
+  - interactive
+  - silent
+Installers:
+  - Architecture: x64
+    InstallerUrl: https://github.com/keshavs40344/STAUNT/releases/download/v2.0.2/STAUNT-2.0.2-Windows-x64-Setup.exe
+    InstallerSha256: cd4a75d727437cd79bf4be78280d916afa022218d35f9c1b46e68e681f8d9743
+    InstallerSwitches:
+      Silent: /S
+      SilentWithProgress: /S
+ManifestType: installer
+ManifestVersion: 1.6.0
