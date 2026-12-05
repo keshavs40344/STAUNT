@@ -3124,6 +3124,20 @@
         });
       }
 
+      // Double-click empty tab-rail space to open a new tab; wheel to scroll overflowed tabs
+      if (tabRail) {
+        tabRail.addEventListener('dblclick', (e) => {
+          if (e.target === tabRail) {
+            api.createTab('staunt://newtab');
+          }
+        });
+        tabRail.addEventListener('wheel', (e) => {
+          if (e.deltaY !== 0) {
+            tabRail.scrollLeft += e.deltaY;
+          }
+        }, { passive: true });
+      }
+
       // Synchronize window state UI (Maximize / Restore icon, Fullscreen chrome hide & tooltip toggle)
       function syncWindowStateUI(stateData) {
         const isMax = Boolean(stateData && (stateData.isMaximized || stateData.maximized));
@@ -6185,6 +6199,15 @@
         else if ((e.ctrlKey || e.metaKey) && e.shiftKey && (e.key === 'Delete' || e.key === 'Del')) {
           e.preventDefault();
           openSettingsModal();
+        }
+        // Ctrl+1..Ctrl+8 -> Select corresponding tab; Ctrl+9 -> Select last tab
+        else if ((e.ctrlKey || e.metaKey) && !e.shiftKey && !e.altKey && /^[1-9]$/.test(e.key)) {
+          e.preventDefault();
+          const num = parseInt(e.key, 10);
+          if (currentTabs.length > 0) {
+            const target = num === 9 ? currentTabs[currentTabs.length - 1] : currentTabs[num - 1];
+            if (target) api.switchTab(target.id);
+          }
         }
         // Escape -> Close all modals, menus, context menus, and find bar
         else if (e.key === 'Escape') {
