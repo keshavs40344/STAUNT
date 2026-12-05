@@ -3411,6 +3411,11 @@
               api.createTab(fileUrl);
             }
           }
+        } else if (e.dataTransfer) {
+          const droppedUrl = (e.dataTransfer.getData('text/uri-list') || e.dataTransfer.getData('text/plain') || '').trim().split(/\r?\n/)[0];
+          if (droppedUrl && /^https?:\/\//i.test(droppedUrl)) {
+            if (typeof api.navigateTo === 'function') api.navigateTo(droppedUrl);
+          }
         }
       });
 
