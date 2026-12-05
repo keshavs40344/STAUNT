@@ -1882,6 +1882,20 @@ function setupWebContentsEvents(tabObj) {
           }).catch(() => {});
       }
 
+      if (navigationUrl.startsWith('staunt://newtab')) {
+        event.preventDefault();
+        wc.loadURL(getNewTabUrl()).catch(() => {});
+        return;
+      }
+      if (/^staunt:\/\/(bookmarks|history|downloads|settings|account)$/i.test(navigationUrl)) {
+        event.preventDefault();
+        if (isLocalPageUrl(wc.getURL(), NEWTAB_PAGE_FILE) && mainWindow && !mainWindow.isDestroyed()) {
+          const targetModal = navigationUrl.replace('staunt://', '').toLowerCase();
+          mainWindow.webContents.focus();
+          mainWindow.webContents.send(`open-${targetModal}-modal`);
+        }
+        return;
+      }
       if (navigationUrl.startsWith('staunt://auth-callback')) {
         event.preventDefault();
         const currentUrl = wc.getURL();

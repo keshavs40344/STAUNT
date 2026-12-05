@@ -190,7 +190,7 @@ class TestDistributionEngine(unittest.TestCase):
 
         with open(i_yaml, "r", encoding="utf-8") as f:
             content = f.read()
-            self.assertIn("077c2841bac0ab9c58731c46d7f33afb8d3d5fb8e379a38516759818a1fde676", content)
+            self.assertIn("9a98389a581d6cd3b378e0ff43d8dfd6785792006c6a3046739ee9d40c9ac229", content)
             self.assertIn("PackageVersion: 2.0.2", content)
 
     def test_11_release_manifest_generation(self):
