@@ -831,8 +831,35 @@ document.addEventListener("DOMContentLoaded", () => {
       if (page && page > 1) {
         fetchUrl += `&page=${encodeURIComponent(page)}`;
       }
-      const resp = await apiFetch(fetchUrl);
-      const data = await resp.json();
+      let data = null;
+      try {
+        const resp = await apiFetch(fetchUrl);
+        if (resp && resp.ok) {
+          data = await resp.json();
+        }
+      } catch (apiErr) {
+        console.warn("[STAUNT] Primary /api/search failed, attempting open-web fallback:", apiErr);
+      }
+
+      if (!data || !Array.isArray(data.results)) {
+        // Fallback: query Wikipedia open-web Action API (CORS-enabled) when serverless backend is unavailable
+        const wikiResp = await fetch(`https://en.wikipedia.org/w/api.php?action=query&list=search&srsearch=${encodeURIComponent(query)}&srlimit=10&format=json&origin=*`);
+        if (!wikiResp.ok) throw new Error("Fallback search failed");
+        const wikiJson = await wikiResp.json();
+        const wikiHits = (wikiJson && wikiJson.query && wikiJson.query.search) || [];
+        data = {
+          query,
+          category,
+          provider: "wikipedia_fallback",
+          results: wikiHits.map(hit => ({
+            title: hit.title,
+            url: `https://en.wikipedia.org/wiki/${encodeURIComponent(String(hit.title || "").replace(/ /g, "_"))}`,
+            domain: "en.wikipedia.org",
+            snippet: String(hit.snippet || "").replace(/<[^>]+>/g, ""),
+            source: "Wikipedia"
+          }))
+        };
+      }
 
       // Guard against race conditions from previous slow searches
       if (thisSearchId !== activeSearchId) {
