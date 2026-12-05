@@ -209,21 +209,24 @@
       display: flex;
       align-items: center;
       gap: 10px;
-      padding: 6px 10px 14px;
-      margin-bottom: 4px;
+      height: 44px;
+      padding: 0 10px 10px;
+      margin-bottom: 6px;
       border-bottom: 1px solid var(--border-subtle);
+      flex-shrink: 0;
     }
     .rail-hamburger-btn {
       background: transparent;
       border: none;
       color: var(--text-muted);
       cursor: pointer;
-      width: 28px;
-      height: 28px;
+      width: 30px;
+      height: 30px;
       border-radius: 6px;
       display: flex;
       align-items: center;
       justify-content: center;
+      flex-shrink: 0;
       transition: background 0.15s, color 0.15s;
     }
     .rail-hamburger-btn:hover {
@@ -235,11 +238,14 @@
       display: inline-flex;
       align-items: center;
       gap: 2px;
+      height: 30px;
+      line-height: 1;
       font-size: 1.05rem;
       font-weight: 800;
       letter-spacing: 0.08em;
       color: var(--text-main);
       text-decoration: none;
+      white-space: nowrap;
     }
     .rail-brand-gold-a {
       color: var(--accent-gold);
@@ -250,7 +256,7 @@
     .rail-list {
       display: flex;
       flex-direction: column;
-      gap: 3px;
+      gap: 4px;
       flex: 1;
       overflow-y: auto;
       scrollbar-width: none;
@@ -261,7 +267,8 @@
       display: flex;
       align-items: center;
       gap: 12px;
-      padding: 8px 12px;
+      height: 36px;
+      padding: 0 12px;
       border-radius: 8px;
       background: transparent;
       border: none;
@@ -273,6 +280,7 @@
       text-align: left;
       width: 100%;
       text-decoration: none;
+      flex-shrink: 0;
       transition: all 0.15s cubic-bezier(0.16, 1, 0.3, 1);
     }
     .rail-item svg {
@@ -280,6 +288,10 @@
       height: 17px;
       flex-shrink: 0;
       stroke-width: 1.9;
+    }
+    .rail-label {
+      line-height: 1;
+      white-space: nowrap;
     }
     .rail-item:hover {
       background: var(--chip-bg);
@@ -298,13 +310,15 @@
     .rail-divider {
       height: 1px;
       background: var(--border-subtle);
-      margin: 8px 6px;
+      margin: 10px 6px;
+      flex-shrink: 0;
     }
 
     .rail-footer {
       display: flex;
       flex-direction: column;
-      gap: 3px;
+      gap: 4px;
+      flex-shrink: 0;
     }
 
     /* ==========================================================================
@@ -323,21 +337,26 @@
       display: flex;
       align-items: center;
       justify-content: flex-end;
-      gap: 16px;
+      gap: 12px;
       padding: 14px 28px;
       width: 100%;
+      flex-shrink: 0;
+      flex-wrap: nowrap;
     }
 
     .climate-pill {
       display: inline-flex;
       align-items: center;
       gap: 8px;
+      height: 32px;
       font-size: 0.80rem;
       color: var(--text-muted);
       background: var(--chip-bg);
       border: 1px solid var(--chip-border);
-      padding: 5px 10px;
+      padding: 0 12px;
       border-radius: 6px;
+      white-space: nowrap;
+      flex-shrink: 0;
       backdrop-filter: blur(8px);
     }
     .climate-pill .climate-icon {
@@ -345,10 +364,14 @@
     }
 
     .top-datetime {
+      display: inline-flex;
+      align-items: center;
+      height: 32px;
       font-size: 0.80rem;
       color: rgba(226, 232, 240, 0.86);
       font-weight: 500;
       white-space: nowrap;
+      flex-shrink: 0;
     }
     [data-theme="light"] .top-datetime {
       color: #475569;
@@ -364,6 +387,7 @@
       display: flex;
       align-items: center;
       justify-content: center;
+      flex-shrink: 0;
       cursor: pointer;
       transition: background 0.12s ease, color 0.12s ease;
     }
@@ -387,21 +411,33 @@
       display: flex;
       align-items: center;
       justify-content: center;
+      flex-shrink: 0;
       border: 1px solid rgba(212, 163, 89, 0.35);
       cursor: pointer;
     }
 
+    /* Main Workspace Split: Central-Left Hero Search + Top-Right Shortcuts */
+    .workspace-content {
+      flex: 1;
+      display: grid;
+      grid-template-columns: minmax(460px, 1.15fr) auto;
+      align-items: center;
+      gap: 36px;
+      padding: 12px 28px 84px 36px;
+      width: 100%;
+      min-width: 0;
+    }
+
     /* Central Content Flow */
     .hero-search-area {
-      flex: 1;
       display: flex;
       flex-direction: column;
       align-items: center;
       justify-content: center;
-      padding: 0 24px 72px;
-      max-width: 980px;
-      margin: 0 auto;
       width: 100%;
+      max-width: 660px;
+      margin: 0 auto;
+      min-width: 0;
       text-align: center;
     }
 
@@ -567,12 +603,14 @@
 
     .search-main-input {
       flex: 1;
+      min-width: 0;
+      width: 100%;
       background: transparent;
       border: none;
       outline: none;
       color: var(--text-main);
       font-family: inherit;
-      font-size: 0.98rem;
+      font-size: 0.96rem;
       font-weight: 400;
     }
     .search-main-input::placeholder {
@@ -641,22 +679,26 @@
       align-items: center;
       justify-content: center;
       flex-wrap: wrap;
-      gap: 7px;
-      margin-bottom: 28px;
+      gap: 8px;
+      margin-bottom: 0;
       width: 100%;
-      max-width: 740px;
+      max-width: 660px;
     }
     .suggestion-chip {
       display: inline-flex;
       align-items: center;
+      justify-content: center;
       gap: 6px;
-      padding: 5px 12px;
+      height: 32px;
+      padding: 0 13px;
       border-radius: 6px;
       background: var(--chip-bg);
       border: 1px solid var(--chip-border);
       color: var(--chip-text);
       font-size: 0.81rem;
       font-weight: 500;
+      line-height: 1;
+      white-space: nowrap;
       cursor: pointer;
       transition: all 0.12s ease;
       text-decoration: none;
@@ -670,17 +712,19 @@
       font-size: 0.85rem;
     }
 
-    /* Shortcuts Section */
+    /* Shortcuts Section (Top-Right Aligned 5-Column Grid) */
     .shortcuts-section {
-      width: 100%;
-      max-width: 920px;
+      align-self: start;
+      justify-self: end;
+      padding-top: 8px;
+      flex-shrink: 0;
     }
     .shortcuts-grid {
-      display: flex;
-      align-items: flex-start;
-      justify-content: center;
-      flex-wrap: wrap;
-      gap: 18px 8px;
+      display: grid;
+      grid-template-columns: repeat(5, 82px);
+      gap: 18px 12px;
+      justify-content: end;
+      align-items: start;
     }
 
     .shortcut-tile {
@@ -842,6 +886,24 @@
     }
 
     /* Responsive adjustments */
+    @media (max-width: 1220px) {
+      .workspace-content {
+        grid-template-columns: 1fr;
+        justify-items: center;
+        align-content: center;
+        gap: 28px;
+        padding: 12px 24px 88px;
+      }
+      .shortcuts-section {
+        align-self: center;
+        justify-self: center;
+        padding-top: 0;
+      }
+      .shortcuts-grid {
+        grid-template-columns: repeat(5, 80px);
+        justify-content: center;
+      }
+    }
     @media (max-width: 1024px) {
       .nav-rail {
         width: 64px;
@@ -1197,8 +1259,9 @@
         <div class="user-avatar-pill" id="userAvatarPill" title="STAUNT Profile">K</div>
       </header>
 
-      <!-- Center Hero Search & Shortcuts -->
-      <section class="hero-search-area">
+      <!-- Center Hero Search & Top-Right Shortcuts -->
+      <div class="workspace-content">
+        <section class="hero-search-area">
 
         <!-- STAUNT Wordmark -->
         <div class="brand-wordmark-wrap">
@@ -1283,10 +1346,10 @@
             <span>Open Source</span>
           </button>
         </div>
-        </div>
+        </section>
 
         <!-- Shortcuts Section (10 Squircles) -->
-        <div class="shortcuts-section">
+        <aside class="shortcuts-section">
           <div class="shortcuts-grid" id="favoritesGrid">
 
             <!-- 1. YouTube -->
@@ -1384,9 +1447,9 @@
             </div>
 
           </div>
-        </div>
+        </aside>
 
-      </section>
+      </div>
 
     </main>
 
