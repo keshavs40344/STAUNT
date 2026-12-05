@@ -227,10 +227,19 @@ let closedTabsStack = [];
 let isSplitViewActive = false;
 let splitRatio = 0.5;
 let isFindBarOpen = false;
+let isHtmlFullScreen = false;
+let htmlFullScreenTabId = null;
 const TOPBAR_HEIGHT = 44; // Fixed native 44px topbar
 const FAVOURITES_BAR_HEIGHT = 30; // Dedicated 30px favourites bar
 const FIND_BAR_HEIGHT = 40; // Docked Find in Page bar
 function getChromeHeight() {
+  const isWinFullScreen = mainWindow && !mainWindow.isDestroyed() && mainWindow.isFullScreen();
+  if (isHtmlFullScreen) {
+    return 0;
+  }
+  if (isWinFullScreen) {
+    return isFindBarOpen ? FIND_BAR_HEIGHT : 0;
+  }
   return TOPBAR_HEIGHT
     + (settingsDB.showFavouritesBar !== false ? FAVOURITES_BAR_HEIGHT : 0)
     + (isFindBarOpen ? FIND_BAR_HEIGHT : 0);
@@ -813,21 +822,79 @@ function clearDownloads() {
 }
 
 // =============================================================================
-// NATIVE MENU HELPERS
+// NATIVE MENU & CHROME-STANDARD ZOOM HELPERS (25% to 500%)
 // =============================================================================
+const ZOOM_FACTORS = [0.25, 0.33, 0.5, 0.67, 0.75, 0.8, 0.9, 1.0, 1.1, 1.25, 1.5, 1.75, 2.0, 2.5, 3.0, 4.0, 5.0];
+const originZoomMap = new Map();
+
+function broadcastZoomToRenderer(factor) {
+  if (mainWindow && !mainWindow.isDestroyed()) {
+    const cleanFactor = Number.isFinite(factor) ? factor : 1.0;
+    const percent = Math.round(cleanFactor * 100);
+    mainWindow.webContents.send('zoom-changed', {
+      factor: cleanFactor,
+      percent,
+      level: Math.log(cleanFactor) / Math.log(1.2)
+    });
+  }
+}
+
+function applyTabZoomFactor(tabObj, factor, persistOrigin = true) {
+  if (!tabObj || !tabObj.view || !tabObj.view.webContents || tabObj.view.webContents.isDestroyed()) return 1.0;
+  const clamped = Math.max(0.25, Math.min(5.0, Number(factor) || 1.0));
+  const rounded = Math.round(clamped * 100) / 100;
+  tabObj.zoomFactor = rounded;
+  tabObj.zoomLevel = Math.log(rounded) / Math.log(1.2);
+  try {
+    tabObj.view.webContents.setZoomFactor(rounded);
+  } catch (_) {}
+
+  if (persistOrigin) {
+    try {
+      const origin = normalizeSiteOrigin(tabObj.view.webContents.getURL() || tabObj.url);
+      if (origin && !tabObj.isIncognito) {
+        if (Math.abs(rounded - 1.0) < 0.005) {
+          originZoomMap.delete(origin);
+        } else {
+          originZoomMap.set(origin, rounded);
+        }
+      }
+    } catch (_) {}
+  }
+
+  if (tabObj.id === activeTabId) {
+    broadcastZoomToRenderer(rounded);
+  }
+  return rounded;
+}
+
+function stepTabZoom(tabObj, direction) {
+  if (!tabObj) return 1.0;
+  const current = Number.isFinite(tabObj.zoomFactor) ? tabObj.zoomFactor : 1.0;
+  let closestIdx = 0;
+  let minDiff = Infinity;
+  for (let i = 0; i < ZOOM_FACTORS.length; i++) {
+    const diff = Math.abs(ZOOM_FACTORS[i] - current);
+    if (diff < minDiff) {
+      minDiff = diff;
+      closestIdx = i;
+    }
+  }
+  const nextIdx = Math.max(0, Math.min(ZOOM_FACTORS.length - 1, closestIdx + (direction > 0 ? 1 : -1)));
+  return applyTabZoomFactor(tabObj, ZOOM_FACTORS[nextIdx], true);
+}
+
 function adjustZoom(delta) {
   const tab = tabs.get(activeTabId);
-  if (tab && tab.view && tab.view.webContents) {
-    tab.zoomLevel = Math.max(-3, Math.min(3, (tab.zoomLevel || 0) + delta));
-    tab.view.webContents.setZoomLevel(tab.zoomLevel);
+  if (tab) {
+    stepTabZoom(tab, delta >= 0 ? 1 : -1);
   }
 }
 
 function resetZoom() {
   const tab = tabs.get(activeTabId);
-  if (tab && tab.view && tab.view.webContents) {
-    tab.zoomLevel = 0;
-    tab.view.webContents.setZoomLevel(0);
+  if (tab) {
+    applyTabZoomFactor(tab, 1.0, true);
   }
 }
 
@@ -949,11 +1016,11 @@ const menuTemplate = [
       { label: 'Reload', accelerator: 'F5', click: () => handleReload() },
       { label: 'Hard Reload', accelerator: 'CmdOrCtrl+Shift+R', click: () => { const tab = tabs.get(activeTabId); if (tab && tab.view && tab.view.webContents) tab.view.webContents.reloadIgnoringCache(); } },
       { type: 'separator' },
-      { label: 'Zoom In', accelerator: 'CmdOrCtrl+Plus', click: () => adjustZoom(1) },
-      { label: 'Zoom Out', accelerator: 'CmdOrCtrl+-', click: () => adjustZoom(-1) },
-      { label: 'Reset Zoom', accelerator: 'CmdOrCtrl+0', click: () => resetZoom() },
+      { label: 'Zoom In', accelerator: 'CmdOrCtrl+Plus', registerAccelerator: false, click: () => adjustZoom(1) },
+      { label: 'Zoom Out', accelerator: 'CmdOrCtrl+-', registerAccelerator: false, click: () => adjustZoom(-1) },
+      { label: 'Reset Zoom', accelerator: 'CmdOrCtrl+0', registerAccelerator: false, click: () => resetZoom() },
       { type: 'separator' },
-      { label: 'Toggle Fullscreen', accelerator: 'F11', click: () => { if (mainWindow) mainWindow.setFullScreen(!mainWindow.isFullScreen()); } },
+      { label: 'Toggle Fullscreen', accelerator: 'F11', registerAccelerator: false, click: () => { if (mainWindow) mainWindow.setFullScreen(!mainWindow.isFullScreen()); } },
       { type: 'separator' },
       { label: 'Developer Tools', accelerator: 'F12', click: () => { const tab = tabs.get(activeTabId); if (tab && tab.view && tab.view.webContents) tab.view.webContents.toggleDevTools(); } }
     ]
@@ -988,9 +1055,20 @@ function createMainWindow() {
     y: validatedState.y,
     minWidth: 900,
     minHeight: 600,
-    frame: false,
+    ...(process.platform === 'win32'
+      ? {
+          titleBarStyle: 'hidden',
+          titleBarOverlay: {
+            color: '#090a0f',
+            symbolColor: '#cbd5e1',
+            height: TOPBAR_HEIGHT
+          }
+        }
+      : {
+          frame: false,
+          titleBarStyle: 'hidden'
+        }),
     backgroundColor: '#090a0f',
-    titleBarStyle: 'hidden',
     show: false,
     webPreferences: {
       preload: path.join(__dirname, 'preload.js'),
@@ -1016,6 +1094,43 @@ function createMainWindow() {
   Menu.setApplicationMenu(menu);
 
   mainWindow.loadFile(path.join(__dirname, 'src', 'index.html'));
+
+  try {
+    mainWindow.webContents.setVisualZoomLevelLimits(1, 1);
+  } catch (_) {}
+
+  mainWindow.webContents.on('before-input-event', (event, input) => {
+    if (input.type !== 'keyDown') return;
+    const isCtrl = Boolean(input.control || input.meta);
+    const key = String(input.key || '').toLowerCase();
+
+    if (input.key === 'F11') {
+      event.preventDefault();
+      if (mainWindow && !mainWindow.isDestroyed()) {
+        mainWindow.setFullScreen(!mainWindow.isFullScreen());
+      }
+    } else if (isCtrl && !input.alt && (key === '=' || key === '+' || input.code === 'NumpadAdd')) {
+      event.preventDefault();
+      adjustZoom(1);
+    } else if (isCtrl && !input.alt && (key === '-' || key === '_' || input.code === 'NumpadSubtract')) {
+      event.preventDefault();
+      adjustZoom(-1);
+    } else if (isCtrl && !input.alt && (key === '0' || input.code === 'Numpad0')) {
+      event.preventDefault();
+      resetZoom();
+    } else if (input.key === 'Escape' && mainWindow && !mainWindow.isDestroyed() && mainWindow.isFullScreen()) {
+      event.preventDefault();
+      if (isHtmlFullScreen && htmlFullScreenTabId && tabs.has(htmlFullScreenTabId)) {
+        const fsTab = tabs.get(htmlFullScreenTabId);
+        if (fsTab && fsTab.view && fsTab.view.webContents && !fsTab.view.webContents.isDestroyed()) {
+          fsTab.view.webContents.executeJavaScript('if (document.fullscreenElement) document.exitFullscreen().catch(()=>{});').catch(() => {});
+        }
+      }
+      isHtmlFullScreen = false;
+      htmlFullScreenTabId = null;
+      mainWindow.setFullScreen(false);
+    }
+  });
 
   mainWindow.once('ready-to-show', () => {
     mainWindow.show();
@@ -1114,13 +1229,18 @@ function createMainWindow() {
     scheduleSaveWindowState();
   });
   mainWindow.on('enter-full-screen', () => {
+    hideOmniboxPopup();
     broadcastWindowState('FULLSCREEN');
     updateLayoutBounds();
+    setTimeout(updateLayoutBounds, 50);
     scheduleSaveWindowState();
   });
   mainWindow.on('leave-full-screen', () => {
-    broadcastWindowState('NORMAL');
+    isHtmlFullScreen = false;
+    htmlFullScreenTabId = null;
+    broadcastWindowState(mainWindow.isMaximized() ? 'MAXIMIZED' : 'NORMAL');
     updateLayoutBounds();
+    setTimeout(updateLayoutBounds, 50);
     scheduleSaveWindowState();
   });
   
@@ -1478,6 +1598,20 @@ function updateLayoutBounds() {
   const startX = 0;
   const startY = chromeHeight;
 
+  if (isHtmlFullScreen && htmlFullScreenTabId && tabs.has(htmlFullScreenTabId)) {
+    const fsTab = tabs.get(htmlFullScreenTabId);
+    if (fsTab && fsTab.view && fsTab.view.setBounds) {
+      fsTab.view.setBounds({ x: 0, y: 0, width: bounds.width, height: bounds.height });
+    }
+    if (secondaryTab && secondaryTab.id !== htmlFullScreenTabId && secondaryTab.view && secondaryTab.view.setBounds) {
+      secondaryTab.view.setBounds({ x: 0, y: 0, width: 0, height: 0 });
+    }
+    if (activeTab && activeTab.id !== htmlFullScreenTabId && activeTab.view && activeTab.view.setBounds) {
+      activeTab.view.setBounds({ x: 0, y: 0, width: 0, height: 0 });
+    }
+    return;
+  }
+
   if (!isSplitViewActive || !secondaryTab) {
     if (activeTab && activeTab.view && activeTab.view.setBounds) {
       activeTab.view.setBounds({
@@ -1576,7 +1710,8 @@ function createTab(initialUrl = 'staunt://newtab', options = {}) {
     isMuted: false,
     canGoBack: false,
     canGoForward: false,
-    zoomLevel: 0
+    zoomLevel: 0,
+    zoomFactor: 1.0
   };
 
   tabs.set(tabId, tabObj);
@@ -1663,7 +1798,50 @@ function setupWebContentsEvents(tabObj) {
       if (mainWindow && !mainWindow.isDestroyed()) {
         mainWindow.webContents.send('toast-message', `Fullscreen blocked for ${origin || 'this site'}`);
       }
+      return;
     }
+    isHtmlFullScreen = true;
+    htmlFullScreenTabId = tabObj.id;
+    hideOmniboxPopup();
+    if (mainWindow && !mainWindow.isDestroyed()) {
+      mainWindow.webContents.send('window-state-changed', {
+        state: 'FULLSCREEN',
+        isMaximized: mainWindow.isMaximized(),
+        maximized: mainWindow.isMaximized(),
+        isMinimized: mainWindow.isMinimized(),
+        minimized: mainWindow.isMinimized(),
+        isFullScreen: true,
+        fullscreen: true
+      });
+    }
+    updateLayoutBounds();
+    setTimeout(updateLayoutBounds, 40);
+  });
+
+  wc.on('leave-html-full-screen', () => {
+    isHtmlFullScreen = false;
+    htmlFullScreenTabId = null;
+    if (mainWindow && !mainWindow.isDestroyed()) {
+      const isFull = mainWindow.isFullScreen();
+      const isMax = mainWindow.isMaximized();
+      mainWindow.webContents.send('window-state-changed', {
+        state: isFull ? 'FULLSCREEN' : isMax ? 'MAXIMIZED' : 'NORMAL',
+        isMaximized: isMax,
+        maximized: isMax,
+        isMinimized: mainWindow.isMinimized(),
+        minimized: mainWindow.isMinimized(),
+        isFullScreen: isFull,
+        fullscreen: isFull
+      });
+    }
+    updateLayoutBounds();
+    setTimeout(updateLayoutBounds, 40);
+  });
+
+  // Handle Ctrl + MouseWheel / Pinch zoom events from Chromium WebContents
+  try { wc.setVisualZoomLevelLimits(1, 3); } catch (_) {}
+  wc.on('zoom-changed', (_event, zoomDirection) => {
+    stepTabZoom(tabObj, zoomDirection === 'in' ? 1 : -1);
   });
 
   // Navigation Guard & Protocol Armor
@@ -1779,23 +1957,15 @@ function setupWebContentsEvents(tabObj) {
       if (current && isSafeHttpUrl(current)) {
         createTab('view-source:' + current, { workspaceId: tabObj.workspaceId, isIncognito: tabObj.isIncognito });
       }
-    } else if (isCtrl && (key === '=' || key === '+')) {
+    } else if (isCtrl && !input.alt && (key === '=' || key === '+' || input.code === 'NumpadAdd')) {
       event.preventDefault();
-      const nextZoom = Math.min(3, (tabObj.zoomLevel || 0) + 0.5);
-      tabObj.zoomLevel = nextZoom;
-      if (!wc.isDestroyed()) wc.setZoomLevel(nextZoom);
-      if (mainWindow && !mainWindow.isDestroyed()) mainWindow.webContents.send('zoom-changed', nextZoom);
-    } else if (isCtrl && (key === '-' || key === '_')) {
+      stepTabZoom(tabObj, 1);
+    } else if (isCtrl && !input.alt && (key === '-' || key === '_' || input.code === 'NumpadSubtract')) {
       event.preventDefault();
-      const nextZoom = Math.max(-3, (tabObj.zoomLevel || 0) - 0.5);
-      tabObj.zoomLevel = nextZoom;
-      if (!wc.isDestroyed()) wc.setZoomLevel(nextZoom);
-      if (mainWindow && !mainWindow.isDestroyed()) mainWindow.webContents.send('zoom-changed', nextZoom);
-    } else if (isCtrl && key === '0') {
+      stepTabZoom(tabObj, -1);
+    } else if (isCtrl && !input.alt && (key === '0' || input.code === 'Numpad0')) {
       event.preventDefault();
-      tabObj.zoomLevel = 0;
-      if (!wc.isDestroyed()) wc.setZoomLevel(0);
-      if (mainWindow && !mainWindow.isDestroyed()) mainWindow.webContents.send('zoom-changed', 0);
+      applyTabZoomFactor(tabObj, 1.0, true);
     } else if (input.key === 'F5') {
       event.preventDefault();
       if (input.control) {
@@ -1904,9 +2074,18 @@ function setupWebContentsEvents(tabObj) {
         switchTab(allTabIds[tabNum - 1]);
       }
     } else if (input.key === 'Escape') {
-      if (mainWindow && !mainWindow.isDestroyed() && mainWindow.isFullScreen()) {
+      if (mainWindow && !mainWindow.isDestroyed() && (mainWindow.isFullScreen() || isHtmlFullScreen)) {
         event.preventDefault();
-        mainWindow.setFullScreen(false);
+        if (isHtmlFullScreen && !wc.isDestroyed()) {
+          wc.executeJavaScript('if (document.fullscreenElement) document.exitFullscreen().catch(()=>{});').catch(() => {});
+        }
+        isHtmlFullScreen = false;
+        htmlFullScreenTabId = null;
+        if (mainWindow.isFullScreen()) {
+          mainWindow.setFullScreen(false);
+        } else {
+          updateLayoutBounds();
+        }
       } else if (isFindBarOpen && mainWindow && !mainWindow.isDestroyed()) {
         event.preventDefault();
         mainWindow.webContents.send('chrome-shortcut', 'close-find-bar');
@@ -1980,6 +2159,12 @@ function setupWebContentsEvents(tabObj) {
     tabObj.canGoForward = canTabGoForward(wc);
     notifyTabUpdated(tabObj);
     broadcastUrlSync(tabObj);
+
+    // Restore per-origin or tab zoom factor after navigation
+    const loadedOrigin = normalizeSiteOrigin(tabObj.url || (!wc.isDestroyed() ? wc.getURL() : ''));
+    const savedOriginZoom = (loadedOrigin && !tabObj.isIncognito) ? originZoomMap.get(loadedOrigin) : undefined;
+    const effectiveZoom = savedOriginZoom !== undefined ? savedOriginZoom : (tabObj.zoomFactor || 1.0);
+    applyTabZoomFactor(tabObj, effectiveZoom, false);
   });
 
   wc.on('did-start-navigation', (e, url, _isInPlace, isMainFrame) => {
@@ -1996,6 +2181,12 @@ function setupWebContentsEvents(tabObj) {
     tabObj.canGoForward = canTabGoForward(wc);
     notifyTabUpdated(tabObj);
     broadcastUrlSync(tabObj);
+
+    // Restore per-origin or tab zoom factor after navigation
+    const loadedOrigin = normalizeSiteOrigin(tabObj.url || (!wc.isDestroyed() ? wc.getURL() : ''));
+    const savedOriginZoom = (loadedOrigin && !tabObj.isIncognito) ? originZoomMap.get(loadedOrigin) : undefined;
+    const effectiveZoom = savedOriginZoom !== undefined ? savedOriginZoom : (tabObj.zoomFactor || 1.0);
+    applyTabZoomFactor(tabObj, effectiveZoom, false);
   });
 
   wc.on('did-navigate', (e, url) => {
@@ -2011,6 +2202,12 @@ function setupWebContentsEvents(tabObj) {
     tabObj.canGoForward = canTabGoForward(wc);
     notifyTabUpdated(tabObj);
     broadcastUrlSync(tabObj);
+
+    // Restore per-origin or tab zoom factor after navigation
+    const loadedOrigin = normalizeSiteOrigin(tabObj.url || (!wc.isDestroyed() ? wc.getURL() : ''));
+    const savedOriginZoom = (loadedOrigin && !tabObj.isIncognito) ? originZoomMap.get(loadedOrigin) : undefined;
+    const effectiveZoom = savedOriginZoom !== undefined ? savedOriginZoom : (tabObj.zoomFactor || 1.0);
+    applyTabZoomFactor(tabObj, effectiveZoom, false);
   });
 
   wc.on('did-navigate-in-page', (_e, url, isMainFrame) => {
@@ -2039,6 +2236,12 @@ function setupWebContentsEvents(tabObj) {
     tabObj.canGoForward = canTabGoForward(wc);
     notifyTabUpdated(tabObj);
     broadcastUrlSync(tabObj);
+
+    // Restore per-origin or tab zoom factor after navigation
+    const loadedOrigin = normalizeSiteOrigin(tabObj.url || (!wc.isDestroyed() ? wc.getURL() : ''));
+    const savedOriginZoom = (loadedOrigin && !tabObj.isIncognito) ? originZoomMap.get(loadedOrigin) : undefined;
+    const effectiveZoom = savedOriginZoom !== undefined ? savedOriginZoom : (tabObj.zoomFactor || 1.0);
+    applyTabZoomFactor(tabObj, effectiveZoom, false);
 
     // Check credentials available for origin and notify renderer
     const origin = normalizeSiteOrigin(loadedUrl);
@@ -2292,6 +2495,7 @@ function switchTab(tabId) {
     });
     const cleanTitle = (targetTab.title || '').trim();
     mainWindow.setTitle(cleanTitle ? `${cleanTitle} — Staunt Browser Ultra` : 'Staunt Browser Ultra');
+    broadcastZoomToRenderer(targetTab.zoomFactor || 1.0);
   }
 }
 
@@ -2321,6 +2525,13 @@ function detachTabView(tabObj) {
 
 function closeTab(tabId) {
   if (!tabs.has(tabId)) return;
+  if (isHtmlFullScreen && htmlFullScreenTabId === tabId) {
+    isHtmlFullScreen = false;
+    htmlFullScreenTabId = null;
+    if (mainWindow && !mainWindow.isDestroyed() && mainWindow.isFullScreen()) {
+      mainWindow.setFullScreen(false);
+    }
+  }
   const allIdsBefore = Array.from(tabs.keys());
   const closedIndex = allIdsBefore.indexOf(tabId);
   const tab = tabs.get(tabId);
@@ -3046,14 +3257,38 @@ ipcMain.handle('get-memory-stats', (e) => {
   };
 });
 
-ipcMain.on('set-zoom', (e, level) => {
+ipcMain.on('set-zoom', (e, levelOrFactor) => {
   if (!verifyIpcSender(e)) return;
-  const z = typeof level === 'number' ? Math.max(-3, Math.min(3, level)) : 0;
   const tab = tabs.get(activeTabId);
-  if (tab && tab.view && tab.view.webContents) {
-    tab.zoomLevel = z;
-    tab.view.webContents.setZoomLevel(z);
+  if (!tab || !tab.view || !tab.view.webContents) return;
+  if (levelOrFactor && typeof levelOrFactor === 'object' && typeof levelOrFactor.factor === 'number') {
+    applyTabZoomFactor(tab, levelOrFactor.factor, true);
+  } else {
+    const z = typeof levelOrFactor === 'number' ? Math.max(-8, Math.min(9, levelOrFactor)) : 0;
+    const factor = Math.pow(1.2, z);
+    applyTabZoomFactor(tab, factor, true);
   }
+});
+
+ipcMain.on('set-zoom-factor', (e, factor) => {
+  if (!verifyIpcSender(e)) return;
+  const tab = tabs.get(activeTabId);
+  if (tab) applyTabZoomFactor(tab, factor, true);
+});
+
+ipcMain.on('zoom-in', (e) => {
+  if (!verifyIpcSender(e)) return;
+  adjustZoom(1);
+});
+
+ipcMain.on('zoom-out', (e) => {
+  if (!verifyIpcSender(e)) return;
+  adjustZoom(-1);
+});
+
+ipcMain.on('zoom-reset', (e) => {
+  if (!verifyIpcSender(e)) return;
+  resetZoom();
 });
 
 ipcMain.on('print-to-pdf', async (e) => {
@@ -3379,7 +3614,7 @@ ipcMain.on('show-more-menu', (e, pos) => {
   if (!verifyIpcSender(e)) return;
 
   const currentTab = tabs.get(activeTabId);
-  const zoomPct = currentTab ? Math.round(100 * Math.pow(1.2, currentTab.zoomLevel || 0)) : 100;
+  const zoomPct = currentTab ? Math.round((currentTab.zoomFactor || 1.0) * 100) : 100;
 
   const moreMenu = Menu.buildFromTemplate([
     {

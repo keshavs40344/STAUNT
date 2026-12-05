@@ -148,9 +148,16 @@ const secureAPI = Object.freeze({
 
   // Zoom & PDF Exporter
   setZoom: (level) => {
-    const z = Math.max(-3, Math.min(3, sanitizeNumber(level, 0)));
+    const z = Math.max(-8, Math.min(9, sanitizeNumber(level, 0)));
     ipcRenderer.send('set-zoom', z);
   },
+  setZoomFactor: (factor) => {
+    const f = Math.max(0.25, Math.min(5.0, sanitizeNumber(factor, 1.0)));
+    ipcRenderer.send('set-zoom-factor', f);
+  },
+  zoomIn: () => ipcRenderer.send('zoom-in'),
+  zoomOut: () => ipcRenderer.send('zoom-out'),
+  resetZoom: () => ipcRenderer.send('zoom-reset'),
 
   printToPDF: () => {
     ipcRenderer.send('print-to-pdf');

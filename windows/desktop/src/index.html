@@ -187,6 +187,42 @@
     body.platform-darwin .win-caption-controls {
       display: none;
     }
+    /* Windows 11 Native TitleBarOverlay (supports Snap Layouts 6-part hover flyout) */
+    body.platform-win32 .win-caption-controls {
+      display: none;
+    }
+    body.platform-win32 #desktop-topbar {
+      padding-right: calc(100% - env(titlebar-area-width, calc(100% - 138px)));
+    }
+    /* Fullscreen Mode: completely hide browser top chrome so video/F11 fills 100% */
+    body.is-fullscreen #desktop-topbar,
+    body.is-fullscreen #desktop-favourites-bar {
+      display: none !important;
+    }
+    /* Omnibox Zoom Badge */
+    .omnibox-zoom-badge {
+      display: none;
+      align-items: center;
+      gap: 3px;
+      height: 20px;
+      padding: 0 7px;
+      border-radius: 10px;
+      border: 1px solid rgba(56, 189, 248, 0.35);
+      background: rgba(56, 189, 248, 0.12);
+      color: #38bdf8;
+      font-size: 10.5px;
+      font-weight: 600;
+      cursor: pointer;
+      flex-shrink: 0;
+      transition: background 0.12s ease, border-color 0.12s ease;
+    }
+    .omnibox-zoom-badge:hover {
+      background: rgba(56, 189, 248, 0.22);
+      border-color: rgba(56, 189, 248, 0.6);
+    }
+    .omnibox-zoom-badge.visible {
+      display: inline-flex;
+    }
 
     .traffic-light {
       width: 12px;
@@ -1905,6 +1941,10 @@
           <span style="font-size:13px;">🔑</span>
           <span>Autofill</span>
         </button>
+        <button class="omnibox-zoom-badge" id="btnOmniboxZoom" title="Click to reset zoom to 100% (Ctrl+0)" aria-label="Page Zoom">
+          <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/><line x1="11" y1="8" x2="11" y2="14"/><line x1="8" y1="11" x2="14" y2="11"/></svg>
+          <span id="omniboxZoomText">100%</span>
+        </button>
         <button class="omnibox-action-btn" id="btnReaderMode" title="Toggle Reader Mode (Alt+R)" aria-label="Reader Mode">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
             <path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z"/><path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"/>
@@ -3084,10 +3124,12 @@
         });
       }
 
-      // Synchronize window state UI (Maximize / Restore icon & tooltip toggle)
+      // Synchronize window state UI (Maximize / Restore icon, Fullscreen chrome hide & tooltip toggle)
       function syncWindowStateUI(stateData) {
         const isMax = Boolean(stateData && (stateData.isMaximized || stateData.maximized));
         const isFull = Boolean(stateData && (stateData.isFullScreen || stateData.fullscreen));
+
+        document.body.classList.toggle('is-fullscreen', isFull);
 
         const iconWinMax = document.getElementById('iconWinMax');
         const iconWinRestore = document.getElementById('iconWinRestore');
@@ -3398,25 +3440,55 @@
         document.getElementById('menuItemAbout')?.addEventListener('click', () => { closeMenu(); openAboutModal(); });
         document.getElementById('menuItemExit')?.addEventListener('click', () => { closeMenu(); if (typeof api.closeWindow === 'function') api.closeWindow(); });
 
-        document.getElementById('btnZoomIn')?.addEventListener('click', () => adjustZoom(0.5));
-        document.getElementById('btnZoomOut')?.addEventListener('click', () => adjustZoom(-0.5));
+        document.getElementById('btnZoomIn')?.addEventListener('click', () => adjustZoom(1));
+        document.getElementById('btnZoomOut')?.addEventListener('click', () => adjustZoom(-1));
         document.getElementById('btnFullscreen')?.addEventListener('click', () => { closeMenu(); if (typeof api.toggleFullscreen === 'function') api.toggleFullscreen(); });
       }
 
+      const btnOmniboxZoom = document.getElementById('btnOmniboxZoom');
+      const omniboxZoomText = document.getElementById('omniboxZoomText');
+      if (btnOmniboxZoom) {
+        btnOmniboxZoom.addEventListener('click', () => {
+          if (typeof api.resetZoom === 'function') api.resetZoom();
+          else if (typeof api.setZoom === 'function') api.setZoom(0);
+          updateZoomUI(100, true);
+        });
+      }
+
+      function updateZoomUI(pct, showToast = false) {
+        const cleanPct = Math.max(25, Math.min(500, Math.round(Number(pct) || 100)));
+        if (zoomLevelDisplay) zoomLevelDisplay.textContent = cleanPct + '%';
+        if (omniboxZoomText) omniboxZoomText.textContent = cleanPct + '%';
+        if (btnOmniboxZoom) btnOmniboxZoom.classList.toggle('visible', cleanPct !== 100);
+        if (showToast) showDownloadToast(`Zoom: ${cleanPct}%`, 1400);
+      }
+
       function adjustZoom(delta) {
-        currentZoomLevel = Math.max(-3, Math.min(3, currentZoomLevel + delta));
+        if (delta > 0 && typeof api.zoomIn === 'function') {
+          api.zoomIn();
+          return;
+        }
+        if (delta < 0 && typeof api.zoomOut === 'function') {
+          api.zoomOut();
+          return;
+        }
+        currentZoomLevel = Math.max(-8, Math.min(9, currentZoomLevel + delta));
         if (typeof api.setZoom === 'function') api.setZoom(currentZoomLevel);
         const pct = Math.round(100 * Math.pow(1.2, currentZoomLevel));
-        if (zoomLevelDisplay) zoomLevelDisplay.textContent = pct + '%';
-        showDownloadToast(`Zoom: ${pct}%`, 1400);
+        updateZoomUI(pct, true);
       }
 
       if (typeof api.onZoomChanged === 'function') {
-        api.onZoomChanged((lvl) => {
-          currentZoomLevel = Math.max(-3, Math.min(3, Number(lvl) || 0));
-          const pct = Math.round(100 * Math.pow(1.2, currentZoomLevel));
-          if (zoomLevelDisplay) zoomLevelDisplay.textContent = pct + '%';
-          showDownloadToast(`Zoom: ${pct}%`, 1400);
+        api.onZoomChanged((payload) => {
+          let pct = 100;
+          if (payload && typeof payload === 'object') {
+            pct = payload.percent || Math.round((payload.factor || 1.0) * 100);
+            currentZoomLevel = Number(payload.level) || 0;
+          } else {
+            currentZoomLevel = Math.max(-8, Math.min(9, Number(payload) || 0));
+            pct = Math.round(100 * Math.pow(1.2, currentZoomLevel));
+          }
+          updateZoomUI(pct, true);
         });
       }
 
@@ -6057,22 +6129,22 @@
           e.preventDefault();
           api.reload();
         }
-        // Ctrl+Plus or Ctrl+= -> Zoom In
-        else if ((e.ctrlKey || e.metaKey) && !e.shiftKey && (e.key === '=' || e.key === '+')) {
+        // Ctrl+Plus or Ctrl+= or Ctrl+NumpadAdd -> Zoom In (handled by main before-input-event if focused, fallback here)
+        else if ((e.ctrlKey || e.metaKey) && !e.altKey && (e.key === '=' || e.key === '+' || e.code === 'NumpadAdd')) {
           e.preventDefault();
-          adjustZoom(0.5);
+          adjustZoom(1);
         }
-        // Ctrl+- -> Zoom Out
-        else if ((e.ctrlKey || e.metaKey) && !e.shiftKey && e.key === '-') {
+        // Ctrl+- or Ctrl+NumpadSubtract -> Zoom Out
+        else if ((e.ctrlKey || e.metaKey) && !e.altKey && (e.key === '-' || e.key === '_' || e.code === 'NumpadSubtract')) {
           e.preventDefault();
-          adjustZoom(-0.5);
+          adjustZoom(-1);
         }
         // Ctrl+0 -> Reset Zoom
-        else if ((e.ctrlKey || e.metaKey) && !e.shiftKey && e.key === '0') {
+        else if ((e.ctrlKey || e.metaKey) && !e.altKey && (e.key === '0' || e.code === 'Numpad0')) {
           e.preventDefault();
-          currentZoomLevel = 0;
-          if (typeof api.setZoom === 'function') api.setZoom(0);
-          if (zoomLevelDisplay) zoomLevelDisplay.textContent = '100%';
+          if (typeof api.resetZoom === 'function') api.resetZoom();
+          else if (typeof api.setZoom === 'function') api.setZoom(0);
+          updateZoomUI(100, true);
         }
         // Ctrl+F -> Find in Page
         else if ((e.ctrlKey || e.metaKey) && !e.shiftKey && (e.key === 'f' || e.key === 'F')) {
