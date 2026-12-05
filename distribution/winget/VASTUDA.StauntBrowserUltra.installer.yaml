@@ -9,7 +9,7 @@ InstallModes:
 Installers:
   - Architecture: x64
     InstallerUrl: https://github.com/keshavs40344/STAUNT/releases/download/v2.0.2/STAUNT-2.0.2-Windows-x64-Setup.exe
-    InstallerSha256: 234f62061eecfc1b09e32176bf354a50f4d9643b0178e3ec86dcc1989c6b7aa7
+    InstallerSha256: c4acd65f4f8751de6f0ec3ea1aa0d47b40f95316f5647fab7f576f0df5f69827
     InstallerSwitches:
       Silent: /S
       SilentWithProgress: /S

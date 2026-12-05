@@ -3,12 +3,12 @@
   "version": "2.0.2",
   "version_code": 2,
   "release_date": "2026-12-05",
-  "generated_at": "2026-12-05T16:55:10.001089+00:00",
+  "generated_at": "2026-12-05T17:32:43.214527+00:00",
   "git_revision": {
     "branch": "main",
-    "commit": "42e38a738ba62317cb5883a7a7053e3d362d0b89",
+    "commit": "317b59ada3e92e2bc47548b2f765bb67c9d06cf3",
     "clean": false,
-    "status_summary": "4 modified files"
+    "status_summary": "8 modified files"
   },
   "human_approval_gate": {
     "required": true,
@@ -45,10 +45,10 @@
     "windows_installer": {
       "file": "STAUNT-2.0.2-Windows-x64-Setup.exe",
       "exists": true,
-      "size_bytes": 116850911,
+      "size_bytes": 116851632,
       "size_mb": 111.44,
       "size_ok": true,
-      "sha256": "234f62061eecfc1b09e32176bf354a50f4d9643b0178e3ec86dcc1989c6b7aa7",
+      "sha256": "c4acd65f4f8751de6f0ec3ea1aa0d47b40f95316f5647fab7f576f0df5f69827",
       "validation": {
         "valid": true,
         "pe_valid": true

@@ -1543,7 +1543,7 @@ document.addEventListener("DOMContentLoaded", () => {
 
     card.innerHTML = `
       <div class="result-source-row">
-        <div class="result-source-left">
+        <a href="${escapeHtml(item.url)}" rel="noopener noreferrer" class="result-source-left" style="text-decoration:none; color:inherit;">
           <div class="result-favicon-wrap">
             ${favicon ? `<img src="${escapeHtml(favicon)}" class="result-favicon" alt="" onerror="this.style.display='none'; if(this.nextElementSibling) this.nextElementSibling.style.display='inline';" /><span class="result-favicon-fallback" style="display:none;">🌐</span>` : `<span class="result-favicon-fallback">🌐</span>`}
           </div>
@@ -1552,7 +1552,7 @@ document.addEventListener("DOMContentLoaded", () => {
             <span class="result-breadcrumb">${escapeHtml(item.url || "")}</span>
           </div>
           ${dateBadge}
-        </div>
+        </a>
         <div class="result-actions">
           <button type="button" class="copy-link-btn" title="Copy link" data-url="${escapeHtml(item.url)}">
             <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect width="14" height="14" x="8" y="8" rx="2" ry="2"/><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"/></svg>
@@ -1569,7 +1569,7 @@ document.addEventListener("DOMContentLoaded", () => {
         </div>
       </div>
       <div class="result-title-wrap">
-        <a href="${escapeHtml(item.url)}" target="_blank" rel="noopener noreferrer" class="result-title">${escapeHtml(item.title)}</a>
+        <a href="${escapeHtml(item.url)}" rel="noopener noreferrer" class="result-title">${escapeHtml(item.title)}</a>
       </div>
       <div class="result-body-row">
         <p class="result-snippet">${escapeHtml(item.snippet)}</p>

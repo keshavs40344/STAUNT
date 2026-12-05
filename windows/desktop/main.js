@@ -1724,7 +1724,9 @@ function createTab(initialUrl = 'staunt://newtab', options = {}) {
     mainWindow.webContents.send('tab-created', serializeTab(tabObj));
   }
 
-  switchTab(tabId);
+  if (options.activate !== false) {
+    switchTab(tabId);
+  }
   return tabId;
 }
 
@@ -1732,7 +1734,7 @@ function setupWebContentsEvents(tabObj) {
   const wc = tabObj.view.webContents;
   wc.setUserAgent(OFFICIAL_CHROME_WINDOWS_UA);
 
-  // Popup & OAuth Handler (strictly enforce http/https URLs)
+  // Popup, target="_blank", Ctrl+Click, Middle-Click & OAuth Handler
   wc.setWindowOpenHandler(({ url, disposition }) => {
     if (!isSafeHttpUrl(url)) {
       console.warn('[SECURITY] Blocked non-HTTP(S) window.open:', url);
@@ -1756,7 +1758,18 @@ function setupWebContentsEvents(tabObj) {
     const isBlankOrBlob = !url || url === 'about:blank' || url.startsWith('blob:');
     const isAuthOrCritical = isLegitimatePopupOrAuthFlow(url);
 
-    if (popupDecision === 'block' && !isAuthOrCritical && !isBlankOrBlob) {
+    // User-initiated tab navigations (target="_blank", Ctrl+Click, Middle-Click) must ALWAYS open in a STAUNT tab,
+    // never blocked as unsolicited popups.
+    if (disposition === 'foreground-tab' || disposition === 'background-tab' || disposition === 'default') {
+      createTab(url, {
+        workspaceId: tabObj.workspaceId,
+        isIncognito: tabObj.isIncognito,
+        activate: disposition !== 'background-tab'
+      });
+      return { action: 'deny' };
+    }
+
+    if (disposition === 'new-window' && popupDecision === 'block' && !isAuthOrCritical && !isBlankOrBlob) {
       console.warn(`[SECURITY POPUP GATE] Pop-up blocked for ${tabOrigin} -> ${url}`);
       if (mainWindow && !mainWindow.isDestroyed()) {
         mainWindow.webContents.send('toast-message', `Pop-up blocked for ${tabOrigin || 'this site'}`);
@@ -1764,8 +1777,8 @@ function setupWebContentsEvents(tabObj) {
       return { action: 'deny' };
     }
 
-    // Allow window popup for auth flows, window.open('') / about:blank, disposition new-window, or if user explicitly allowed popups
-    if (popupDecision === 'allow' || isAuthOrCritical || isBlankOrBlob || disposition === 'new-window') {
+    // Allow window popup for auth flows, window.open('') / about:blank, or if user explicitly allowed popups
+    if (popupDecision === 'allow' || isAuthOrCritical || isBlankOrBlob) {
       return {
         action: 'allow',
         overrideBrowserWindowOptions: {
@@ -1785,7 +1798,7 @@ function setupWebContentsEvents(tabObj) {
       };
     }
 
-    createTab(url, { workspaceId: tabObj.workspaceId, isIncognito: tabObj.isIncognito });
+    createTab(url, { workspaceId: tabObj.workspaceId, isIncognito: tabObj.isIncognito, activate: true });
     return { action: 'deny' };
   });
 
