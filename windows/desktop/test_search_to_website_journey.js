@@ -136,9 +136,12 @@ app.whenReady().then(async () => {
     t1.view.webContents.navigationHistory.goBack();
     await back2;
     await t1.view.webContents.executeJavaScript("document.getElementById('resBlank').click();", true);
-    await new Promise(r => setTimeout(r, 400));
+    await new Promise(r => setTimeout(r, 150));
     assert.strictEqual(tabs.size, 2);
     const t2 = tabs.get(activeTabId);
+    if (t2.view.webContents.isLoading() || !t2.view.webContents.getURL()) {
+      await new Promise(r => t2.view.webContents.once('did-finish-load', r));
+    }
     assert.strictEqual(t2.view.webContents.getURL(), `${baseUrl}/dest2`);
     pass('JOURNEY-04', 'target="_blank" search result opens in a new STAUNT tab without popup blocking');
 
