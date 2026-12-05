@@ -1136,6 +1136,15 @@
         display: none;
       }
     }
+    @media (max-width: 520px) {
+      .workspace-content {
+        padding: 10px 14px 88px;
+      }
+      .shortcuts-grid {
+        grid-template-columns: repeat(3, 78px);
+        gap: 14px 12px;
+      }
+    }
     @media (prefers-reduced-motion: reduce) {
       *, *::before, *::after {
         animation-duration: 0.01ms !important;
