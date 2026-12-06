@@ -625,3 +625,38 @@ html[data-theme="light"] .sc-query-preview-box { background: #f1f5f9; }
     grid-template-columns: 1fr;
   }
 }
+
+/* SERP Toolbar & Result Card Plus Enhancements */
+.serp-latency-pill {
+  font-size: 11.5px;
+  font-weight: 600;
+  padding: 3px 9px;
+  border-radius: 999px;
+  background: rgba(56, 189, 248, 0.14);
+  color: #38bdf8;
+  border: 1px solid rgba(56, 189, 248, 0.25);
+}
+.serp-tool-btn,
+.site-search-btn,
+.copy-md-btn {
+  padding: 3px 8px;
+  border-radius: 6px;
+  border: 1px solid rgba(148, 163, 184, 0.24);
+  background: transparent;
+  color: inherit;
+  font-size: 11px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: border-color 0.15s ease, color 0.15s ease;
+}
+.serp-tool-btn:hover,
+.site-search-btn:hover,
+.copy-md-btn:hover {
+  border-color: #38bdf8;
+  color: #38bdf8;
+}
+.sc-https-lock {
+  font-size: 10px;
+  margin-right: 4px;
+  opacity: 0.85;
+}

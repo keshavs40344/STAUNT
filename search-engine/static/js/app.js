@@ -709,6 +709,9 @@ document.addEventListener("DOMContentLoaded", () => {
     activeSearchId++;
     const thisSearchId = activeSearchId;
     currentSearchPage = page || 1;
+    if (window.STAUNT_ENGINE_PLUS?.expandBangs) {
+      query = window.STAUNT_ENGINE_PLUS.expandBangs(query);
+    }
 
     currentQuery = query;
     activeTab = category;
@@ -843,7 +846,17 @@ document.addEventListener("DOMContentLoaded", () => {
         fetchUrl += `&page=${encodeURIComponent(page)}`;
       }
       let data = null;
-      if (!scCfg.simulateOffline) {
+      const cacheKey = `${category}|${currentTimeFilter}|${page}|${query}`;
+      const syncInst = (category === "all" && page === 1 && window.STAUNT_ENGINE_PLUS?.trySyncInstantAnswer)
+        ? window.STAUNT_ENGINE_PLUS.trySyncInstantAnswer(query)
+        : null;
+      if (syncInst) {
+        data = syncInst;
+      } else if (!scCfg.simulateOffline && window.STAUNT_ENGINE_PLUS?.getCachedQuery) {
+        data = window.STAUNT_ENGINE_PLUS.getCachedQuery(cacheKey);
+      }
+
+      if (!data && !scCfg.simulateOffline) {
         try {
           const resp = await apiFetch(fetchUrl);
           if (resp && resp.ok) {
@@ -854,8 +867,12 @@ document.addEventListener("DOMContentLoaded", () => {
         }
       }
 
-      if (!data || (!Array.isArray(data.results) && !Array.isArray(data.images) && !Array.isArray(data.videos) && !Array.isArray(data.documents) && !Array.isArray(data.repositories) && !Array.isArray(data.products) && !Array.isArray(data.jobs) && !data.place)) {
+      if (!data || (!data.instant_answer && !Array.isArray(data.results) && !Array.isArray(data.images) && !Array.isArray(data.videos) && !Array.isArray(data.documents) && !Array.isArray(data.repositories) && !Array.isArray(data.products) && !Array.isArray(data.jobs) && !data.place)) {
         data = await executeOpenWebFallback(query, category, page || 1);
+      }
+
+      if (data && !syncInst && window.STAUNT_ENGINE_PLUS?.setCachedQuery) {
+        window.STAUNT_ENGINE_PLUS.setCachedQuery(cacheKey, data);
       }
 
       // Guard against race conditions from previous slow searches
@@ -865,6 +882,31 @@ document.addEventListener("DOMContentLoaded", () => {
 
       const scElapsedMs = Math.max(1, Math.round(performance.now() - scStartTime));
       const scCount = (data.results || data.images || data.videos || data.documents || data.repositories || data.products || data.jobs || []).length;
+      const latPill = document.getElementById("serpLatencyPill");
+      if (latPill) {
+        latPill.style.display = "inline-flex";
+        latPill.textContent = `${scElapsedMs} ms · ${data.provider || "STAUNT"}`;
+      }
+      const expBtn = document.getElementById("serpExportJsonBtn");
+      if (expBtn) {
+        expBtn.onclick = () => {
+          const blob = new Blob([JSON.stringify(data, null, 2)], { type: "application/json" });
+          const u = URL.createObjectURL(blob);
+          const a = document.createElement("a");
+          a.href = u;
+          a.download = `staunt-serp-${Date.now()}.json`;
+          a.click();
+          setTimeout(() => URL.revokeObjectURL(u), 1000);
+        };
+      }
+      const dbgBtn = document.getElementById("serpOpenConsoleBtn");
+      if (dbgBtn) {
+        dbgBtn.onclick = () => {
+          const inp = document.getElementById("scDebugQueryInput");
+          if (inp) inp.value = query;
+          window.STAUNT_CONSOLE?.open?.("debugger");
+        };
+      }
       if (window.STAUNT_CONSOLE?.recordSearch) {
         window.STAUNT_CONSOLE.recordSearch({
           query,
@@ -1125,6 +1167,12 @@ document.addEventListener("DOMContentLoaded", () => {
   // Multi-Category Open-Web Fallback (Wikipedia, Wikimedia Commons, Reddit, StackOverflow, HackerNews, GitHub, OpenAlex, OSM)
   async function executeOpenWebFallback(query, category, page = 1) {
     const rawQ = (query || "").trim();
+    if (category === "all" && page === 1 && window.STAUNT_ENGINE_PLUS) {
+      const syncAns = window.STAUNT_ENGINE_PLUS.trySyncInstantAnswer(rawQ);
+      if (syncAns) return syncAns;
+      const asyncAns = await window.STAUNT_ENGINE_PLUS.tryAsyncKnowledgeOrHash(rawQ);
+      if (asyncAns) return asyncAns;
+    }
     // Parse search operators: site:, filetype:, -exclude
     let siteFilter = "";
     let filetypeFilter = "";
@@ -2214,12 +2262,18 @@ document.addEventListener("DOMContentLoaded", () => {
             ${favicon ? `<img src="${escapeHtml(favicon)}" class="result-favicon" alt="" onerror="this.style.display='none'; if(this.nextElementSibling) this.nextElementSibling.style.display='inline';" /><span class="result-favicon-fallback" style="display:none;">🌐</span>` : `<span class="result-favicon-fallback">🌐</span>`}
           </div>` : ''}
           <div class="result-source-info">
-            <span class="result-domain">${escapeHtml(domainName)}</span>
+            <span class="result-domain">${(item.url || "").startsWith("https://") ? '<span class="sc-https-lock" title="HTTPS Verified">🔒</span>' : ''}${escapeHtml(domainName)}</span>
             ${breadcrumbHtml}
           </div>
           ${dateBadge}
         </a>
         <div class="result-actions">
+          <button type="button" class="site-search-btn" title="Search within ${escapeHtml(domainName)}" data-domain="${escapeHtml(domainName)}">
+            <span>site:</span>
+          </button>
+          <button type="button" class="copy-md-btn" title="Copy Markdown link">
+            <span>MD</span>
+          </button>
           <button type="button" class="copy-link-btn" title="Copy link" data-url="${escapeHtml(item.url)}">
             <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect width="14" height="14" x="8" y="8" rx="2" ry="2"/><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"/></svg>
             <span class="copy-link-text">Copy</span>
@@ -2251,6 +2305,18 @@ document.addEventListener("DOMContentLoaded", () => {
       a.addEventListener("click", () => {
         window.STAUNT_CONSOLE?.recordClick?.(item.url, domainName);
       });
+    });
+
+    card.querySelector(".site-search-btn")?.addEventListener("click", () => {
+      const baseQ = (currentQuery || "").replace(/\bsite:\S+/gi, "").trim();
+      executeSearch(`site:${domainName} ${baseQ}`.trim(), "all");
+    });
+
+    card.querySelector(".copy-md-btn")?.addEventListener("click", async (e) => {
+      const md = `[${item.title || domainName}](${item.url})`;
+      await navigator.clipboard?.writeText(md).catch(() => {});
+      const span = e.currentTarget.querySelector("span");
+      if (span) { span.textContent = "✓"; setTimeout(() => { span.textContent = "MD"; }, 1500); }
     });
 
     // Copy Link Action

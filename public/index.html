@@ -556,6 +556,11 @@
               <div class="results-meta-bar" id="resultsMetaBar">
                 <span class="results-stats" id="resultsStats"></span>
                 <span class="results-notice" id="resultsCountNotice" style="margin-left: 12px; font-size: 0.82rem; color: var(--text-muted);"></span>
+                <div class="serp-toolbar-actions" id="serpToolbarActions" style="margin-left:auto; display:flex; align-items:center; gap:8px;">
+                  <span class="serp-latency-pill" id="serpLatencyPill" style="display:none;"></span>
+                  <button type="button" class="serp-tool-btn" id="serpExportJsonBtn" title="Export visible SERP results as JSON">Export SERP</button>
+                  <button type="button" class="serp-tool-btn" id="serpOpenConsoleBtn" title="Inspect query in Search Console">Debug Query</button>
+                </div>
               </div>
 
               <!-- Instant Calculator & Currency Conversion Card -->
@@ -1605,6 +1610,7 @@ Allow: /</textarea>
   <!-- CONSOLE TOAST CONTAINER -->
   <div class="sc-toast-container" id="stauntToastContainer" aria-live="polite"></div>
 
+  <script src="/static/js/search-engine-plus.js?v=1"></script>
   <script src="/static/js/search-console.js?v=1"></script>
   <script src="/static/js/app.js?v=71"></script>
   <!-- Early boot: trigger search skeleton immediately when ?q= param present, before cold-start DOMContentLoaded -->
