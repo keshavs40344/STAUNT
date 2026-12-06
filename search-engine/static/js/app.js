@@ -1112,10 +1112,28 @@ document.addEventListener("DOMContentLoaded", () => {
     const offset = Math.max(0, (Number(page) - 1) * 10);
 
     if (filetypeFilter === "pdf" && category === "all") {
-      return executeOpenWebFallback(q, "docs", page);
+      const docsData = await executeOpenWebFallback(q, "docs", page);
+      return {
+        query: rawQ,
+        category,
+        provider: "open_web_fallback",
+        results: (docsData.documents || []).map(d => ({ title: d.title, url: d.url, domain: d.domain, snippet: d.snippet, source: "PDF" }))
+      };
     }
     if (siteFilter.includes("github.com") && category === "all") {
-      return executeOpenWebFallback(q, "code", page);
+      const codeData = await executeOpenWebFallback(q, "code", page);
+      return {
+        query: rawQ,
+        category,
+        provider: "open_web_fallback",
+        results: (codeData.repositories || []).map(r => ({
+          title: `${r.name} — ${r.language}`,
+          url: r.url,
+          domain: "github.com",
+          snippet: `★ ${Number(r.stars).toLocaleString()} • ${r.description}`,
+          source: "GitHub"
+        }))
+      };
     }
 
     if (category === "images") {
