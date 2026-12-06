@@ -1379,6 +1379,9 @@ document.addEventListener("DOMContentLoaded", () => {
     const instantRes = (page <= 1 && !siteFilter) ? await tryInstantAnswer(q) : null;
     const instant_answer = instantRes && instantRes.instant_answer ? instantRes.instant_answer : null;
     const answer = instantRes && instantRes.answer ? instantRes.answer : null;
+    if (instant_answer) {
+      return { query: rawQ, category, provider: instant_answer.is_currency ? "live_currency_converter" : "local_calculator", instant_answer, results: [] };
+    }
 
     const summarySlug = encodeURIComponent(q.replace(/\s+/g, "_"));
     const [summaryRes, wikiRes, wikiImgRes, redditRes, soRes, hnRes] = await Promise.allSettled([
