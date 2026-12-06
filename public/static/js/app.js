@@ -896,42 +896,80 @@ document.addEventListener("DOMContentLoaded", () => {
 
   // --- Category Renderers ---
 
-  // Multi-Category Open-Web Fallback (Wikipedia, HackerNews, GitHub, OpenAlex, OSM Nominatim)
+  // Multi-Category Open-Web Fallback (Wikipedia, Wikimedia Commons, Reddit, StackOverflow, HackerNews, GitHub, OpenAlex, OSM)
   async function executeOpenWebFallback(query, category) {
     const q = (query || "").trim();
     const encQ = encodeURIComponent(q);
 
     if (category === "images") {
-      const resp = await fetch(`https://en.wikipedia.org/w/api.php?action=query&generator=search&gsrsearch=${encQ}&gsrlimit=12&prop=pageimages|info&inprop=url&piprop=thumbnail|original&pithumbsize=500&format=json&origin=*`);
-      if (!resp.ok) throw new Error("Image fallback failed");
-      const json = await resp.json();
-      const pages = Object.values((json && json.query && json.query.pages) || {});
-      const images = pages
-        .filter(p => p.thumbnail && p.thumbnail.source)
-        .map(p => ({
-          title: p.title,
-          url: (p.original && p.original.source) || p.thumbnail.source,
-          thumbnail: p.thumbnail.source,
-          source_url: p.fullurl || `https://en.wikipedia.org/wiki/${encodeURIComponent(String(p.title || "").replace(/ /g, "_"))}`,
-          domain: "en.wikipedia.org",
-          source: "Wikimedia"
-        }));
+      const [wikiImgRes, commonsRes] = await Promise.allSettled([
+        fetch(`https://en.wikipedia.org/w/api.php?action=query&generator=search&gsrsearch=${encQ}&gsrlimit=12&prop=pageimages|info&inprop=url&piprop=thumbnail|original&pithumbsize=500&format=json&origin=*`).then(r => r.ok ? r.json() : null),
+        fetch(`https://commons.wikimedia.org/w/api.php?action=query&generator=search&gsrnamespace=6&gsrsearch=${encQ}&gsrlimit=12&prop=imageinfo&iiprop=url|mime|thumburl&iiurlwidth=500&format=json&origin=*`).then(r => r.ok ? r.json() : null)
+      ]);
+      const images = [];
+      const seen = new Set();
+      if (wikiImgRes.status === "fulfilled" && wikiImgRes.value && wikiImgRes.value.query) {
+        for (const p of Object.values(wikiImgRes.value.query.pages || {})) {
+          if (p.thumbnail && p.thumbnail.source && !seen.has(p.thumbnail.source)) {
+            seen.add(p.thumbnail.source);
+            images.push({
+              title: p.title,
+              url: (p.original && p.original.source) || p.thumbnail.source,
+              thumbnail: p.thumbnail.source,
+              source_url: p.fullurl || `https://en.wikipedia.org/wiki/${encodeURIComponent(String(p.title || "").replace(/ /g, "_"))}`,
+              domain: "en.wikipedia.org",
+              source: "Wikipedia"
+            });
+          }
+        }
+      }
+      if (commonsRes.status === "fulfilled" && commonsRes.value && commonsRes.value.query) {
+        for (const p of Object.values(commonsRes.value.query.pages || {})) {
+          const info = p.imageinfo && p.imageinfo[0];
+          if (!info || !info.mime || !info.mime.startsWith("image/")) continue;
+          const thumb = info.thumburl || info.url;
+          if (!thumb || seen.has(thumb)) continue;
+          seen.add(thumb);
+          images.push({
+            title: String(p.title || "Image").replace(/^File:/i, "").replace(/\.[^.]+$/, ""),
+            url: info.url || thumb,
+            thumbnail: thumb,
+            source_url: info.descriptionurl || info.url,
+            domain: "commons.wikimedia.org",
+            source: "Wikimedia"
+          });
+        }
+      }
+      if (images.length === 0) throw new Error("Image fallback empty");
       return { query: q, category, images };
     }
 
     if (category === "code") {
-      const resp = await fetch(`https://api.github.com/search/repositories?q=${encQ}&per_page=10`);
-      if (!resp.ok) throw new Error("GitHub fallback failed");
-      const json = await resp.json();
-      const repositories = (json.items || []).map(r => ({
-        name: r.full_name,
-        url: r.html_url,
-        description: r.description || "GitHub repository",
-        language: r.language || "Code",
-        stars: r.stargazers_count || 0,
-        forks: r.forks_count || 0
-      }));
-      return { query: q, category, repositories };
+      const [ghRes, soRes] = await Promise.allSettled([
+        fetch(`https://api.github.com/search/repositories?q=${encQ}&per_page=10`).then(r => r.ok ? r.json() : null),
+        fetch(`https://api.stackexchange.com/2.3/search/advanced?order=desc&sort=relevance&q=${encQ}&site=stackoverflow&pagesize=5`).then(r => r.ok ? r.json() : null)
+      ]);
+      const repositories = (ghRes.status === "fulfilled" && ghRes.value && Array.isArray(ghRes.value.items))
+        ? ghRes.value.items.map(r => ({
+            name: r.full_name,
+            url: r.html_url,
+            description: r.description || "GitHub repository",
+            language: r.language || "Code",
+            stars: r.stargazers_count || 0,
+            forks: r.forks_count || 0
+          }))
+        : [];
+      const web_results = (soRes.status === "fulfilled" && soRes.value && Array.isArray(soRes.value.items))
+        ? soRes.value.items.map(s => ({
+            title: s.title,
+            url: s.link,
+            domain: "stackoverflow.com",
+            snippet: `${s.score || 0} votes • ${s.answer_count || 0} answers • ${(s.tags || []).slice(0, 4).join(", ")}`,
+            source: "StackOverflow"
+          }))
+        : [];
+      if (repositories.length === 0 && web_results.length === 0) throw new Error("Code fallback failed");
+      return { query: q, category, repositories, web_results };
     }
 
     if (category === "research" || category === "docs") {
@@ -996,11 +1034,29 @@ document.addEventListener("DOMContentLoaded", () => {
     }
 
     if (category === "news") {
-      const [hnRes, wikiRes] = await Promise.allSettled([
-        fetch(`https://hn.algolia.com/api/v1/search_by_date?tags=story&query=${encQ}&hitsPerPage=8`).then(r => r.ok ? r.json() : null),
-        fetch(`https://en.wikipedia.org/w/api.php?action=query&list=search&srsearch=${encQ}&srlimit=5&format=json&origin=*`).then(r => r.ok ? r.json() : null)
+      const [redditNewsRes, hnRes, wikiRes] = await Promise.allSettled([
+        fetch(`https://www.reddit.com/r/news+worldnews+technology+india/search.json?q=${encQ}&restrict_sr=on&sort=new&limit=6`).then(r => r.ok ? r.json() : null),
+        fetch(`https://hn.algolia.com/api/v1/search_by_date?tags=story&query=${encQ}&hitsPerPage=6`).then(r => r.ok ? r.json() : null),
+        fetch(`https://en.wikipedia.org/w/api.php?action=query&list=search&srsearch=${encQ}&srlimit=4&format=json&origin=*`).then(r => r.ok ? r.json() : null)
       ]);
       const results = [];
+      if (redditNewsRes.status === "fulfilled" && redditNewsRes.value && redditNewsRes.value.data) {
+        for (const child of (redditNewsRes.value.data.children || [])) {
+          const p = child.data;
+          if (!p || !p.title) continue;
+          const u = p.url && !p.is_self ? p.url : `https://www.reddit.com${p.permalink}`;
+          let dom = "reddit.com";
+          try { dom = new URL(u).hostname.replace("www.", ""); } catch (_) {}
+          results.push({
+            title: p.title,
+            url: u,
+            domain: dom,
+            snippet: `r/${p.subreddit} • ${p.score || 0} upvotes • ${p.num_comments || 0} comments`,
+            published_date: p.created_utc ? new Date(p.created_utc * 1000).toISOString().slice(0, 10) : "",
+            source: "News"
+          });
+        }
+      }
       if (hnRes.status === "fulfilled" && hnRes.value && Array.isArray(hnRes.value.hits)) {
         for (const h of hnRes.value.hits) {
           if (!h.url && !h.objectID) continue;
@@ -1033,25 +1089,48 @@ document.addEventListener("DOMContentLoaded", () => {
     }
 
     if (category === "videos") {
-      const resp = await fetch(`https://en.wikipedia.org/w/api.php?action=query&generator=search&gsrsearch=${encQ}&gsrlimit=8&prop=pageimages|info&inprop=url&piprop=thumbnail&pithumbsize=480&format=json&origin=*`);
-      const json = resp.ok ? await resp.json() : {};
-      const pages = Object.values((json && json.query && json.query.pages) || {});
-      const videos = [
+      const [commonsVidRes, wikiImgRes] = await Promise.allSettled([
+        fetch(`https://commons.wikimedia.org/w/api.php?action=query&generator=search&gsrnamespace=6&gsrsearch=${encQ}%20filetype:video&gsrlimit=8&prop=imageinfo&iiprop=url|mime|thumburl&iiurlwidth=480&format=json&origin=*`).then(r => r.ok ? r.json() : null),
+        fetch(`https://en.wikipedia.org/w/api.php?action=query&generator=search&gsrsearch=${encQ}&gsrlimit=6&prop=pageimages|info&inprop=url&piprop=thumbnail&pithumbsize=480&format=json&origin=*`).then(r => r.ok ? r.json() : null)
+      ]);
+      const videos = [];
+      const fallbackThumb = "https://images.unsplash.com/photo-1618005182384-a83a8bd57fbe?w=480&q=80";
+      let firstThumb = fallbackThumb;
+      if (wikiImgRes.status === "fulfilled" && wikiImgRes.value && wikiImgRes.value.query) {
+        const pages = Object.values(wikiImgRes.value.query.pages || {});
+        if (pages[0] && pages[0].thumbnail && pages[0].thumbnail.source) {
+          firstThumb = pages[0].thumbnail.source;
+        }
+      }
+      videos.push(
         {
           title: `Watch "${q}" on YouTube`,
           url: `https://www.youtube.com/results?search_query=${encQ}`,
-          thumbnail: (pages[0] && pages[0].thumbnail && pages[0].thumbnail.source) || "https://images.unsplash.com/photo-1618005182384-a83a8bd57fbe?w=480&q=80",
-          channel: "YouTube Search",
-          snippet: `Open video search results for "${q}"`
+          thumbnail: firstThumb,
+          channel: "YouTube",
+          snippet: `Open live video results for "${q}" on YouTube`
         },
-        ...pages.slice(0, 5).map(p => ({
-          title: p.title,
-          url: p.fullurl || `https://en.wikipedia.org/wiki/${encodeURIComponent(String(p.title || "").replace(/ /g, "_"))}`,
-          thumbnail: (p.thumbnail && p.thumbnail.source) || "https://images.unsplash.com/photo-1618005182384-a83a8bd57fbe?w=480&q=80",
-          channel: "Wikipedia Media",
-          snippet: `Explore topic and media for ${p.title}`
-        }))
-      ];
+        {
+          title: `Watch "${q}" on Dailymotion`,
+          url: `https://www.dailymotion.com/search/${encQ}`,
+          thumbnail: firstThumb,
+          channel: "Dailymotion",
+          snippet: `Browse videos matching "${q}"`
+        }
+      );
+      if (commonsVidRes.status === "fulfilled" && commonsVidRes.value && commonsVidRes.value.query) {
+        for (const p of Object.values(commonsVidRes.value.query.pages || {})) {
+          const info = p.imageinfo && p.imageinfo[0];
+          if (!info) continue;
+          videos.push({
+            title: String(p.title || "Video").replace(/^File:/i, "").replace(/\.[^.]+$/, ""),
+            url: info.url || info.descriptionurl,
+            thumbnail: info.thumburl || firstThumb,
+            channel: "Wikimedia Commons Video",
+            snippet: info.mime || "Open video file"
+          });
+        }
+      }
       return { query: q, category, videos };
     }
 
@@ -1061,7 +1140,8 @@ document.addEventListener("DOMContentLoaded", () => {
         category,
         products: [
           { merchant: "Amazon India", title: `Search "${q}" on Amazon`, snippet: `Browse live listings and prices for ${q}`, price: "View Live", url: `https://www.amazon.in/s?k=${encQ}`, source_provenance: "Direct Store Search" },
-          { merchant: "Flipkart", title: `Search "${q}" on Flipkart`, snippet: `Browse live listings and offers for ${q}`, price: "View Live", url: `https://www.flipkart.com/search?q=${encQ}`, source_provenance: "Direct Store Search" }
+          { merchant: "Flipkart", title: `Search "${q}" on Flipkart`, snippet: `Browse live listings and offers for ${q}`, price: "View Live", url: `https://www.flipkart.com/search?q=${encQ}`, source_provenance: "Direct Store Search" },
+          { merchant: "Myntra", title: `Search "${q}" on Myntra`, snippet: `Browse fashion & lifestyle results for ${q}`, price: "View Live", url: `https://www.myntra.com/${encQ}`, source_provenance: "Direct Store Search" }
         ]
       };
     }
@@ -1072,25 +1152,105 @@ document.addEventListener("DOMContentLoaded", () => {
         category,
         jobs: [
           { company: "LinkedIn Jobs", title: `${q} Openings`, location: "Global / Remote", type: "Full-time", url: `https://www.linkedin.com/jobs/search/?keywords=${encQ}` },
-          { company: "GitHub / Tech", title: `${q} Developer Roles`, location: "Remote", type: "Engineering", url: `https://www.indeed.com/jobs?q=${encQ}` }
+          { company: "Indeed", title: `${q} Careers`, location: "India / Remote", type: "Full-time", url: `https://in.indeed.com/jobs?q=${encQ}` },
+          { company: "Naukri", title: `${q} Opportunities`, location: "India", type: "Full-time", url: `https://www.naukri.com/${encodeURIComponent(q.toLowerCase().replace(/\s+/g, "-"))}-jobs` }
         ]
       };
     }
 
-    // Default "all" category: Wikipedia + Hacker News Algolia in parallel
-    const [wikiRes, hnRes] = await Promise.allSettled([
-      fetch(`https://en.wikipedia.org/w/api.php?action=query&list=search&srsearch=${encQ}&srlimit=8&format=json&origin=*`).then(r => r.ok ? r.json() : null),
-      fetch(`https://hn.algolia.com/api/v1/search?query=${encQ}&hitsPerPage=5`).then(r => r.ok ? r.json() : null)
+    // Default "all" category: Math Check + Wikipedia Summary (Entity) + Wikipedia Search + Images + Reddit + StackOverflow + HackerNews
+    let answer = null;
+    if (/^[\d\s+\-*/().%^]+$/.test(q) && /[\d]/.test(q) && /[+\-*/%^]/.test(q)) {
+      try {
+        const expr = q.replace(/\^/g, "**");
+        const val = Function(`"use strict"; return (${expr});`)();
+        if (typeof val === "number" && Number.isFinite(val)) {
+          answer = { type: "calculator", title: `${q} = ${val}`, value: String(val), expression: q };
+        }
+      } catch (_) {}
+    }
+
+    const summarySlug = encodeURIComponent(q.replace(/\s+/g, "_"));
+    const [summaryRes, wikiRes, wikiImgRes, redditRes, soRes, hnRes] = await Promise.allSettled([
+      fetch(`https://en.wikipedia.org/api/rest_v1/page/summary/${summarySlug}`).then(r => r.ok ? r.json() : null),
+      fetch(`https://en.wikipedia.org/w/api.php?action=query&list=search&srsearch=${encQ}&srlimit=6&format=json&origin=*`).then(r => r.ok ? r.json() : null),
+      fetch(`https://en.wikipedia.org/w/api.php?action=query&generator=search&gsrsearch=${encQ}&gsrlimit=6&prop=pageimages|info&inprop=url&piprop=thumbnail&pithumbsize=320&format=json&origin=*`).then(r => r.ok ? r.json() : null),
+      fetch(`https://www.reddit.com/search.json?q=${encQ}&limit=6`).then(r => r.ok ? r.json() : null),
+      fetch(`https://api.stackexchange.com/2.3/search/advanced?order=desc&sort=relevance&q=${encQ}&site=stackoverflow&pagesize=4`).then(r => r.ok ? r.json() : null),
+      fetch(`https://hn.algolia.com/api/v1/search?query=${encQ}&hitsPerPage=4`).then(r => r.ok ? r.json() : null)
     ]);
+
+    let entity = null;
+    if (summaryRes.status === "fulfilled" && summaryRes.value && summaryRes.value.extract && summaryRes.value.type !== "disambiguation") {
+      const s = summaryRes.value;
+      entity = {
+        title: s.title,
+        subtitle: s.description || "Knowledge Summary",
+        description: s.extract,
+        image: s.thumbnail ? s.thumbnail.source : "",
+        wikipedia_url: (s.content_urls && s.content_urls.desktop && s.content_urls.desktop.page) || `https://en.wikipedia.org/wiki/${summarySlug}`
+      };
+    }
+
+    const images = [];
+    if (wikiImgRes.status === "fulfilled" && wikiImgRes.value && wikiImgRes.value.query) {
+      for (const p of Object.values(wikiImgRes.value.query.pages || {})) {
+        if (p.thumbnail && p.thumbnail.source) {
+          images.push({
+            title: p.title,
+            url: p.thumbnail.source,
+            thumbnail: p.thumbnail.source,
+            source_url: p.fullurl || `https://en.wikipedia.org/wiki/${encodeURIComponent(String(p.title || "").replace(/ /g, "_"))}`,
+            domain: "en.wikipedia.org",
+            source: "Wikipedia"
+          });
+        }
+      }
+    }
+
     const results = [];
+    const seenUrls = new Set();
+    const pushUnique = (item) => {
+      if (!item || !item.url || seenUrls.has(item.url)) return;
+      seenUrls.add(item.url);
+      results.push(item);
+    };
+
     if (wikiRes.status === "fulfilled" && wikiRes.value && wikiRes.value.query) {
       for (const hit of (wikiRes.value.query.search || [])) {
-        results.push({
+        pushUnique({
           title: hit.title,
           url: `https://en.wikipedia.org/wiki/${encodeURIComponent(String(hit.title || "").replace(/ /g, "_"))}`,
           domain: "en.wikipedia.org",
           snippet: String(hit.snippet || "").replace(/<[^>]+>/g, ""),
           source: "Wikipedia"
+        });
+      }
+    }
+    if (redditRes.status === "fulfilled" && redditRes.value && redditRes.value.data) {
+      for (const child of (redditRes.value.data.children || [])) {
+        const p = child.data;
+        if (!p || !p.title) continue;
+        const u = p.url && !p.is_self ? p.url : `https://www.reddit.com${p.permalink}`;
+        let dom = "reddit.com";
+        try { dom = new URL(u).hostname.replace("www.", ""); } catch (_) {}
+        pushUnique({
+          title: p.title,
+          url: u,
+          domain: dom,
+          snippet: p.selftext ? p.selftext.slice(0, 180) : `r/${p.subreddit} • ${p.score || 0} upvotes • ${p.num_comments || 0} comments`,
+          source: "Reddit"
+        });
+      }
+    }
+    if (soRes.status === "fulfilled" && soRes.value && Array.isArray(soRes.value.items)) {
+      for (const s of soRes.value.items) {
+        pushUnique({
+          title: s.title,
+          url: s.link,
+          domain: "stackoverflow.com",
+          snippet: `${s.score || 0} votes • ${s.answer_count || 0} answers • ${(s.tags || []).slice(0, 4).join(", ")}`,
+          source: "StackOverflow"
         });
       }
     }
@@ -1100,7 +1260,7 @@ document.addEventListener("DOMContentLoaded", () => {
         if (!u) continue;
         let dom = "news.ycombinator.com";
         try { dom = new URL(u).hostname.replace("www.", ""); } catch (_) {}
-        results.push({
+        pushUnique({
           title: h.title || dom,
           url: u,
           domain: dom,
@@ -1110,7 +1270,7 @@ document.addEventListener("DOMContentLoaded", () => {
       }
     }
     if (results.length === 0) throw new Error("All open-web fallbacks failed");
-    return { query: q, category, provider: "open_web_fallback", results };
+    return { query: q, category, provider: "open_web_fallback", answer, entity, images, results };
   }
 
   // Category-Aware Empty & Error State Helper
@@ -1552,7 +1712,6 @@ document.addEventListener("DOMContentLoaded", () => {
         const card = document.createElement("a");
         card.className = "video-card-box";
         card.href = v.url;
-        card.target = "_blank";
         card.rel = "noopener noreferrer";
         card.innerHTML = `
           <div class="video-thumb-container">
