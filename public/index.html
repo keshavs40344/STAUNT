@@ -16,6 +16,7 @@
 
   <meta name="referrer" content="no-referrer" />
   <link rel="stylesheet" href="/static/css/style.css?v=71" />
+  <link rel="stylesheet" href="/static/css/search-console.css?v=1" />
 </head>
 
 <body>
@@ -81,6 +82,11 @@
 
       <!-- Right Header Actions -->
       <div class="header-actions">
+        <!-- Search Console Launch Button -->
+        <button class="icon-btn console-launch-btn" id="headerConsoleBtn" title="STAUNT Search Console (Alt+C)" aria-label="Search Console">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="4 17 10 11 4 5"/><line x1="12" y1="19" x2="20" y2="19"/></svg>
+        </button>
+
         <!-- Theme Toggle -->
         <button class="icon-btn" id="themeToggle" title="Toggle Dark/Light Theme" aria-label="Toggle Theme">
           <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>
@@ -163,6 +169,10 @@
             <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
             <span class="rail-label">Downloads</span>
           </a>
+          <button class="rail-item" id="navConsole" title="Search Console (Alt+C)">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="4 17 10 11 4 5"/><line x1="12" y1="19" x2="20" y2="19"/></svg>
+            <span class="rail-label">Console</span>
+          </button>
           <button class="rail-item" id="navSettings" title="Settings">
             <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
             <span class="rail-label">Settings</span>
@@ -971,6 +981,631 @@
     </div>
   </div>
 
+  <!-- STAUNT SEARCH CONSOLE WORKSPACE MODAL -->
+  <div class="modal-overlay sc-modal-overlay" id="searchConsoleModal" aria-hidden="true">
+    <div class="sc-shell" role="dialog" aria-modal="true" aria-label="STAUNT Search Console">
+      <!-- Console Top Header -->
+      <header class="sc-header">
+        <div class="sc-brand">
+          <span class="sc-logo-badge">SC</span>
+          <div>
+            <div class="sc-title-row">
+              <h2>STAUNT Search Console</h2>
+              <span class="sc-env-pill" id="scEngineStatusPill">Checking...</span>
+              <span class="sc-net-pill" id="scNetStatusPill">Online</span>
+            </div>
+            <p class="sc-subtitle">Diagnostics · URL Inspector · Ranking Debugger · Query Builder · Crawler · Analytics · SERP Lab</p>
+          </div>
+        </div>
+        <div class="sc-header-actions">
+          <button type="button" class="sc-btn sc-btn-ghost" id="scCmdPaletteTrigger" title="Command Palette (Ctrl+K)">⌘K Palette</button>
+          <button type="button" class="sc-btn sc-btn-ghost" id="scExportAllBtn" title="Export Console Backup JSON">Export JSON</button>
+          <label class="sc-btn sc-btn-ghost sc-import-label" title="Import Console Backup JSON">
+            Import JSON
+            <input type="file" id="scImportAllInput" accept=".json" hidden />
+          </label>
+          <button type="button" class="modal-close-btn sc-close-btn" id="closeSearchConsoleBtn" title="Close Console (Esc)">✕</button>
+        </div>
+      </header>
+
+      <!-- Console Body: Sidebar Tabs + Main Panel -->
+      <div class="sc-body">
+        <nav class="sc-sidebar" id="scTabNav" aria-label="Search Console Sections">
+          <button type="button" class="sc-tab-btn active" data-sc-tab="overview">
+            <span class="sc-tab-ico">📊</span><span>Overview &amp; Telemetry</span>
+          </button>
+          <button type="button" class="sc-tab-btn" data-sc-tab="inspector">
+            <span class="sc-tab-ico">🔍</span><span>URL Inspector &amp; SEO</span>
+          </button>
+          <button type="button" class="sc-tab-btn" data-sc-tab="debugger">
+            <span class="sc-tab-ico">⚡</span><span>Query &amp; Rank Debugger</span>
+          </button>
+          <button type="button" class="sc-tab-btn" data-sc-tab="builder">
+            <span class="sc-tab-ico">🧩</span><span>Operator Query Builder</span>
+          </button>
+          <button type="button" class="sc-tab-btn" data-sc-tab="crawler">
+            <span class="sc-tab-ico">🕷️</span><span>Crawler &amp; Index</span>
+          </button>
+          <button type="button" class="sc-tab-btn" data-sc-tab="analytics">
+            <span class="sc-tab-ico">📈</span><span>Search Analytics</span>
+          </button>
+          <button type="button" class="sc-tab-btn" data-sc-tab="serp">
+            <span class="sc-tab-ico">🎛️</span><span>SERP &amp; UX Lab</span>
+          </button>
+          <button type="button" class="sc-tab-btn" data-sc-tab="shortcuts">
+            <span class="sc-tab-ico">⌨️</span><span>Shortcuts &amp; A11y</span>
+          </button>
+
+          <div class="sc-sidebar-footer">
+            <div class="sc-uptime-box">
+              <span>Session Uptime</span>
+              <strong id="scUptimeVal">00:00</strong>
+            </div>
+            <div class="sc-uptime-box">
+              <span>Engine Mode</span>
+              <strong id="scModeVal">Hybrid</strong>
+            </div>
+          </div>
+        </nav>
+
+        <main class="sc-main" id="scMainPanels">
+          <!-- TAB 1: OVERVIEW & TELEMETRY -->
+          <section class="sc-panel active" id="scPanel-overview">
+            <div class="sc-panel-head">
+              <div>
+                <h3>Overview &amp; Live Search Telemetry</h3>
+                <p>Real-time search performance, provider health, latency sparkline, and event stream.</p>
+              </div>
+              <div class="sc-panel-actions">
+                <button type="button" class="sc-btn sc-btn-primary" id="scRunHealthPingBtn">Run Health Ping</button>
+                <button type="button" class="sc-btn sc-btn-ghost" id="scExportTelemetryCsvBtn">Export CSV</button>
+                <button type="button" class="sc-btn sc-btn-danger" id="scResetTelemetryBtn">Reset Metrics</button>
+              </div>
+            </div>
+
+            <div class="sc-kpi-grid">
+              <div class="sc-kpi-card">
+                <span class="sc-kpi-label">Total Searches</span>
+                <strong class="sc-kpi-value" id="scKpiTotalSearches">0</strong>
+                <span class="sc-kpi-sub" id="scKpiSessionSearches">0 this session</span>
+              </div>
+              <div class="sc-kpi-card">
+                <span class="sc-kpi-label">Avg Latency</span>
+                <strong class="sc-kpi-value" id="scKpiAvgLatency">0 ms</strong>
+                <span class="sc-kpi-sub" id="scKpiP95Latency">P95: 0 ms</span>
+              </div>
+              <div class="sc-kpi-card">
+                <span class="sc-kpi-label">Instant Answer Rate</span>
+                <strong class="sc-kpi-value" id="scKpiInstantRate">0%</strong>
+                <span class="sc-kpi-sub" id="scKpiInstantCount">0 instant hits</span>
+              </div>
+              <div class="sc-kpi-card">
+                <span class="sc-kpi-label">Click-Through Rate</span>
+                <strong class="sc-kpi-value" id="scKpiCtr">0%</strong>
+                <span class="sc-kpi-sub" id="scKpiTotalClicks">0 result clicks</span>
+              </div>
+            </div>
+
+            <div class="sc-two-col">
+              <div class="sc-card">
+                <div class="sc-card-head">
+                  <h4>Latency Sparkline (Last 20 Queries)</h4>
+                  <span class="sc-muted" id="scSparklineMax">Peak: 0 ms</span>
+                </div>
+                <div class="sc-sparkline-wrap" id="scLatencySparkline"></div>
+              </div>
+              <div class="sc-card">
+                <div class="sc-card-head">
+                  <h4>Category Distribution</h4>
+                  <span class="sc-muted">By searches</span>
+                </div>
+                <div class="sc-bars-list" id="scCategoryBreakdown"></div>
+              </div>
+            </div>
+
+            <div class="sc-card">
+              <div class="sc-card-head">
+                <h4>Search Providers &amp; Endpoint Health</h4>
+                <span class="sc-muted" id="scLastPingTime">Not pinged yet</span>
+              </div>
+              <div class="sc-provider-grid" id="scProviderGrid"></div>
+            </div>
+
+            <div class="sc-card">
+              <div class="sc-card-head">
+                <h4>Live Search Event Stream</h4>
+                <div class="sc-inline-controls">
+                  <select id="scEventFilterSelect" class="sc-select-sm">
+                    <option value="all">All Events</option>
+                    <option value="search">Search</option>
+                    <option value="fallback">Open-Web Fallback</option>
+                    <option value="instant">Instant Answer</option>
+                    <option value="click">Result Click</option>
+                    <option value="error">Errors</option>
+                  </select>
+                  <button type="button" class="sc-btn sc-btn-sm sc-btn-ghost" id="scClearLogBtn">Clear Log</button>
+                </div>
+              </div>
+              <div class="sc-log-list" id="scEventLogList"></div>
+            </div>
+          </section>
+
+          <!-- TAB 2: URL INSPECTOR & SEO -->
+          <section class="sc-panel" id="scPanel-inspector">
+            <div class="sc-panel-head">
+              <div>
+                <h3>URL Inspector, SEO Audit &amp; Crawler Submission</h3>
+                <p>Inspect live URLs, audit meta tags &amp; headings, preview SERP cards, and enqueue to crawler.</p>
+              </div>
+              <div class="sc-panel-actions">
+                <button type="button" class="sc-btn sc-btn-ghost" id="scCopyAuditMdBtn">Copy Markdown Audit</button>
+              </div>
+            </div>
+
+            <div class="sc-card">
+              <div class="sc-input-row">
+                <input type="url" id="scInspectUrlInput" class="sc-input" placeholder="https://example.com/article" />
+                <button type="button" class="sc-btn sc-btn-primary" id="scInspectUrlBtn">Inspect URL</button>
+                <button type="button" class="sc-btn sc-btn-accent" id="scSubmitUrlBtn">Submit to Index</button>
+              </div>
+              <div class="sc-quick-chips" id="scInspectRecentChips"></div>
+            </div>
+
+            <div class="sc-two-col" id="scInspectResultsArea">
+              <div class="sc-card">
+                <div class="sc-card-head">
+                  <h4>Technical &amp; Meta Audit</h4>
+                  <span class="sc-badge" id="scInspectStatusBadge">Idle</span>
+                </div>
+                <div class="sc-audit-metrics" id="scInspectMetricsGrid">
+                  <div class="sc-muted">Enter a URL and click "Inspect URL" to run a live audit.</div>
+                </div>
+              </div>
+              <div class="sc-card">
+                <div class="sc-card-head">
+                  <h4>Live SERP Snippet Simulator</h4>
+                  <div class="sc-inline-controls">
+                    <button type="button" class="sc-btn sc-btn-sm active" id="scSerpDesktopBtn">Desktop</button>
+                    <button type="button" class="sc-btn sc-btn-sm" id="scSerpMobileBtn">Mobile</button>
+                  </div>
+                </div>
+                <div class="sc-serp-preview desktop" id="scSerpPreviewBox">
+                  <div class="sc-serp-url" id="scSerpPreviewUrl">https://example.com › page</div>
+                  <div class="sc-serp-title" id="scSerpPreviewTitle">Page Title Preview Will Appear Here</div>
+                  <div class="sc-serp-desc" id="scSerpPreviewDesc">Meta description or extracted page summary will appear here with character-limit indicators.</div>
+                </div>
+                <div class="sc-meter-row">
+                  <span>Title: <strong id="scTitleLenLabel">0 / 60 chars</strong></span>
+                  <span>Desc: <strong id="scDescLenLabel">0 / 160 chars</strong></span>
+                  <span>Words: <strong id="scWordCountLabel">0</strong></span>
+                </div>
+              </div>
+            </div>
+
+            <div class="sc-two-col">
+              <div class="sc-card">
+                <div class="sc-card-head">
+                  <h4>Bulk URL Index Submission</h4>
+                  <span class="sc-muted">One URL per line</span>
+                </div>
+                <textarea id="scBulkUrlsInput" class="sc-textarea" rows="4" placeholder="https://en.wikipedia.org/wiki/India&#10;https://docs.python.org/3/"></textarea>
+                <div class="sc-card-actions-end">
+                  <button type="button" class="sc-btn sc-btn-primary" id="scBulkSubmitBtn">Enqueue Batch</button>
+                </div>
+              </div>
+              <div class="sc-card">
+                <div class="sc-card-head">
+                  <h4>Submitted URLs History</h4>
+                  <button type="button" class="sc-btn sc-btn-sm sc-btn-ghost" id="scClearSubmittedBtn">Clear</button>
+                </div>
+                <div class="sc-table-wrap" id="scSubmittedUrlsList"></div>
+              </div>
+            </div>
+          </section>
+
+          <!-- TAB 3: QUERY & RANKING DEBUGGER -->
+          <section class="sc-panel" id="scPanel-debugger">
+            <div class="sc-panel-head">
+              <div>
+                <h3>Query &amp; BM25 Ranking Debugger</h3>
+                <p>Trace tokenization, intent detection, operator parsing, custom domain boosts, and live scoring.</p>
+              </div>
+              <div class="sc-panel-actions">
+                <button type="button" class="sc-btn sc-btn-primary" id="scRunBenchmarkBtn">Run 5-Query Benchmark</button>
+                <button type="button" class="sc-btn sc-btn-ghost" id="scExportTraceBtn">Export Trace JSON</button>
+              </div>
+            </div>
+
+            <div class="sc-card">
+              <div class="sc-input-row">
+                <input type="text" id="scDebugQueryInput" class="sc-input" placeholder="e.g. site:github.com react hooks -legacy" />
+                <button type="button" class="sc-btn sc-btn-primary" id="scDebugRunBtn">Explain Ranking</button>
+                <button type="button" class="sc-btn sc-btn-accent" id="scDebugOpenLiveBtn">Run in Live Search</button>
+              </div>
+              <div class="sc-toggle-row">
+                <label class="sc-switch-label">
+                  <input type="checkbox" id="scSimulateOfflineToggle" />
+                  <span>Simulate Offline Backend (Force Open-Web Fallback)</span>
+                </label>
+                <label class="sc-switch-label">
+                  <input type="checkbox" id="scExactTitleBoostToggle" checked />
+                  <span>Exact Title Boost (+12)</span>
+                </label>
+                <label class="sc-switch-label">
+                  <input type="checkbox" id="scAuthorityBoostToggle" checked />
+                  <span>Authority Domain Boost (+2)</span>
+                </label>
+              </div>
+            </div>
+
+            <div class="sc-two-col">
+              <div class="sc-card">
+                <div class="sc-card-head">
+                  <h4>Query Understanding &amp; Token Breakdown</h4>
+                </div>
+                <div id="scDebugUnderstanding" class="sc-debug-grid">
+                  <div class="sc-muted">Enter a query and click "Explain Ranking".</div>
+                </div>
+              </div>
+              <div class="sc-card">
+                <div class="sc-card-head">
+                  <h4>Custom Domain Boosts &amp; Blocklist</h4>
+                </div>
+                <div class="sc-input-row sc-mb-8">
+                  <input type="text" id="scRuleDomainInput" class="sc-input-sm" placeholder="domain (e.g. mdn.mozilla.org)" />
+                  <select id="scRuleActionSelect" class="sc-select-sm">
+                    <option value="boost5">Boost +5</option>
+                    <option value="boost10">Boost +10</option>
+                    <option value="demote5">Demote -5</option>
+                    <option value="block">Block Domain</option>
+                  </select>
+                  <button type="button" class="sc-btn sc-btn-sm sc-btn-primary" id="scAddDomainRuleBtn">Add Rule</button>
+                </div>
+                <div id="scDomainRulesList" class="sc-rules-list"></div>
+              </div>
+            </div>
+
+            <div class="sc-card">
+              <div class="sc-card-head">
+                <h4>Live Score Breakdown Table</h4>
+                <span class="sc-muted" id="scDebugTimingLabel">0 ms</span>
+              </div>
+              <div class="sc-table-wrap" id="scDebugScoreTable"></div>
+            </div>
+          </section>
+
+          <!-- TAB 4: OPERATOR QUERY BUILDER -->
+          <section class="sc-panel" id="scPanel-builder">
+            <div class="sc-panel-head">
+              <div>
+                <h3>Visual Search Operator &amp; Query Builder</h3>
+                <p>Construct advanced precision queries with site, filetype, exact phrase, exclusion, and saved templates.</p>
+              </div>
+            </div>
+
+            <div class="sc-card">
+              <div class="sc-form-grid">
+                <div class="sc-field">
+                  <label for="scQbAllWords">All these words</label>
+                  <input type="text" id="scQbAllWords" class="sc-input-sm" placeholder="machine learning tutorial" />
+                </div>
+                <div class="sc-field">
+                  <label for="scQbExact">Exact phrase ("...")</label>
+                  <input type="text" id="scQbExact" class="sc-input-sm" placeholder="neural network" />
+                </div>
+                <div class="sc-field">
+                  <label for="scQbAnyWords">Any of these words (OR)</label>
+                  <input type="text" id="scQbAnyWords" class="sc-input-sm" placeholder="pytorch tensorflow" />
+                </div>
+                <div class="sc-field">
+                  <label for="scQbExclude">Exclude words (-)</label>
+                  <input type="text" id="scQbExclude" class="sc-input-sm" placeholder="deprecated legacy" />
+                </div>
+                <div class="sc-field">
+                  <label for="scQbSite">Site or domain (site:)</label>
+                  <input type="text" id="scQbSite" class="sc-input-sm" placeholder="github.com" />
+                </div>
+                <div class="sc-field">
+                  <label for="scQbFiletype">Filetype (filetype:)</label>
+                  <select id="scQbFiletype" class="sc-select-sm">
+                    <option value="">Any format</option>
+                    <option value="pdf">PDF (.pdf)</option>
+                    <option value="doc">Word (.doc/.docx)</option>
+                    <option value="csv">CSV (.csv)</option>
+                    <option value="json">JSON (.json)</option>
+                    <option value="md">Markdown (.md)</option>
+                    <option value="py">Python (.py)</option>
+                    <option value="js">JavaScript (.js)</option>
+                  </select>
+                </div>
+                <div class="sc-field">
+                  <label for="scQbCategory">Target Vertical</label>
+                  <select id="scQbCategory" class="sc-select-sm">
+                    <option value="all">Web (All)</option>
+                    <option value="images">Images</option>
+                    <option value="videos">Videos</option>
+                    <option value="news">News</option>
+                    <option value="scholar">Scholar</option>
+                    <option value="code">Code</option>
+                  </select>
+                </div>
+                <div class="sc-field">
+                  <label for="scQbTime">Freshness</label>
+                  <select id="scQbTime" class="sc-select-sm">
+                    <option value="">Any time</option>
+                    <option value="day">Past 24 hours</option>
+                    <option value="week">Past week</option>
+                    <option value="month">Past month</option>
+                    <option value="year">Past year</option>
+                  </select>
+                </div>
+              </div>
+
+              <div class="sc-quick-chips sc-mt-8" id="scQbPresetSites">
+                <span class="sc-muted">Quick sites:</span>
+                <button type="button" class="sc-chip" data-site="github.com">site:github.com</button>
+                <button type="button" class="sc-chip" data-site="stackoverflow.com">site:stackoverflow.com</button>
+                <button type="button" class="sc-chip" data-site="wikipedia.org">site:wikipedia.org</button>
+                <button type="button" class="sc-chip" data-site="arxiv.org">site:arxiv.org</button>
+                <button type="button" class="sc-chip" data-site="gov.in">site:gov.in</button>
+              </div>
+
+              <div class="sc-query-preview-box">
+                <code id="scQbPreviewCode">Enter fields above to build your query...</code>
+                <div class="sc-inline-controls">
+                  <button type="button" class="sc-btn sc-btn-sm sc-btn-ghost" id="scQbCopyBtn">Copy</button>
+                  <button type="button" class="sc-btn sc-btn-sm sc-btn-ghost" id="scQbSaveTplBtn">Save Template</button>
+                  <button type="button" class="sc-btn sc-btn-sm sc-btn-primary" id="scQbExecuteBtn">Search Now</button>
+                </div>
+              </div>
+            </div>
+
+            <div class="sc-card">
+              <div class="sc-card-head">
+                <h4>Saved Query Templates</h4>
+                <button type="button" class="sc-btn sc-btn-sm sc-btn-ghost" id="scQbClearTemplatesBtn">Clear All</button>
+              </div>
+              <div id="scQbTemplatesList" class="sc-templates-list"></div>
+            </div>
+          </section>
+
+          <!-- TAB 5: CRAWLER & INDEX MONITOR -->
+          <section class="sc-panel" id="scPanel-crawler">
+            <div class="sc-panel-head">
+              <div>
+                <h3>Crawler, Index Stats &amp; Robots.txt Tester</h3>
+                <p>Monitor local &amp; backend index metrics, test robots.txt rules, generate sitemaps, and manage cache.</p>
+              </div>
+              <div class="sc-panel-actions">
+                <label class="sc-switch-label">
+                  <input type="checkbox" id="scCrawlerAutoRefreshToggle" />
+                  <span>Auto-refresh (10s)</span>
+                </label>
+                <button type="button" class="sc-btn sc-btn-primary" id="scRefreshCrawlerBtn">Refresh Stats</button>
+              </div>
+            </div>
+
+            <div class="sc-kpi-grid" id="scCrawlerStatsGrid">
+              <div class="sc-kpi-card"><span class="sc-kpi-label">Indexed Docs</span><strong class="sc-kpi-value" id="scCrawlDocs">-</strong></div>
+              <div class="sc-kpi-card"><span class="sc-kpi-label">Unique Domains</span><strong class="sc-kpi-value" id="scCrawlDomains">-</strong></div>
+              <div class="sc-kpi-card"><span class="sc-kpi-label">Queue Depth</span><strong class="sc-kpi-value" id="scCrawlQueue">-</strong></div>
+              <div class="sc-kpi-card"><span class="sc-kpi-label">Local Storage Cache</span><strong class="sc-kpi-value" id="scCrawlCacheKb">0 KB</strong></div>
+            </div>
+
+            <div class="sc-two-col">
+              <div class="sc-card">
+                <div class="sc-card-head">
+                  <h4>Robots.txt Rule Tester</h4>
+                  <span class="sc-badge" id="scRobotsVerdictBadge">Ready</span>
+                </div>
+                <div class="sc-input-row sc-mb-8">
+                  <input type="text" id="scRobotsAgentInput" class="sc-input-sm" value="STAUNTBot" placeholder="User-agent" />
+                  <input type="text" id="scRobotsPathInput" class="sc-input-sm" value="/search?q=test" placeholder="/path/to/test" />
+                  <button type="button" class="sc-btn sc-btn-sm sc-btn-primary" id="scTestRobotsBtn">Test</button>
+                </div>
+                <textarea id="scRobotsRulesInput" class="sc-textarea" rows="5">User-agent: *
+Disallow: /admin/
+Disallow: /private/
+Allow: /</textarea>
+              </div>
+
+              <div class="sc-card">
+                <div class="sc-card-head">
+                  <h4>Sitemap.xml Generator</h4>
+                  <button type="button" class="sc-btn sc-btn-sm sc-btn-ghost" id="scCopySitemapBtn">Copy XML</button>
+                </div>
+                <textarea id="scSitemapUrlsInput" class="sc-textarea" rows="3" placeholder="https://example.com/&#10;https://example.com/about"></textarea>
+                <div class="sc-card-actions-end sc-mt-8">
+                  <button type="button" class="sc-btn sc-btn-sm sc-btn-primary" id="scGenSitemapBtn">Generate Sitemap.xml</button>
+                </div>
+                <pre class="sc-code-pre" id="scSitemapOutputPre"></pre>
+              </div>
+            </div>
+
+            <div class="sc-card">
+              <div class="sc-card-head">
+                <h4>Seed Presets &amp; Cache Management</h4>
+                <button type="button" class="sc-btn sc-btn-sm sc-btn-danger" id="scPurgeCacheBtn">Purge Search Cache</button>
+              </div>
+              <div class="sc-quick-chips">
+                <button type="button" class="sc-chip sc-seed-btn" data-seed="https://en.wikipedia.org/wiki/Main_Page">Seed Wikipedia</button>
+                <button type="button" class="sc-chip sc-seed-btn" data-seed="https://developer.mozilla.org/">Seed MDN Docs</button>
+                <button type="button" class="sc-chip sc-seed-btn" data-seed="https://docs.python.org/3/">Seed Python Docs</button>
+                <button type="button" class="sc-chip sc-seed-btn" data-seed="https://www.isro.gov.in/">Seed ISRO</button>
+                <button type="button" class="sc-chip sc-seed-btn" data-seed="https://www.india.gov.in/">Seed India.gov.in</button>
+              </div>
+            </div>
+          </section>
+
+          <!-- TAB 6: SEARCH ANALYTICS -->
+          <section class="sc-panel" id="scPanel-analytics">
+            <div class="sc-panel-head">
+              <div>
+                <h3>Search Analytics &amp; Insights</h3>
+                <p>Privacy-first local analytics: top queries, clicked domains, zero-result alerts, and hourly activity.</p>
+              </div>
+              <div class="sc-panel-actions">
+                <select id="scAnalyticsRangeSelect" class="sc-select-sm">
+                  <option value="all">All Time</option>
+                  <option value="7d">Last 7 Days</option>
+                  <option value="today">Today</option>
+                </select>
+                <button type="button" class="sc-btn sc-btn-ghost" id="scExportAnalyticsCsvBtn">Export CSV</button>
+                <button type="button" class="sc-btn sc-btn-danger" id="scClearAnalyticsBtn">Clear History</button>
+              </div>
+            </div>
+
+            <div class="sc-two-col">
+              <div class="sc-card">
+                <div class="sc-card-head">
+                  <h4>Top Searched Queries</h4>
+                  <input type="text" id="scAnalyticsFilterInput" class="sc-input-xs" placeholder="Filter queries..." />
+                </div>
+                <div id="scTopQueriesTable" class="sc-table-wrap"></div>
+              </div>
+              <div class="sc-card">
+                <div class="sc-card-head">
+                  <h4>Top Clicked Domains</h4>
+                  <span class="sc-muted">By outbound clicks</span>
+                </div>
+                <div id="scTopDomainsTable" class="sc-table-wrap"></div>
+              </div>
+            </div>
+
+            <div class="sc-two-col">
+              <div class="sc-card">
+                <div class="sc-card-head">
+                  <h4>Hourly Search Activity (24h)</h4>
+                </div>
+                <div id="scHourlyChart" class="sc-hourly-chart"></div>
+              </div>
+              <div class="sc-card">
+                <div class="sc-card-head">
+                  <h4>Zero-Result &amp; Instant Answer Breakdown</h4>
+                </div>
+                <div id="scZeroAndInstantPanel" class="sc-bars-list"></div>
+              </div>
+            </div>
+          </section>
+
+          <!-- TAB 7: SERP & UX LAB -->
+          <section class="sc-panel" id="scPanel-serp">
+            <div class="sc-panel-head">
+              <div>
+                <h3>SERP &amp; UX Customization Lab</h3>
+                <p>Control result density, link behavior, snippet formatting, SafeSearch, and regional defaults.</p>
+              </div>
+              <div class="sc-panel-actions">
+                <button type="button" class="sc-btn sc-btn-danger" id="scResetSerpPrefsBtn">Reset Defaults</button>
+              </div>
+            </div>
+
+            <div class="sc-card">
+              <div class="sc-settings-grid">
+                <div class="sc-setting-item">
+                  <label for="scCfgPerPage">Results Per Page: <strong id="scCfgPerPageVal">15</strong></label>
+                  <input type="range" id="scCfgPerPage" min="5" max="30" step="5" value="15" />
+                </div>
+                <div class="sc-setting-item">
+                  <label for="scCfgSafeSearch">SafeSearch Strictness</label>
+                  <select id="scCfgSafeSearch" class="sc-select-sm">
+                    <option value="moderate">Moderate (Default)</option>
+                    <option value="strict">Strict</option>
+                    <option value="off">Off</option>
+                  </select>
+                </div>
+                <div class="sc-setting-item">
+                  <label for="scCfgDensity">SERP Layout Density</label>
+                  <select id="scCfgDensity" class="sc-select-sm">
+                    <option value="comfortable">Comfortable</option>
+                    <option value="compact">Compact</option>
+                    <option value="spacious">Spacious</option>
+                  </select>
+                </div>
+                <div class="sc-setting-item">
+                  <label for="scCfgSnippetLines">Snippet Max Lines</label>
+                  <select id="scCfgSnippetLines" class="sc-select-sm">
+                    <option value="2">2 lines</option>
+                    <option value="3" selected>3 lines</option>
+                    <option value="4">4 lines</option>
+                  </select>
+                </div>
+                <div class="sc-setting-item">
+                  <label for="scCfgRegion">Default Search Region</label>
+                  <select id="scCfgRegion" class="sc-select-sm">
+                    <option value="in">India (IN)</option>
+                    <option value="global">Global</option>
+                    <option value="us">United States (US)</option>
+                    <option value="gb">United Kingdom (GB)</option>
+                    <option value="eu">Europe (EU)</option>
+                  </select>
+                </div>
+              </div>
+
+              <div class="sc-toggle-grid sc-mt-12">
+                <label class="sc-switch-label"><input type="checkbox" id="scCfgNewTab" /><span>Open result links in new tab</span></label>
+                <label class="sc-switch-label"><input type="checkbox" id="scCfgShowFavicons" checked /><span>Show domain favicons</span></label>
+                <label class="sc-switch-label"><input type="checkbox" id="scCfgShowBreadcrumbs" checked /><span>Show URL breadcrumbs</span></label>
+                <label class="sc-switch-label"><input type="checkbox" id="scCfgShowInstant" checked /><span>Show Instant Answer cards</span></label>
+                <label class="sc-switch-label"><input type="checkbox" id="scCfgShowRelated" checked /><span>Show Related Queries</span></label>
+                <label class="sc-switch-label"><input type="checkbox" id="scCfgHighlightTerms" checked /><span>Highlight query terms in snippets</span></label>
+              </div>
+            </div>
+          </section>
+
+          <!-- TAB 8: SHORTCUTS & ACCESSIBILITY -->
+          <section class="sc-panel" id="scPanel-shortcuts">
+            <div class="sc-panel-head">
+              <div>
+                <h3>Keyboard Shortcuts, Navigation &amp; Accessibility</h3>
+                <p>Power-user keyboard controls, Vim-style SERP navigation, and accessibility overrides.</p>
+              </div>
+            </div>
+
+            <div class="sc-two-col">
+              <div class="sc-card">
+                <div class="sc-card-head"><h4>Keyboard Shortcuts</h4></div>
+                <div class="sc-shortcut-list">
+                  <div class="sc-shortcut-row"><kbd>/</kbd><span>Focus search input from anywhere</span></div>
+                  <div class="sc-shortcut-row"><kbd>Ctrl</kbd> + <kbd>K</kbd><span>Open Global Command Palette</span></div>
+                  <div class="sc-shortcut-row"><kbd>Alt</kbd> + <kbd>C</kbd><span>Toggle STAUNT Search Console</span></div>
+                  <div class="sc-shortcut-row"><kbd>J</kbd> / <kbd>K</kbd><span>Move focus down / up across search results</span></div>
+                  <div class="sc-shortcut-row"><kbd>Enter</kbd><span>Open currently focused search result</span></div>
+                  <div class="sc-shortcut-row"><kbd>Esc</kbd><span>Close active modal, palette, or console</span></div>
+                </div>
+              </div>
+              <div class="sc-card">
+                <div class="sc-card-head"><h4>Accessibility Overrides</h4></div>
+                <div class="sc-toggle-stack">
+                  <label class="sc-switch-label"><input type="checkbox" id="scCfgVimNav" checked /><span>Enable J / K keyboard SERP navigation</span></label>
+                  <label class="sc-switch-label"><input type="checkbox" id="scCfgHighContrast" /><span>High-Contrast Mode (enhanced borders &amp; text)</span></label>
+                  <label class="sc-switch-label"><input type="checkbox" id="scCfgReducedMotion" /><span>Reduce animations &amp; transitions</span></label>
+                  <label class="sc-switch-label"><input type="checkbox" id="scCfgDyslexicFont" /><span>Use high-legibility spacing &amp; font sizing</span></label>
+                </div>
+              </div>
+            </div>
+          </section>
+        </main>
+      </div>
+    </div>
+  </div>
+
+  <!-- GLOBAL COMMAND PALETTE (Ctrl+K) -->
+  <div class="modal-overlay sc-cmd-overlay" id="commandPaletteModal" aria-hidden="true">
+    <div class="sc-cmd-box" role="dialog" aria-modal="true" aria-label="Command Palette">
+      <div class="sc-cmd-input-wrap">
+        <span class="sc-cmd-ico">⌘</span>
+        <input type="text" id="scCmdInput" placeholder="Type a command, Search Console tab, or search query..." autocomplete="off" />
+        <kbd>Esc</kbd>
+      </div>
+      <div class="sc-cmd-list" id="scCmdList"></div>
+    </div>
+  </div>
+
+  <!-- CONSOLE TOAST CONTAINER -->
+  <div class="sc-toast-container" id="stauntToastContainer" aria-live="polite"></div>
+
+  <script src="/static/js/search-console.js?v=1"></script>
   <script src="/static/js/app.js?v=71"></script>
   <!-- Early boot: trigger search skeleton immediately when ?q= param present, before cold-start DOMContentLoaded -->
   <script>

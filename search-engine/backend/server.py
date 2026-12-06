@@ -806,6 +806,11 @@ def search_page():
     return render_template("index.html")
 
 
+@app.route("/console")
+def console_page():
+    return render_template("index.html")
+
+
 @app.route("/discover")
 def discover_page():
     return render_template("discover.html")

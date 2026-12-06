@@ -832,8 +832,10 @@ document.addEventListener("DOMContentLoaded", () => {
       `;
     }
 
+    const scStartTime = performance.now();
+    const scCfg = window.STAUNT_CONSOLE?.getConfig?.() || {};
     try {
-      let fetchUrl = `/api/search?q=${encodeURIComponent(query)}&category=${encodeURIComponent(category)}`;
+      let fetchUrl = `/api/search?q=${encodeURIComponent(query)}&category=${encodeURIComponent(category)}&limit=${encodeURIComponent(scCfg.perPage || 15)}&safesearch=${encodeURIComponent(scCfg.safeSearch || "moderate")}&region=${encodeURIComponent(scCfg.region || "in")}`;
       if (currentTimeFilter) {
         fetchUrl += `&time=${encodeURIComponent(currentTimeFilter)}`;
       }
@@ -841,13 +843,15 @@ document.addEventListener("DOMContentLoaded", () => {
         fetchUrl += `&page=${encodeURIComponent(page)}`;
       }
       let data = null;
-      try {
-        const resp = await apiFetch(fetchUrl);
-        if (resp && resp.ok) {
-          data = await resp.json();
+      if (!scCfg.simulateOffline) {
+        try {
+          const resp = await apiFetch(fetchUrl);
+          if (resp && resp.ok) {
+            data = await resp.json();
+          }
+        } catch (apiErr) {
+          console.warn("[STAUNT] Primary /api/search failed, attempting open-web fallback:", apiErr);
         }
-      } catch (apiErr) {
-        console.warn("[STAUNT] Primary /api/search failed, attempting open-web fallback:", apiErr);
       }
 
       if (!data || (!Array.isArray(data.results) && !Array.isArray(data.images) && !Array.isArray(data.videos) && !Array.isArray(data.documents) && !Array.isArray(data.repositories) && !Array.isArray(data.products) && !Array.isArray(data.jobs) && !data.place)) {
@@ -857,6 +861,20 @@ document.addEventListener("DOMContentLoaded", () => {
       // Guard against race conditions from previous slow searches
       if (thisSearchId !== activeSearchId) {
         return;
+      }
+
+      const scElapsedMs = Math.max(1, Math.round(performance.now() - scStartTime));
+      const scCount = (data.results || data.images || data.videos || data.documents || data.repositories || data.products || data.jobs || []).length;
+      if (window.STAUNT_CONSOLE?.recordSearch) {
+        window.STAUNT_CONSOLE.recordSearch({
+          query,
+          category,
+          latencyMs: scElapsedMs,
+          provider: data.provider || (scCfg.simulateOffline ? "Open-Web Fallback (Simulated)" : "STAUNT"),
+          resultCount: scCount,
+          instantType: data.instant_answer?.type || null,
+          results: (data.results || []).slice(0, 10)
+        });
       }
 
       if (webResultsSection) webResultsSection.innerHTML = "";
@@ -1057,11 +1075,17 @@ document.addEventListener("DOMContentLoaded", () => {
   function rankFallbackResults(results, queryText, siteFilter, excludes) {
     const terms = (queryText || "").toLowerCase().split(/\s+/).filter(t => t.length > 1);
     const phrase = (queryText || "").toLowerCase().trim();
+    const scCfg = window.STAUNT_CONSOLE?.getConfig?.() || {};
+    const domainRules = Array.isArray(scCfg.domainRules) ? scCfg.domainRules : [];
+    const useExactTitle = scCfg.exactTitleBoost !== false;
+    const useAuthority = scCfg.authorityBoost !== false;
 
     return results
       .filter(item => {
         if (!item || !item.url) return false;
-        if (siteFilter && !(item.domain || "").toLowerCase().includes(siteFilter)) return false;
+        const dom = (item.domain || "").toLowerCase();
+        if (domainRules.some(r => r.action === "block" && dom.includes(r.domain.toLowerCase()))) return false;
+        if (siteFilter && !dom.includes(siteFilter)) return false;
         if (excludes.length > 0) {
           const hay = `${item.title || ""} ${item.snippet || ""}`.toLowerCase();
           if (excludes.some(ex => hay.includes(ex))) return false;
@@ -1071,8 +1095,9 @@ document.addEventListener("DOMContentLoaded", () => {
       .map(item => {
         const titleL = (item.title || "").toLowerCase();
         const snipL = (item.snippet || "").toLowerCase();
+        const dom = (item.domain || "").toLowerCase();
         let score = 0;
-        if (phrase && titleL.includes(phrase)) score += 12;
+        if (useExactTitle && phrase && titleL.includes(phrase)) score += 12;
         if (phrase && snipL.includes(phrase)) score += 5;
         let matchedTerms = 0;
         for (const t of terms) {
@@ -1080,8 +1105,17 @@ document.addEventListener("DOMContentLoaded", () => {
           else if (snipL.includes(t)) { score += 1.5; matchedTerms++; }
         }
         if (terms.length > 0 && matchedTerms === terms.length) score += 6;
-        if ((item.domain || "").includes("wikipedia.org")) score += 2;
-        if ((item.domain || "").includes("stackoverflow.com") || (item.domain || "").includes("github.com")) score += 2;
+        if (useAuthority) {
+          if (dom.includes("wikipedia.org")) score += 2;
+          if (dom.includes("stackoverflow.com") || dom.includes("github.com")) score += 2;
+        }
+        for (const rule of domainRules) {
+          if (dom.includes(rule.domain.toLowerCase())) {
+            if (rule.action === "boost5") score += 5;
+            else if (rule.action === "boost10") score += 10;
+            else if (rule.action === "demote5") score -= 5;
+          }
+        }
         return { item, score };
       })
       .sort((a, b) => b.score - a.score)
@@ -2157,18 +2191,31 @@ document.addEventListener("DOMContentLoaded", () => {
     if (!domainName || domainName === "web") {
       try { domainName = new URL(item.url).hostname.replace("www.", ""); } catch(e) {}
     }
-    const favicon = item.favicon || (domainName && domainName !== "web" ? `https://www.google.com/s2/favicons?domain=${encodeURIComponent(domainName)}&sz=64` : '');
+    const scCfg = window.STAUNT_CONSOLE?.getConfig?.() || {};
+    const targetAttr = scCfg.openInNewTab ? ' target="_blank"' : '';
+    const favicon = (scCfg.showFavicons !== false) ? (item.favicon || (domainName && domainName !== "web" ? `https://www.google.com/s2/favicons?domain=${encodeURIComponent(domainName)}&sz=64` : '')) : '';
     const dateBadge = item.published_date ? `<span class="result-date-badge">${escapeHtml(item.published_date)}</span>` : '';
+    const breadcrumbHtml = (scCfg.showBreadcrumbs !== false) ? `<span class="result-breadcrumb">${escapeHtml(item.url || "")}</span>` : '';
+    let snippetHtml = escapeHtml(item.snippet || "");
+    if (scCfg.highlightTerms !== false && currentQuery) {
+      const qWords = currentQuery.trim().split(/\s+/).filter(w => w.length > 2 && !w.includes(":") && !w.startsWith("-")).slice(0, 5);
+      qWords.forEach(w => {
+        try {
+          const re = new RegExp(`(${w.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")})`, "gi");
+          snippetHtml = snippetHtml.replace(re, "<mark class=\"sc-term-hl\">$1</mark>");
+        } catch(e) {}
+      });
+    }
 
     card.innerHTML = `
       <div class="result-source-row">
-        <a href="${escapeHtml(item.url)}" rel="noopener noreferrer" class="result-source-left" style="text-decoration:none; color:inherit;">
-          <div class="result-favicon-wrap">
+        <a href="${escapeHtml(item.url)}"${targetAttr} rel="noopener noreferrer" class="result-source-left" style="text-decoration:none; color:inherit;">
+          ${scCfg.showFavicons !== false ? `<div class="result-favicon-wrap">
             ${favicon ? `<img src="${escapeHtml(favicon)}" class="result-favicon" alt="" onerror="this.style.display='none'; if(this.nextElementSibling) this.nextElementSibling.style.display='inline';" /><span class="result-favicon-fallback" style="display:none;">🌐</span>` : `<span class="result-favicon-fallback">🌐</span>`}
-          </div>
+          </div>` : ''}
           <div class="result-source-info">
             <span class="result-domain">${escapeHtml(domainName)}</span>
-            <span class="result-breadcrumb">${escapeHtml(item.url || "")}</span>
+            ${breadcrumbHtml}
           </div>
           ${dateBadge}
         </a>
@@ -2188,10 +2235,10 @@ document.addEventListener("DOMContentLoaded", () => {
         </div>
       </div>
       <div class="result-title-wrap">
-        <a href="${escapeHtml(item.url)}" rel="noopener noreferrer" class="result-title">${escapeHtml(item.title)}</a>
+        <a href="${escapeHtml(item.url)}"${targetAttr} rel="noopener noreferrer" class="result-title">${escapeHtml(item.title)}</a>
       </div>
       <div class="result-body-row">
-        <p class="result-snippet">${escapeHtml(item.snippet)}</p>
+        <p class="result-snippet">${snippetHtml}</p>
         ${item.thumbnail ? `
           <div class="result-thumb-wrap">
             <img src="${escapeHtml(item.thumbnail)}" class="result-thumb" alt="" loading="lazy" onerror="this.parentElement.style.display='none'" />
@@ -2199,6 +2246,12 @@ document.addEventListener("DOMContentLoaded", () => {
         ` : ''}
       </div>
     `;
+
+    card.querySelectorAll("a.result-title, a.result-source-left").forEach(a => {
+      a.addEventListener("click", () => {
+        window.STAUNT_CONSOLE?.recordClick?.(item.url, domainName);
+      });
+    });
 
     // Copy Link Action
     const copyBtn = card.querySelector(".copy-link-btn");
@@ -4307,9 +4360,21 @@ document.addEventListener("DOMContentLoaded", () => {
   initChipsCarousel();
   initKeyboardNavigation();
 
+  // Expose app hooks for STAUNT Search Console
+  window.STAUNT_APP = {
+    executeSearch,
+    executeOpenWebFallback,
+    rankFallbackResults,
+    getQuery: () => currentQuery,
+    getCategory: () => activeTab
+  };
+
   // Initial Auth & URL Check
   checkAuth();
   checkUrlParams();
+  if (window.location.pathname === "/console" || new URLSearchParams(window.location.search).get("console") === "1") {
+    window.STAUNT_CONSOLE?.open?.();
+  }
 });
 
 
