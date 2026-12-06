@@ -841,24 +841,8 @@ document.addEventListener("DOMContentLoaded", () => {
         console.warn("[STAUNT] Primary /api/search failed, attempting open-web fallback:", apiErr);
       }
 
-      if (!data || !Array.isArray(data.results)) {
-        // Fallback: query Wikipedia open-web Action API (CORS-enabled) when serverless backend is unavailable
-        const wikiResp = await fetch(`https://en.wikipedia.org/w/api.php?action=query&list=search&srsearch=${encodeURIComponent(query)}&srlimit=10&format=json&origin=*`);
-        if (!wikiResp.ok) throw new Error("Fallback search failed");
-        const wikiJson = await wikiResp.json();
-        const wikiHits = (wikiJson && wikiJson.query && wikiJson.query.search) || [];
-        data = {
-          query,
-          category,
-          provider: "wikipedia_fallback",
-          results: wikiHits.map(hit => ({
-            title: hit.title,
-            url: `https://en.wikipedia.org/wiki/${encodeURIComponent(String(hit.title || "").replace(/ /g, "_"))}`,
-            domain: "en.wikipedia.org",
-            snippet: String(hit.snippet || "").replace(/<[^>]+>/g, ""),
-            source: "Wikipedia"
-          }))
-        };
+      if (!data || (!Array.isArray(data.results) && !Array.isArray(data.images) && !Array.isArray(data.videos) && !Array.isArray(data.documents) && !Array.isArray(data.repositories) && !Array.isArray(data.products) && !Array.isArray(data.jobs) && !data.place)) {
+        data = await executeOpenWebFallback(query, category);
       }
 
       // Guard against race conditions from previous slow searches
@@ -911,6 +895,223 @@ document.addEventListener("DOMContentLoaded", () => {
   }
 
   // --- Category Renderers ---
+
+  // Multi-Category Open-Web Fallback (Wikipedia, HackerNews, GitHub, OpenAlex, OSM Nominatim)
+  async function executeOpenWebFallback(query, category) {
+    const q = (query || "").trim();
+    const encQ = encodeURIComponent(q);
+
+    if (category === "images") {
+      const resp = await fetch(`https://en.wikipedia.org/w/api.php?action=query&generator=search&gsrsearch=${encQ}&gsrlimit=12&prop=pageimages|info&inprop=url&piprop=thumbnail|original&pithumbsize=500&format=json&origin=*`);
+      if (!resp.ok) throw new Error("Image fallback failed");
+      const json = await resp.json();
+      const pages = Object.values((json && json.query && json.query.pages) || {});
+      const images = pages
+        .filter(p => p.thumbnail && p.thumbnail.source)
+        .map(p => ({
+          title: p.title,
+          url: (p.original && p.original.source) || p.thumbnail.source,
+          thumbnail: p.thumbnail.source,
+          source_url: p.fullurl || `https://en.wikipedia.org/wiki/${encodeURIComponent(String(p.title || "").replace(/ /g, "_"))}`,
+          domain: "en.wikipedia.org",
+          source: "Wikimedia"
+        }));
+      return { query: q, category, images };
+    }
+
+    if (category === "code") {
+      const resp = await fetch(`https://api.github.com/search/repositories?q=${encQ}&per_page=10`);
+      if (!resp.ok) throw new Error("GitHub fallback failed");
+      const json = await resp.json();
+      const repositories = (json.items || []).map(r => ({
+        name: r.full_name,
+        url: r.html_url,
+        description: r.description || "GitHub repository",
+        language: r.language || "Code",
+        stars: r.stargazers_count || 0,
+        forks: r.forks_count || 0
+      }));
+      return { query: q, category, repositories };
+    }
+
+    if (category === "research" || category === "docs") {
+      const resp = await fetch(`https://api.openalex.org/works?search=${encQ}&per-page=10`);
+      if (!resp.ok) throw new Error("OpenAlex fallback failed");
+      const json = await resp.json();
+      const works = json.results || [];
+      if (category === "docs") {
+        return {
+          query: q,
+          category,
+          documents: works.map(w => ({
+            title: w.title || "Document",
+            url: (w.open_access && w.open_access.oa_url) || w.doi || w.id,
+            domain: "openalex.org",
+            file_type: (w.open_access && w.open_access.oa_url) ? "PDF" : "DOC",
+            snippet: `${(w.authorships || []).slice(0, 3).map(a => a.author && a.author.display_name).filter(Boolean).join(", ")} (${w.publication_year || ""}) — Cited by ${w.cited_by_count || 0}`
+          }))
+        };
+      }
+      return {
+        query: q,
+        category,
+        research: {
+          summary: `Found ${works.length} scholarly works from OpenAlex for "${q}".`,
+          key_findings: works.slice(0, 4).map(w => `${w.title} (${w.publication_year || "n.d."}, ${w.cited_by_count || 0} citations)`),
+          methodology_and_evidence: "Retrieved from the open-access OpenAlex scholarly graph.",
+          counter_arguments_limitations: "Client-side open-web fallback mode."
+        },
+        results: works.map(w => ({
+          title: w.title || "Research Paper",
+          url: (w.open_access && w.open_access.oa_url) || w.doi || w.id,
+          domain: "openalex.org",
+          snippet: `${(w.authorships || []).slice(0, 3).map(a => a.author && a.author.display_name).filter(Boolean).join(", ")} • ${w.publication_year || ""} • ${w.cited_by_count || 0} citations`,
+          source: "OpenAlex"
+        }))
+      };
+    }
+
+    if (category === "places" || category === "maps") {
+      const resp = await fetch(`https://nominatim.openstreetmap.org/search?q=${encQ}&format=json&limit=8`);
+      if (!resp.ok) throw new Error("Nominatim fallback failed");
+      const places = await resp.json();
+      const first = places[0];
+      return {
+        query: q,
+        category,
+        place: first ? {
+          name: first.display_name,
+          osm_url: `https://www.openstreetmap.org/?mlat=${first.lat}&mlon=${first.lon}#map=13/${first.lat}/${first.lon}`,
+          google_maps_url: `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(first.display_name)}`,
+          type: first.type || "Location"
+        } : undefined,
+        results: places.map(p => ({
+          title: p.display_name,
+          url: `https://www.openstreetmap.org/?mlat=${p.lat}&mlon=${p.lon}#map=14/${p.lat}/${p.lon}`,
+          domain: "openstreetmap.org",
+          snippet: `Coordinates: ${p.lat}, ${p.lon} • Type: ${p.type || "place"}`,
+          source: "OpenStreetMap"
+        }))
+      };
+    }
+
+    if (category === "news") {
+      const [hnRes, wikiRes] = await Promise.allSettled([
+        fetch(`https://hn.algolia.com/api/v1/search_by_date?tags=story&query=${encQ}&hitsPerPage=8`).then(r => r.ok ? r.json() : null),
+        fetch(`https://en.wikipedia.org/w/api.php?action=query&list=search&srsearch=${encQ}&srlimit=5&format=json&origin=*`).then(r => r.ok ? r.json() : null)
+      ]);
+      const results = [];
+      if (hnRes.status === "fulfilled" && hnRes.value && Array.isArray(hnRes.value.hits)) {
+        for (const h of hnRes.value.hits) {
+          if (!h.url && !h.objectID) continue;
+          const u = h.url || `https://news.ycombinator.com/item?id=${h.objectID}`;
+          let dom = "news.ycombinator.com";
+          try { dom = new URL(u).hostname.replace("www.", ""); } catch (_) {}
+          results.push({
+            title: h.title || "Story",
+            url: u,
+            domain: dom,
+            snippet: `${h.points || 0} points • ${h.num_comments || 0} comments • by ${h.author || "author"}`,
+            published_date: h.created_at ? h.created_at.slice(0, 10) : "",
+            source: "Hacker News"
+          });
+        }
+      }
+      if (wikiRes.status === "fulfilled" && wikiRes.value && wikiRes.value.query) {
+        for (const w of (wikiRes.value.query.search || [])) {
+          results.push({
+            title: w.title,
+            url: `https://en.wikipedia.org/wiki/${encodeURIComponent(String(w.title || "").replace(/ /g, "_"))}`,
+            domain: "en.wikipedia.org",
+            snippet: String(w.snippet || "").replace(/<[^>]+>/g, ""),
+            source: "Wikipedia"
+          });
+        }
+      }
+      if (results.length === 0) throw new Error("News fallback empty");
+      return { query: q, category, results };
+    }
+
+    if (category === "videos") {
+      const resp = await fetch(`https://en.wikipedia.org/w/api.php?action=query&generator=search&gsrsearch=${encQ}&gsrlimit=8&prop=pageimages|info&inprop=url&piprop=thumbnail&pithumbsize=480&format=json&origin=*`);
+      const json = resp.ok ? await resp.json() : {};
+      const pages = Object.values((json && json.query && json.query.pages) || {});
+      const videos = [
+        {
+          title: `Watch "${q}" on YouTube`,
+          url: `https://www.youtube.com/results?search_query=${encQ}`,
+          thumbnail: (pages[0] && pages[0].thumbnail && pages[0].thumbnail.source) || "https://images.unsplash.com/photo-1618005182384-a83a8bd57fbe?w=480&q=80",
+          channel: "YouTube Search",
+          snippet: `Open video search results for "${q}"`
+        },
+        ...pages.slice(0, 5).map(p => ({
+          title: p.title,
+          url: p.fullurl || `https://en.wikipedia.org/wiki/${encodeURIComponent(String(p.title || "").replace(/ /g, "_"))}`,
+          thumbnail: (p.thumbnail && p.thumbnail.source) || "https://images.unsplash.com/photo-1618005182384-a83a8bd57fbe?w=480&q=80",
+          channel: "Wikipedia Media",
+          snippet: `Explore topic and media for ${p.title}`
+        }))
+      ];
+      return { query: q, category, videos };
+    }
+
+    if (category === "shopping") {
+      return {
+        query: q,
+        category,
+        products: [
+          { merchant: "Amazon India", title: `Search "${q}" on Amazon`, snippet: `Browse live listings and prices for ${q}`, price: "View Live", url: `https://www.amazon.in/s?k=${encQ}`, source_provenance: "Direct Store Search" },
+          { merchant: "Flipkart", title: `Search "${q}" on Flipkart`, snippet: `Browse live listings and offers for ${q}`, price: "View Live", url: `https://www.flipkart.com/search?q=${encQ}`, source_provenance: "Direct Store Search" }
+        ]
+      };
+    }
+
+    if (category === "jobs") {
+      return {
+        query: q,
+        category,
+        jobs: [
+          { company: "LinkedIn Jobs", title: `${q} Openings`, location: "Global / Remote", type: "Full-time", url: `https://www.linkedin.com/jobs/search/?keywords=${encQ}` },
+          { company: "GitHub / Tech", title: `${q} Developer Roles`, location: "Remote", type: "Engineering", url: `https://www.indeed.com/jobs?q=${encQ}` }
+        ]
+      };
+    }
+
+    // Default "all" category: Wikipedia + Hacker News Algolia in parallel
+    const [wikiRes, hnRes] = await Promise.allSettled([
+      fetch(`https://en.wikipedia.org/w/api.php?action=query&list=search&srsearch=${encQ}&srlimit=8&format=json&origin=*`).then(r => r.ok ? r.json() : null),
+      fetch(`https://hn.algolia.com/api/v1/search?query=${encQ}&hitsPerPage=5`).then(r => r.ok ? r.json() : null)
+    ]);
+    const results = [];
+    if (wikiRes.status === "fulfilled" && wikiRes.value && wikiRes.value.query) {
+      for (const hit of (wikiRes.value.query.search || [])) {
+        results.push({
+          title: hit.title,
+          url: `https://en.wikipedia.org/wiki/${encodeURIComponent(String(hit.title || "").replace(/ /g, "_"))}`,
+          domain: "en.wikipedia.org",
+          snippet: String(hit.snippet || "").replace(/<[^>]+>/g, ""),
+          source: "Wikipedia"
+        });
+      }
+    }
+    if (hnRes.status === "fulfilled" && hnRes.value && Array.isArray(hnRes.value.hits)) {
+      for (const h of hnRes.value.hits) {
+        const u = h.url || (h.objectID ? `https://news.ycombinator.com/item?id=${h.objectID}` : "");
+        if (!u) continue;
+        let dom = "news.ycombinator.com";
+        try { dom = new URL(u).hostname.replace("www.", ""); } catch (_) {}
+        results.push({
+          title: h.title || dom,
+          url: u,
+          domain: dom,
+          snippet: `${h.points || 0} points • ${h.num_comments || 0} comments`,
+          source: "Hacker News"
+        });
+      }
+    }
+    if (results.length === 0) throw new Error("All open-web fallbacks failed");
+    return { query: q, category, provider: "open_web_fallback", results };
+  }
 
   // Category-Aware Empty & Error State Helper
   function showEmptyState(category, query, isError = false, errorMsg = "") {

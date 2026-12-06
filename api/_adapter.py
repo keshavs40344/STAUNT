@@ -20,17 +20,5 @@ from server import app as flask_app
 
 
 def get_endpoint_app(route_path):
-    """Returns a standalone WSGI handler routing to route_path."""
-    class WSGIEndpoint:
-        def __init__(self, target):
-            self.target = target
-
-        def __call__(self, environ, start_response):
-            environ["SCRIPT_NAME"] = ""
-            environ["PATH_INFO"] = self.target
-            return flask_app(environ, start_response)
-
-        def __getattr__(self, name):
-            return getattr(flask_app, name)
-
-    return WSGIEndpoint(route_path)
+    """Returns the canonical Flask app directly for Vercel WSGI compatibility."""
+    return flask_app

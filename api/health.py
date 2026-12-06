@@ -7,5 +7,5 @@ if API_DIR not in sys.path:
 
 from _adapter import get_endpoint_app
 
-app = get_endpoint_app("/health")
+app = get_endpoint_app("/api/health")
 application = app
