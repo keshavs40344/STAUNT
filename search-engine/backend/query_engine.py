@@ -27,7 +27,9 @@ HINGLISH_MARKERS = {
     "kaise", "seekhe", "sikhe", "sikhen", "kya", "hota", "hoti", "hote",
     "hai", "hain", "fayde", "nuksan", "banaye", "banae", "kare", "karein",
     "kese", "ke", "ki", "ko", "mein", "me", "se", "aur", "ka", "ye",
-    "wo", "kyu", "kyun", "nahi", "kaun", "kab", "kahan", "kitna", "kitni"
+    "wo", "kyu", "kyun", "nahi", "kaun", "kab", "kahan", "kitna", "kitni",
+    "samvidhan", "bharat", "arthvyavastha", "yojana", "sarkar", "shiksha",
+    "taiyari", "konsa", "aaj", "paise", "kamaye"
 }
 
 # Transliteration & common variation normalization dictionary
@@ -40,6 +42,11 @@ HINGLISH_SYNONYMS = {
     "karein": "kare",
     "kyun": "kyu",
     "chahiye": "chahiye",
+    "samvidhaan": "samvidhan",
+    "bhaarat": "bharat",
+    "yojna": "yojana",
+    "tyari": "taiyari",
+    "siksha": "shiksha",
     "phn": "phone",
     "prog": "programming",
     "py": "python",
@@ -48,6 +55,70 @@ HINGLISH_SYNONYMS = {
     "doc": "document",
     "docs": "documents"
 }
+
+# Cross-lingual Hindi (Devanagari) & Hinglish -> English expansion terms
+HI_HINGLISH_TO_EN = {
+    "भारत": ["india", "bharat"],
+    "bharat": ["india"],
+    "भारतीय": ["indian", "india"],
+    "संविधान": ["constitution", "samvidhan"],
+    "samvidhan": ["constitution", "india"],
+    "अर्थव्यवस्था": ["economy", "economic", "gdp"],
+    "arthvyavastha": ["economy", "economic"],
+    "इतिहास": ["history"],
+    "itihas": ["history"],
+    "योजना": ["scheme", "yojana", "government"],
+    "yojana": ["scheme", "government"],
+    "सरकार": ["government", "india"],
+    "sarkar": ["government"],
+    "मौसम": ["weather", "forecast"],
+    "mausam": ["weather"],
+    "शिक्षा": ["education", "policy"],
+    "shiksha": ["education"],
+    "स्वास्थ्य": ["health", "wellness"],
+    "swasthya": ["health"],
+    "कृषि": ["agriculture", "farming"],
+    "krishi": ["agriculture"],
+    "विज्ञान": ["science"],
+    "vigyan": ["science"],
+    "प्रौद्योगिकी": ["technology", "tech"],
+    "ऊर्जा": ["energy", "power"],
+    "सौर": ["solar"],
+    "जलवायु": ["climate"],
+    "परिवर्तन": ["change"],
+    "अंतरिक्ष": ["space", "isro"],
+    "रेल": ["railways", "train"],
+    "बैंक": ["bank", "rbi"],
+    "रिजर्व": ["reserve", "rbi"],
+    "यूपीआई": ["upi", "payment"],
+    "डिजिटल": ["digital"],
+    "भुगतान": ["payment"],
+    "क्रिकेट": ["cricket"],
+    "पर्यावरण": ["environment", "climate"],
+    "डेटा": ["data"],
+    "साइंस": ["science"],
+    "मशीन": ["machine"],
+    "लर्निंग": ["learning"],
+    "पायथन": ["python", "programming"],
+    "कंप्यूटर": ["computer"],
+    "जीएसटी": ["gst", "tax"],
+    "दिल्ली": ["delhi"],
+    "पैसे": ["money", "finance"],
+    "effects": ["impact", "consequences"],
+    "fayde": ["benefits", "advantages"],
+    "nuksan": ["disadvantages", "effects"],
+    "sikhe": ["tutorial", "learn", "guide"],
+    "banaye": ["create", "build", "guide"]
+}
+
+
+def normalize_devanagari(text: str) -> str:
+    """Normalize Devanagari Unicode (NFKC, strip ZWJ/ZWNJ, canonicalize nukta)."""
+    if not text:
+        return ""
+    s = unicodedata.normalize("NFKC", text)
+    s = s.replace("\u200c", "").replace("\u200d", "")
+    return s
 
 # Freshness triggering patterns (when latest/breaking news is requested)
 FRESHNESS_TRIGGERS = [
@@ -152,8 +223,8 @@ def normalize_query(raw_query: str) -> dict:
             "expanded_terms": []
         }
 
-    # 1. Unicode NFKC Normalization
-    norm_nfkc = unicodedata.normalize("NFKC", original)
+    # 1. Unicode NFKC + Devanagari Normalization
+    norm_nfkc = normalize_devanagari(original)
 
     # 2. Extract Quoted Phrases
     phrases, without_quotes = extract_quoted_phrases(norm_nfkc)
@@ -175,8 +246,8 @@ def normalize_query(raw_query: str) -> dict:
     clean_text = re.sub(r"\s+", " ", without_quotes).strip()
     lower_text = clean_text.lower()
 
-    # 5. Tokenization & Repeated character cleanup
-    raw_tokens = re.sub(r"[^\w\s\+\#\.]", " ", lower_text).split()
+    # 5. Tokenization & Repeated character cleanup (preserve Devanagari combining marks \u0900-\u097F)
+    raw_tokens = re.sub(r"[^\w\s\u0900-\u097F\+\#\.]", " ", lower_text).split()
     tokens = []
     for t in raw_tokens:
         clean_t = clean_repeated_characters(t)
@@ -191,16 +262,14 @@ def normalize_query(raw_query: str) -> dict:
         norm_parts.extend([p.lower() for p in phrases])
     normalized_query = " ".join(norm_parts).strip()
 
-    # 6. Expanded terms for multilingual search fallback
+    # 6. Expanded terms for multilingual (Hindi / Hinglish / English) search fallback
     expanded_terms = list(tokens)
-    if "sikhe" in tokens:
-        expanded_terms.extend(["tutorial", "learn", "course"])
-    if "banaye" in tokens:
-        expanded_terms.extend(["create", "build", "guide"])
+    for tok in tokens:
+        t_norm = normalize_devanagari(tok).lower()
+        if t_norm in HI_HINGLISH_TO_EN:
+            expanded_terms.extend(HI_HINGLISH_TO_EN[t_norm])
     if "kya" in tokens and "hai" in tokens:
         expanded_terms.extend(["what is", "overview", "definition"])
-    if "fayde" in tokens:
-        expanded_terms.extend(["advantages", "benefits"])
 
     # 7. Query Type Identification
     lower_orig = original.lower()

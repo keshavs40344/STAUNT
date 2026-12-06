@@ -1,0 +1,2027 @@
+[
+  {
+    "query": "Indian constitution",
+    "lang": "en",
+    "category": "government",
+    "expected_terms": [
+      "constitution",
+      "india",
+      "articles",
+      "samvidhan"
+    ],
+    "expected_domains": [
+      "india.gov.in",
+      "wikipedia.org"
+    ],
+    "judged": true
+  },
+  {
+    "query": "भारत का संविधान",
+    "lang": "hi",
+    "category": "government",
+    "expected_terms": [
+      "constitution",
+      "india",
+      "संविधान",
+      "भारत"
+    ],
+    "expected_domains": [
+      "india.gov.in",
+      "wikipedia.org"
+    ],
+    "judged": true
+  },
+  {
+    "query": "bharat ka samvidhan",
+    "lang": "hinglish",
+    "category": "government",
+    "expected_terms": [
+      "constitution",
+      "india",
+      "samvidhan",
+      "bharat"
+    ],
+    "expected_domains": [
+      "india.gov.in",
+      "wikipedia.org"
+    ],
+    "judged": true
+  },
+  {
+    "query": "indian economy",
+    "lang": "en",
+    "category": "informational",
+    "expected_terms": [
+      "economy",
+      "india",
+      "gdp",
+      "rbi"
+    ],
+    "expected_domains": [
+      "rbi.org.in",
+      "wikipedia.org"
+    ],
+    "judged": true
+  },
+  {
+    "query": "भारत की अर्थव्यवस्था",
+    "lang": "hi",
+    "category": "informational",
+    "expected_terms": [
+      "economy",
+      "india",
+      "अर्थव्यवस्था",
+      "gdp"
+    ],
+    "expected_domains": [
+      "rbi.org.in",
+      "wikipedia.org"
+    ],
+    "judged": true
+  },
+  {
+    "query": "climate change ke effects",
+    "lang": "hinglish",
+    "category": "academic",
+    "expected_terms": [
+      "climate",
+      "change",
+      "warming",
+      "carbon",
+      "environment"
+    ],
+    "expected_domains": [
+      "nasa.gov",
+      "wikipedia.org"
+    ],
+    "judged": true
+  },
+  {
+    "query": "UPSC current affairs",
+    "lang": "hinglish",
+    "category": "government",
+    "expected_terms": [
+      "upsc",
+      "india",
+      "current",
+      "governance",
+      "pib"
+    ],
+    "expected_domains": [
+      "upsc.gov.in",
+      "pib.gov.in",
+      "india.gov.in"
+    ],
+    "judged": true
+  },
+  {
+    "query": "python asyncio tutorial",
+    "lang": "en",
+    "category": "technical",
+    "expected_terms": [
+      "python",
+      "async",
+      "asyncio",
+      "documentation"
+    ],
+    "expected_domains": [
+      "docs.python.org",
+      "github.com"
+    ],
+    "judged": true
+  },
+  {
+    "query": "ISRO Chandrayaan mission",
+    "lang": "en",
+    "category": "government",
+    "expected_terms": [
+      "isro",
+      "space",
+      "chandrayaan",
+      "india"
+    ],
+    "expected_domains": [
+      "isro.gov.in",
+      "wikipedia.org"
+    ],
+    "judged": true
+  },
+  {
+    "query": "machine learning neural networks",
+    "lang": "en",
+    "category": "academic",
+    "expected_terms": [
+      "machine",
+      "learning",
+      "neural",
+      "ai"
+    ],
+    "expected_domains": [
+      "arxiv.org",
+      "wikipedia.org",
+      "github.com"
+    ],
+    "judged": true
+  },
+  {
+    "query": "Reserve Bank of India repo rate",
+    "lang": "en",
+    "category": "news",
+    "expected_terms": [
+      "rbi",
+      "bank",
+      "india",
+      "rate",
+      "monetary"
+    ],
+    "expected_domains": [
+      "rbi.org.in",
+      "wikipedia.org"
+    ],
+    "judged": true
+  },
+  {
+    "query": "github open source repositories",
+    "lang": "en",
+    "category": "navigational",
+    "expected_terms": [
+      "github",
+      "code",
+      "repository",
+      "git"
+    ],
+    "expected_domains": [
+      "github.com"
+    ],
+    "judged": true
+  },
+  {
+    "query": "react hooks documentation",
+    "lang": "en",
+    "category": "technical",
+    "expected_terms": [
+      "react",
+      "hooks",
+      "javascript",
+      "component"
+    ],
+    "expected_domains": [
+      "react.dev",
+      "github.com",
+      "developer.mozilla.org"
+    ],
+    "judged": true
+  },
+  {
+    "query": "digital india portal",
+    "lang": "en",
+    "category": "government",
+    "expected_terms": [
+      "digital",
+      "india",
+      "government",
+      "portal"
+    ],
+    "expected_domains": [
+      "india.gov.in",
+      "digitalindia.gov.in"
+    ],
+    "judged": true
+  },
+  {
+    "query": "stack overflow python list comprehension",
+    "lang": "en",
+    "category": "technical",
+    "expected_terms": [
+      "python",
+      "list",
+      "stack"
+    ],
+    "expected_domains": [
+      "stackoverflow.com",
+      "docs.python.org"
+    ],
+    "judged": true
+  },
+  {
+    "query": "wikipedia solar system planets",
+    "lang": "en",
+    "category": "informational",
+    "expected_terms": [
+      "solar",
+      "system",
+      "planet",
+      "sun"
+    ],
+    "expected_domains": [
+      "wikipedia.org",
+      "nasa.gov"
+    ],
+    "judged": true
+  },
+  {
+    "query": "best laptop under 50000 in india",
+    "lang": "en",
+    "category": "product",
+    "expected_terms": [
+      "laptop",
+      "india",
+      "price",
+      "processor"
+    ],
+    "expected_domains": [],
+    "judged": true
+  },
+  {
+    "query": "weather in delhi today",
+    "lang": "en",
+    "category": "local",
+    "expected_terms": [
+      "delhi",
+      "weather",
+      "india"
+    ],
+    "expected_domains": [],
+    "judged": true
+  },
+  {
+    "query": "javascript promises mdn",
+    "lang": "en",
+    "category": "technical",
+    "expected_terms": [
+      "javascript",
+      "promise",
+      "mdn"
+    ],
+    "expected_domains": [
+      "developer.mozilla.org"
+    ],
+    "judged": true
+  },
+  {
+    "query": "quantum computing research papers",
+    "lang": "en",
+    "category": "academic",
+    "expected_terms": [
+      "quantum",
+      "computing",
+      "research",
+      "paper"
+    ],
+    "expected_domains": [
+      "arxiv.org",
+      "wikipedia.org"
+    ],
+    "judged": true
+  },
+  {
+    "query": "भारत का इतिहास",
+    "lang": "hi",
+    "category": "informational",
+    "judged": false
+  },
+  {
+    "query": "भारतीय अंतरिक्ष अनुसंधान संगठन",
+    "lang": "hi",
+    "category": "informational",
+    "judged": false
+  },
+  {
+    "query": "डिजिटल इंडिया योजना",
+    "lang": "hi",
+    "category": "informational",
+    "judged": false
+  },
+  {
+    "query": "कृत्रिम बुद्धिमत्ता क्या है",
+    "lang": "hi",
+    "category": "informational",
+    "judged": false
+  },
+  {
+    "query": "सौर ऊर्जा के लाभ",
+    "lang": "hi",
+    "category": "informational",
+    "judged": false
+  },
+  {
+    "query": "भारतीय रिजर्व बैंक",
+    "lang": "hi",
+    "category": "informational",
+    "judged": false
+  },
+  {
+    "query": "जलवायु परिवर्तन के कारण",
+    "lang": "hi",
+    "category": "informational",
+    "judged": false
+  },
+  {
+    "query": "पायथन प्रोग्रामिंग भाषा",
+    "lang": "hi",
+    "category": "informational",
+    "judged": false
+  },
+  {
+    "query": "स्वास्थ्य और योग",
+    "lang": "hi",
+    "category": "informational",
+    "judged": false
+  },
+  {
+    "query": "भारतीय रेल टिकट बुकिंग",
+    "lang": "hi",
+    "category": "informational",
+    "judged": false
+  },
+  {
+    "query": "यूपीआई डिजिटल भुगतान",
+    "lang": "hi",
+    "category": "informational",
+    "judged": false
+  },
+  {
+    "query": "शिक्षा नीति भारत",
+    "lang": "hi",
+    "category": "informational",
+    "judged": false
+  },
+  {
+    "query": "स्टार्टअप इंडिया योजना",
+    "lang": "hi",
+    "category": "informational",
+    "judged": false
+  },
+  {
+    "query": "जीएसटी क्या है",
+    "lang": "hi",
+    "category": "informational",
+    "judged": false
+  },
+  {
+    "query": "मौसम की जानकारी दिल्ली",
+    "lang": "hi",
+    "category": "informational",
+    "judged": false
+  },
+  {
+    "query": "क्रिकेट विश्व कप",
+    "lang": "hi",
+    "category": "informational",
+    "judged": false
+  },
+  {
+    "query": "पर्यावरण संरक्षण",
+    "lang": "hi",
+    "category": "informational",
+    "judged": false
+  },
+  {
+    "query": "कंप्यूटर विज्ञान",
+    "lang": "hi",
+    "category": "informational",
+    "judged": false
+  },
+  {
+    "query": "डेटा साइंस",
+    "lang": "hi",
+    "category": "informational",
+    "judged": false
+  },
+  {
+    "query": "मशीन लर्निंग",
+    "lang": "hi",
+    "category": "informational",
+    "judged": false
+  },
+  {
+    "query": "python kaise sikhe",
+    "lang": "hinglish",
+    "category": "informational",
+    "judged": false
+  },
+  {
+    "query": "bharat me digital payment",
+    "lang": "hinglish",
+    "category": "informational",
+    "judged": false
+  },
+  {
+    "query": "upsc ki taiyari kaise kare",
+    "lang": "hinglish",
+    "category": "informational",
+    "judged": false
+  },
+  {
+    "query": "isro ka naya mission",
+    "lang": "hinglish",
+    "category": "informational",
+    "judged": false
+  },
+  {
+    "query": "laptop konsa lena chahiye",
+    "lang": "hinglish",
+    "category": "informational",
+    "judged": false
+  },
+  {
+    "query": "share market basics in hindi",
+    "lang": "hinglish",
+    "category": "informational",
+    "judged": false
+  },
+  {
+    "query": "ai se paise kaise kamaye",
+    "lang": "hinglish",
+    "category": "informational",
+    "judged": false
+  },
+  {
+    "query": "github par project kaise upload kare",
+    "lang": "hinglish",
+    "category": "informational",
+    "judged": false
+  },
+  {
+    "query": "rbi repo rate kya hai",
+    "lang": "hinglish",
+    "category": "informational",
+    "judged": false
+  },
+  {
+    "query": "aadhaar card update status",
+    "lang": "hinglish",
+    "category": "informational",
+    "judged": false
+  },
+  {
+    "query": "pan card link kaise kare",
+    "lang": "hinglish",
+    "category": "informational",
+    "judged": false
+  },
+  {
+    "query": "train ticket status check",
+    "lang": "hinglish",
+    "category": "informational",
+    "judged": false
+  },
+  {
+    "query": "weather delhi aaj ka",
+    "lang": "hinglish",
+    "category": "informational",
+    "judged": false
+  },
+  {
+    "query": "best coding language 2026",
+    "lang": "hinglish",
+    "category": "informational",
+    "judged": false
+  },
+  {
+    "query": "cyber security kya hota hai",
+    "lang": "hinglish",
+    "category": "informational",
+    "judged": false
+  },
+  {
+    "query": "cloud computing ke fayde",
+    "lang": "hinglish",
+    "category": "informational",
+    "judged": false
+  },
+  {
+    "query": "startup india registration",
+    "lang": "hinglish",
+    "category": "informational",
+    "judged": false
+  },
+  {
+    "query": "mutual fund sahi hai kya",
+    "lang": "hinglish",
+    "category": "informational",
+    "judged": false
+  },
+  {
+    "query": "electric car price india",
+    "lang": "hinglish",
+    "category": "informational",
+    "judged": false
+  },
+  {
+    "query": "solar panel subsidy yojana",
+    "lang": "hinglish",
+    "category": "informational",
+    "judged": false
+  },
+  {
+    "query": "history of docker",
+    "lang": "en",
+    "category": "informational",
+    "judged": false
+  },
+  {
+    "query": "isro tutorial",
+    "lang": "en",
+    "category": "technical",
+    "judged": false
+  },
+  {
+    "query": "rbi announcement 2026",
+    "lang": "en",
+    "category": "news",
+    "judged": false
+  },
+  {
+    "query": "electric vehicles pib release",
+    "lang": "en",
+    "category": "government",
+    "judged": false
+  },
+  {
+    "query": "nutrition research paper",
+    "lang": "en",
+    "category": "academic",
+    "judged": false
+  },
+  {
+    "query": "economics github repo",
+    "lang": "en",
+    "category": "navigational",
+    "judged": false
+  },
+  {
+    "query": "python price in india",
+    "lang": "en",
+    "category": "product",
+    "judged": false
+  },
+  {
+    "query": "docker timings",
+    "lang": "en",
+    "category": "local",
+    "judged": false
+  },
+  {
+    "query": "isro explained",
+    "lang": "en",
+    "category": "informational",
+    "judged": false
+  },
+  {
+    "query": "rbi error fix",
+    "lang": "en",
+    "category": "technical",
+    "judged": false
+  },
+  {
+    "query": "electric vehicles announcement 2026",
+    "lang": "en",
+    "category": "news",
+    "judged": false
+  },
+  {
+    "query": "nutrition pib release",
+    "lang": "en",
+    "category": "government",
+    "judged": false
+  },
+  {
+    "query": "economics research paper",
+    "lang": "en",
+    "category": "academic",
+    "judged": false
+  },
+  {
+    "query": "python login portal",
+    "lang": "en",
+    "category": "navigational",
+    "judged": false
+  },
+  {
+    "query": "docker specifications review",
+    "lang": "en",
+    "category": "product",
+    "judged": false
+  },
+  {
+    "query": "isro timings",
+    "lang": "en",
+    "category": "local",
+    "judged": false
+  },
+  {
+    "query": "what is rbi",
+    "lang": "en",
+    "category": "informational",
+    "judged": false
+  },
+  {
+    "query": "how to use electric vehicles",
+    "lang": "en",
+    "category": "technical",
+    "judged": false
+  },
+  {
+    "query": "nutrition announcement 2026",
+    "lang": "en",
+    "category": "news",
+    "judged": false
+  },
+  {
+    "query": "economics pib release",
+    "lang": "en",
+    "category": "government",
+    "judged": false
+  },
+  {
+    "query": "python research paper",
+    "lang": "en",
+    "category": "academic",
+    "judged": false
+  },
+  {
+    "query": "docker official website",
+    "lang": "en",
+    "category": "navigational",
+    "judged": false
+  },
+  {
+    "query": "best isro 2026",
+    "lang": "en",
+    "category": "product",
+    "judged": false
+  },
+  {
+    "query": "rbi timings",
+    "lang": "en",
+    "category": "local",
+    "judged": false
+  },
+  {
+    "query": "guide to electric vehicles",
+    "lang": "en",
+    "category": "informational",
+    "judged": false
+  },
+  {
+    "query": "nutrition documentation",
+    "lang": "en",
+    "category": "technical",
+    "judged": false
+  },
+  {
+    "query": "economics announcement 2026",
+    "lang": "en",
+    "category": "news",
+    "judged": false
+  },
+  {
+    "query": "python pib release",
+    "lang": "en",
+    "category": "government",
+    "judged": false
+  },
+  {
+    "query": "docker research paper",
+    "lang": "en",
+    "category": "academic",
+    "judged": false
+  },
+  {
+    "query": "isro github repo",
+    "lang": "en",
+    "category": "navigational",
+    "judged": false
+  },
+  {
+    "query": "rbi price in india",
+    "lang": "en",
+    "category": "product",
+    "judged": false
+  },
+  {
+    "query": "electric vehicles timings",
+    "lang": "en",
+    "category": "local",
+    "judged": false
+  },
+  {
+    "query": "overview of nutrition",
+    "lang": "en",
+    "category": "informational",
+    "judged": false
+  },
+  {
+    "query": "economics best practices",
+    "lang": "en",
+    "category": "technical",
+    "judged": false
+  },
+  {
+    "query": "python announcement 2026",
+    "lang": "en",
+    "category": "news",
+    "judged": false
+  },
+  {
+    "query": "docker pib release",
+    "lang": "en",
+    "category": "government",
+    "judged": false
+  },
+  {
+    "query": "isro research paper",
+    "lang": "en",
+    "category": "academic",
+    "judged": false
+  },
+  {
+    "query": "rbi login portal",
+    "lang": "en",
+    "category": "navigational",
+    "judged": false
+  },
+  {
+    "query": "electric vehicles specifications review",
+    "lang": "en",
+    "category": "product",
+    "judged": false
+  },
+  {
+    "query": "nutrition timings",
+    "lang": "en",
+    "category": "local",
+    "judged": false
+  },
+  {
+    "query": "history of economics",
+    "lang": "en",
+    "category": "informational",
+    "judged": false
+  },
+  {
+    "query": "python tutorial",
+    "lang": "en",
+    "category": "technical",
+    "judged": false
+  },
+  {
+    "query": "docker announcement 2026",
+    "lang": "en",
+    "category": "news",
+    "judged": false
+  },
+  {
+    "query": "isro pib release",
+    "lang": "en",
+    "category": "government",
+    "judged": false
+  },
+  {
+    "query": "rbi research paper",
+    "lang": "en",
+    "category": "academic",
+    "judged": false
+  },
+  {
+    "query": "electric vehicles official website",
+    "lang": "en",
+    "category": "navigational",
+    "judged": false
+  },
+  {
+    "query": "best nutrition 2026",
+    "lang": "en",
+    "category": "product",
+    "judged": false
+  },
+  {
+    "query": "economics timings",
+    "lang": "en",
+    "category": "local",
+    "judged": false
+  },
+  {
+    "query": "python explained",
+    "lang": "en",
+    "category": "informational",
+    "judged": false
+  },
+  {
+    "query": "docker error fix",
+    "lang": "en",
+    "category": "technical",
+    "judged": false
+  },
+  {
+    "query": "isro announcement 2026",
+    "lang": "en",
+    "category": "news",
+    "judged": false
+  },
+  {
+    "query": "rbi pib release",
+    "lang": "en",
+    "category": "government",
+    "judged": false
+  },
+  {
+    "query": "electric vehicles research paper",
+    "lang": "en",
+    "category": "academic",
+    "judged": false
+  },
+  {
+    "query": "nutrition github repo",
+    "lang": "en",
+    "category": "navigational",
+    "judged": false
+  },
+  {
+    "query": "economics price in india",
+    "lang": "en",
+    "category": "product",
+    "judged": false
+  },
+  {
+    "query": "python timings",
+    "lang": "en",
+    "category": "local",
+    "judged": false
+  },
+  {
+    "query": "what is docker",
+    "lang": "en",
+    "category": "informational",
+    "judged": false
+  },
+  {
+    "query": "how to use isro",
+    "lang": "en",
+    "category": "technical",
+    "judged": false
+  },
+  {
+    "query": "rbi announcement 2026",
+    "lang": "en",
+    "category": "news",
+    "judged": false
+  },
+  {
+    "query": "electric vehicles pib release",
+    "lang": "en",
+    "category": "government",
+    "judged": false
+  },
+  {
+    "query": "nutrition research paper",
+    "lang": "en",
+    "category": "academic",
+    "judged": false
+  },
+  {
+    "query": "economics login portal",
+    "lang": "en",
+    "category": "navigational",
+    "judged": false
+  },
+  {
+    "query": "python specifications review",
+    "lang": "en",
+    "category": "product",
+    "judged": false
+  },
+  {
+    "query": "docker timings",
+    "lang": "en",
+    "category": "local",
+    "judged": false
+  },
+  {
+    "query": "guide to isro",
+    "lang": "en",
+    "category": "informational",
+    "judged": false
+  },
+  {
+    "query": "rbi documentation",
+    "lang": "en",
+    "category": "technical",
+    "judged": false
+  },
+  {
+    "query": "electric vehicles announcement 2026",
+    "lang": "en",
+    "category": "news",
+    "judged": false
+  },
+  {
+    "query": "nutrition pib release",
+    "lang": "en",
+    "category": "government",
+    "judged": false
+  },
+  {
+    "query": "economics research paper",
+    "lang": "en",
+    "category": "academic",
+    "judged": false
+  },
+  {
+    "query": "python official website",
+    "lang": "en",
+    "category": "navigational",
+    "judged": false
+  },
+  {
+    "query": "best docker 2026",
+    "lang": "en",
+    "category": "product",
+    "judged": false
+  },
+  {
+    "query": "isro timings",
+    "lang": "en",
+    "category": "local",
+    "judged": false
+  },
+  {
+    "query": "overview of rbi",
+    "lang": "en",
+    "category": "informational",
+    "judged": false
+  },
+  {
+    "query": "electric vehicles best practices",
+    "lang": "en",
+    "category": "technical",
+    "judged": false
+  },
+  {
+    "query": "nutrition announcement 2026",
+    "lang": "en",
+    "category": "news",
+    "judged": false
+  },
+  {
+    "query": "economics pib release",
+    "lang": "en",
+    "category": "government",
+    "judged": false
+  },
+  {
+    "query": "python research paper",
+    "lang": "en",
+    "category": "academic",
+    "judged": false
+  },
+  {
+    "query": "docker github repo",
+    "lang": "en",
+    "category": "navigational",
+    "judged": false
+  },
+  {
+    "query": "isro price in india",
+    "lang": "en",
+    "category": "product",
+    "judged": false
+  },
+  {
+    "query": "rbi timings",
+    "lang": "en",
+    "category": "local",
+    "judged": false
+  },
+  {
+    "query": "history of electric vehicles",
+    "lang": "en",
+    "category": "informational",
+    "judged": false
+  },
+  {
+    "query": "nutrition tutorial",
+    "lang": "en",
+    "category": "technical",
+    "judged": false
+  },
+  {
+    "query": "economics announcement 2026",
+    "lang": "en",
+    "category": "news",
+    "judged": false
+  },
+  {
+    "query": "python pib release",
+    "lang": "en",
+    "category": "government",
+    "judged": false
+  },
+  {
+    "query": "docker research paper",
+    "lang": "en",
+    "category": "academic",
+    "judged": false
+  },
+  {
+    "query": "isro login portal",
+    "lang": "en",
+    "category": "navigational",
+    "judged": false
+  },
+  {
+    "query": "rbi specifications review",
+    "lang": "en",
+    "category": "product",
+    "judged": false
+  },
+  {
+    "query": "electric vehicles timings",
+    "lang": "en",
+    "category": "local",
+    "judged": false
+  },
+  {
+    "query": "nutrition explained",
+    "lang": "en",
+    "category": "informational",
+    "judged": false
+  },
+  {
+    "query": "economics error fix",
+    "lang": "en",
+    "category": "technical",
+    "judged": false
+  },
+  {
+    "query": "python announcement 2026",
+    "lang": "en",
+    "category": "news",
+    "judged": false
+  },
+  {
+    "query": "docker pib release",
+    "lang": "en",
+    "category": "government",
+    "judged": false
+  },
+  {
+    "query": "isro research paper",
+    "lang": "en",
+    "category": "academic",
+    "judged": false
+  },
+  {
+    "query": "rbi official website",
+    "lang": "en",
+    "category": "navigational",
+    "judged": false
+  },
+  {
+    "query": "best electric vehicles 2026",
+    "lang": "en",
+    "category": "product",
+    "judged": false
+  },
+  {
+    "query": "nutrition timings",
+    "lang": "en",
+    "category": "local",
+    "judged": false
+  },
+  {
+    "query": "what is economics",
+    "lang": "en",
+    "category": "informational",
+    "judged": false
+  },
+  {
+    "query": "how to use python",
+    "lang": "en",
+    "category": "technical",
+    "judged": false
+  },
+  {
+    "query": "docker announcement 2026",
+    "lang": "en",
+    "category": "news",
+    "judged": false
+  },
+  {
+    "query": "isro pib release",
+    "lang": "en",
+    "category": "government",
+    "judged": false
+  },
+  {
+    "query": "rbi research paper",
+    "lang": "en",
+    "category": "academic",
+    "judged": false
+  },
+  {
+    "query": "electric vehicles github repo",
+    "lang": "en",
+    "category": "navigational",
+    "judged": false
+  },
+  {
+    "query": "nutrition price in india",
+    "lang": "en",
+    "category": "product",
+    "judged": false
+  },
+  {
+    "query": "economics timings",
+    "lang": "en",
+    "category": "local",
+    "judged": false
+  },
+  {
+    "query": "guide to python",
+    "lang": "en",
+    "category": "informational",
+    "judged": false
+  },
+  {
+    "query": "docker documentation",
+    "lang": "en",
+    "category": "technical",
+    "judged": false
+  },
+  {
+    "query": "isro announcement 2026",
+    "lang": "en",
+    "category": "news",
+    "judged": false
+  },
+  {
+    "query": "rbi pib release",
+    "lang": "en",
+    "category": "government",
+    "judged": false
+  },
+  {
+    "query": "electric vehicles research paper",
+    "lang": "en",
+    "category": "academic",
+    "judged": false
+  },
+  {
+    "query": "nutrition login portal",
+    "lang": "en",
+    "category": "navigational",
+    "judged": false
+  },
+  {
+    "query": "economics specifications review",
+    "lang": "en",
+    "category": "product",
+    "judged": false
+  },
+  {
+    "query": "python timings",
+    "lang": "en",
+    "category": "local",
+    "judged": false
+  },
+  {
+    "query": "overview of docker",
+    "lang": "en",
+    "category": "informational",
+    "judged": false
+  },
+  {
+    "query": "isro best practices",
+    "lang": "en",
+    "category": "technical",
+    "judged": false
+  },
+  {
+    "query": "rbi announcement 2026",
+    "lang": "en",
+    "category": "news",
+    "judged": false
+  },
+  {
+    "query": "electric vehicles pib release",
+    "lang": "en",
+    "category": "government",
+    "judged": false
+  },
+  {
+    "query": "nutrition research paper",
+    "lang": "en",
+    "category": "academic",
+    "judged": false
+  },
+  {
+    "query": "economics official website",
+    "lang": "en",
+    "category": "navigational",
+    "judged": false
+  },
+  {
+    "query": "best python 2026",
+    "lang": "en",
+    "category": "product",
+    "judged": false
+  },
+  {
+    "query": "docker timings",
+    "lang": "en",
+    "category": "local",
+    "judged": false
+  },
+  {
+    "query": "history of isro",
+    "lang": "en",
+    "category": "informational",
+    "judged": false
+  },
+  {
+    "query": "rbi tutorial",
+    "lang": "en",
+    "category": "technical",
+    "judged": false
+  },
+  {
+    "query": "electric vehicles announcement 2026",
+    "lang": "en",
+    "category": "news",
+    "judged": false
+  },
+  {
+    "query": "nutrition pib release",
+    "lang": "en",
+    "category": "government",
+    "judged": false
+  },
+  {
+    "query": "economics research paper",
+    "lang": "en",
+    "category": "academic",
+    "judged": false
+  },
+  {
+    "query": "python github repo",
+    "lang": "en",
+    "category": "navigational",
+    "judged": false
+  },
+  {
+    "query": "docker price in india",
+    "lang": "en",
+    "category": "product",
+    "judged": false
+  },
+  {
+    "query": "isro timings",
+    "lang": "en",
+    "category": "local",
+    "judged": false
+  },
+  {
+    "query": "rbi explained",
+    "lang": "en",
+    "category": "informational",
+    "judged": false
+  },
+  {
+    "query": "electric vehicles error fix",
+    "lang": "en",
+    "category": "technical",
+    "judged": false
+  },
+  {
+    "query": "nutrition announcement 2026",
+    "lang": "en",
+    "category": "news",
+    "judged": false
+  },
+  {
+    "query": "economics pib release",
+    "lang": "en",
+    "category": "government",
+    "judged": false
+  },
+  {
+    "query": "python research paper",
+    "lang": "en",
+    "category": "academic",
+    "judged": false
+  },
+  {
+    "query": "docker login portal",
+    "lang": "en",
+    "category": "navigational",
+    "judged": false
+  },
+  {
+    "query": "isro specifications review",
+    "lang": "en",
+    "category": "product",
+    "judged": false
+  },
+  {
+    "query": "rbi timings",
+    "lang": "en",
+    "category": "local",
+    "judged": false
+  },
+  {
+    "query": "what is electric vehicles",
+    "lang": "en",
+    "category": "informational",
+    "judged": false
+  },
+  {
+    "query": "how to use nutrition",
+    "lang": "en",
+    "category": "technical",
+    "judged": false
+  },
+  {
+    "query": "economics announcement 2026",
+    "lang": "en",
+    "category": "news",
+    "judged": false
+  },
+  {
+    "query": "python pib release",
+    "lang": "en",
+    "category": "government",
+    "judged": false
+  },
+  {
+    "query": "docker research paper",
+    "lang": "en",
+    "category": "academic",
+    "judged": false
+  },
+  {
+    "query": "isro official website",
+    "lang": "en",
+    "category": "navigational",
+    "judged": false
+  },
+  {
+    "query": "best rbi 2026",
+    "lang": "en",
+    "category": "product",
+    "judged": false
+  },
+  {
+    "query": "electric vehicles timings",
+    "lang": "en",
+    "category": "local",
+    "judged": false
+  },
+  {
+    "query": "guide to nutrition",
+    "lang": "en",
+    "category": "informational",
+    "judged": false
+  },
+  {
+    "query": "economics documentation",
+    "lang": "en",
+    "category": "technical",
+    "judged": false
+  },
+  {
+    "query": "python announcement 2026",
+    "lang": "en",
+    "category": "news",
+    "judged": false
+  },
+  {
+    "query": "docker pib release",
+    "lang": "en",
+    "category": "government",
+    "judged": false
+  },
+  {
+    "query": "isro research paper",
+    "lang": "en",
+    "category": "academic",
+    "judged": false
+  },
+  {
+    "query": "rbi github repo",
+    "lang": "en",
+    "category": "navigational",
+    "judged": false
+  },
+  {
+    "query": "electric vehicles price in india",
+    "lang": "en",
+    "category": "product",
+    "judged": false
+  },
+  {
+    "query": "nutrition timings",
+    "lang": "en",
+    "category": "local",
+    "judged": false
+  },
+  {
+    "query": "overview of economics",
+    "lang": "en",
+    "category": "informational",
+    "judged": false
+  },
+  {
+    "query": "python best practices",
+    "lang": "en",
+    "category": "technical",
+    "judged": false
+  },
+  {
+    "query": "docker announcement 2026",
+    "lang": "en",
+    "category": "news",
+    "judged": false
+  },
+  {
+    "query": "isro pib release",
+    "lang": "en",
+    "category": "government",
+    "judged": false
+  },
+  {
+    "query": "rbi research paper",
+    "lang": "en",
+    "category": "academic",
+    "judged": false
+  },
+  {
+    "query": "electric vehicles login portal",
+    "lang": "en",
+    "category": "navigational",
+    "judged": false
+  },
+  {
+    "query": "nutrition specifications review",
+    "lang": "en",
+    "category": "product",
+    "judged": false
+  },
+  {
+    "query": "economics timings",
+    "lang": "en",
+    "category": "local",
+    "judged": false
+  },
+  {
+    "query": "history of python",
+    "lang": "en",
+    "category": "informational",
+    "judged": false
+  },
+  {
+    "query": "docker tutorial",
+    "lang": "en",
+    "category": "technical",
+    "judged": false
+  },
+  {
+    "query": "isro announcement 2026",
+    "lang": "en",
+    "category": "news",
+    "judged": false
+  },
+  {
+    "query": "rbi pib release",
+    "lang": "en",
+    "category": "government",
+    "judged": false
+  },
+  {
+    "query": "electric vehicles research paper",
+    "lang": "en",
+    "category": "academic",
+    "judged": false
+  },
+  {
+    "query": "nutrition official website",
+    "lang": "en",
+    "category": "navigational",
+    "judged": false
+  },
+  {
+    "query": "best economics 2026",
+    "lang": "en",
+    "category": "product",
+    "judged": false
+  },
+  {
+    "query": "python timings",
+    "lang": "en",
+    "category": "local",
+    "judged": false
+  },
+  {
+    "query": "docker explained",
+    "lang": "en",
+    "category": "informational",
+    "judged": false
+  },
+  {
+    "query": "isro error fix",
+    "lang": "en",
+    "category": "technical",
+    "judged": false
+  },
+  {
+    "query": "rbi announcement 2026",
+    "lang": "en",
+    "category": "news",
+    "judged": false
+  },
+  {
+    "query": "electric vehicles pib release",
+    "lang": "en",
+    "category": "government",
+    "judged": false
+  },
+  {
+    "query": "nutrition research paper",
+    "lang": "en",
+    "category": "academic",
+    "judged": false
+  },
+  {
+    "query": "economics github repo",
+    "lang": "en",
+    "category": "navigational",
+    "judged": false
+  },
+  {
+    "query": "python price in india",
+    "lang": "en",
+    "category": "product",
+    "judged": false
+  },
+  {
+    "query": "docker timings",
+    "lang": "en",
+    "category": "local",
+    "judged": false
+  },
+  {
+    "query": "what is isro",
+    "lang": "en",
+    "category": "informational",
+    "judged": false
+  },
+  {
+    "query": "how to use rbi",
+    "lang": "en",
+    "category": "technical",
+    "judged": false
+  },
+  {
+    "query": "electric vehicles announcement 2026",
+    "lang": "en",
+    "category": "news",
+    "judged": false
+  },
+  {
+    "query": "nutrition pib release",
+    "lang": "en",
+    "category": "government",
+    "judged": false
+  },
+  {
+    "query": "economics research paper",
+    "lang": "en",
+    "category": "academic",
+    "judged": false
+  },
+  {
+    "query": "python login portal",
+    "lang": "en",
+    "category": "navigational",
+    "judged": false
+  },
+  {
+    "query": "docker specifications review",
+    "lang": "en",
+    "category": "product",
+    "judged": false
+  },
+  {
+    "query": "isro timings",
+    "lang": "en",
+    "category": "local",
+    "judged": false
+  },
+  {
+    "query": "guide to rbi",
+    "lang": "en",
+    "category": "informational",
+    "judged": false
+  },
+  {
+    "query": "electric vehicles documentation",
+    "lang": "en",
+    "category": "technical",
+    "judged": false
+  },
+  {
+    "query": "nutrition announcement 2026",
+    "lang": "en",
+    "category": "news",
+    "judged": false
+  },
+  {
+    "query": "economics pib release",
+    "lang": "en",
+    "category": "government",
+    "judged": false
+  },
+  {
+    "query": "python research paper",
+    "lang": "en",
+    "category": "academic",
+    "judged": false
+  },
+  {
+    "query": "docker official website",
+    "lang": "en",
+    "category": "navigational",
+    "judged": false
+  },
+  {
+    "query": "best isro 2026",
+    "lang": "en",
+    "category": "product",
+    "judged": false
+  },
+  {
+    "query": "rbi timings",
+    "lang": "en",
+    "category": "local",
+    "judged": false
+  },
+  {
+    "query": "overview of electric vehicles",
+    "lang": "en",
+    "category": "informational",
+    "judged": false
+  },
+  {
+    "query": "nutrition best practices",
+    "lang": "en",
+    "category": "technical",
+    "judged": false
+  },
+  {
+    "query": "economics announcement 2026",
+    "lang": "en",
+    "category": "news",
+    "judged": false
+  },
+  {
+    "query": "python pib release",
+    "lang": "en",
+    "category": "government",
+    "judged": false
+  },
+  {
+    "query": "docker research paper",
+    "lang": "en",
+    "category": "academic",
+    "judged": false
+  },
+  {
+    "query": "isro github repo",
+    "lang": "en",
+    "category": "navigational",
+    "judged": false
+  },
+  {
+    "query": "rbi price in india",
+    "lang": "en",
+    "category": "product",
+    "judged": false
+  },
+  {
+    "query": "electric vehicles timings",
+    "lang": "en",
+    "category": "local",
+    "judged": false
+  },
+  {
+    "query": "history of nutrition",
+    "lang": "en",
+    "category": "informational",
+    "judged": false
+  },
+  {
+    "query": "economics tutorial",
+    "lang": "en",
+    "category": "technical",
+    "judged": false
+  },
+  {
+    "query": "python announcement 2026",
+    "lang": "en",
+    "category": "news",
+    "judged": false
+  },
+  {
+    "query": "docker pib release",
+    "lang": "en",
+    "category": "government",
+    "judged": false
+  },
+  {
+    "query": "isro research paper",
+    "lang": "en",
+    "category": "academic",
+    "judged": false
+  },
+  {
+    "query": "rbi login portal",
+    "lang": "en",
+    "category": "navigational",
+    "judged": false
+  },
+  {
+    "query": "electric vehicles specifications review",
+    "lang": "en",
+    "category": "product",
+    "judged": false
+  },
+  {
+    "query": "nutrition timings",
+    "lang": "en",
+    "category": "local",
+    "judged": false
+  },
+  {
+    "query": "economics explained",
+    "lang": "en",
+    "category": "informational",
+    "judged": false
+  },
+  {
+    "query": "python error fix",
+    "lang": "en",
+    "category": "technical",
+    "judged": false
+  },
+  {
+    "query": "docker announcement 2026",
+    "lang": "en",
+    "category": "news",
+    "judged": false
+  },
+  {
+    "query": "isro pib release",
+    "lang": "en",
+    "category": "government",
+    "judged": false
+  },
+  {
+    "query": "rbi research paper",
+    "lang": "en",
+    "category": "academic",
+    "judged": false
+  },
+  {
+    "query": "electric vehicles official website",
+    "lang": "en",
+    "category": "navigational",
+    "judged": false
+  },
+  {
+    "query": "best nutrition 2026",
+    "lang": "en",
+    "category": "product",
+    "judged": false
+  },
+  {
+    "query": "economics timings",
+    "lang": "en",
+    "category": "local",
+    "judged": false
+  },
+  {
+    "query": "what is python",
+    "lang": "en",
+    "category": "informational",
+    "judged": false
+  },
+  {
+    "query": "how to use docker",
+    "lang": "en",
+    "category": "technical",
+    "judged": false
+  },
+  {
+    "query": "isro announcement 2026",
+    "lang": "en",
+    "category": "news",
+    "judged": false
+  },
+  {
+    "query": "rbi pib release",
+    "lang": "en",
+    "category": "government",
+    "judged": false
+  },
+  {
+    "query": "electric vehicles research paper",
+    "lang": "en",
+    "category": "academic",
+    "judged": false
+  },
+  {
+    "query": "nutrition github repo",
+    "lang": "en",
+    "category": "navigational",
+    "judged": false
+  },
+  {
+    "query": "economics price in india",
+    "lang": "en",
+    "category": "product",
+    "judged": false
+  },
+  {
+    "query": "python timings",
+    "lang": "en",
+    "category": "local",
+    "judged": false
+  },
+  {
+    "query": "guide to docker",
+    "lang": "en",
+    "category": "informational",
+    "judged": false
+  },
+  {
+    "query": "isro documentation",
+    "lang": "en",
+    "category": "technical",
+    "judged": false
+  },
+  {
+    "query": "rbi announcement 2026",
+    "lang": "en",
+    "category": "news",
+    "judged": false
+  },
+  {
+    "query": "electric vehicles pib release",
+    "lang": "en",
+    "category": "government",
+    "judged": false
+  },
+  {
+    "query": "nutrition research paper",
+    "lang": "en",
+    "category": "academic",
+    "judged": false
+  },
+  {
+    "query": "economics login portal",
+    "lang": "en",
+    "category": "navigational",
+    "judged": false
+  },
+  {
+    "query": "python specifications review",
+    "lang": "en",
+    "category": "product",
+    "judged": false
+  },
+  {
+    "query": "docker timings",
+    "lang": "en",
+    "category": "local",
+    "judged": false
+  },
+  {
+    "query": "overview of isro",
+    "lang": "en",
+    "category": "informational",
+    "judged": false
+  },
+  {
+    "query": "rbi best practices",
+    "lang": "en",
+    "category": "technical",
+    "judged": false
+  },
+  {
+    "query": "electric vehicles announcement 2026",
+    "lang": "en",
+    "category": "news",
+    "judged": false
+  },
+  {
+    "query": "nutrition pib release",
+    "lang": "en",
+    "category": "government",
+    "judged": false
+  },
+  {
+    "query": "economics research paper",
+    "lang": "en",
+    "category": "academic",
+    "judged": false
+  },
+  {
+    "query": "python official website",
+    "lang": "en",
+    "category": "navigational",
+    "judged": false
+  },
+  {
+    "query": "best docker 2026",
+    "lang": "en",
+    "category": "product",
+    "judged": false
+  },
+  {
+    "query": "isro timings",
+    "lang": "en",
+    "category": "local",
+    "judged": false
+  },
+  {
+    "query": "history of rbi",
+    "lang": "en",
+    "category": "informational",
+    "judged": false
+  },
+  {
+    "query": "electric vehicles tutorial",
+    "lang": "en",
+    "category": "technical",
+    "judged": false
+  },
+  {
+    "query": "nutrition announcement 2026",
+    "lang": "en",
+    "category": "news",
+    "judged": false
+  },
+  {
+    "query": "economics pib release",
+    "lang": "en",
+    "category": "government",
+    "judged": false
+  },
+  {
+    "query": "python research paper",
+    "lang": "en",
+    "category": "academic",
+    "judged": false
+  }
+]

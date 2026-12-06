@@ -398,21 +398,32 @@ def compute_relevance_score(doc: dict, query: str, query_info: dict = None) -> t
     if doc.get("meta_desc") and len(str(doc.get("meta_desc")).strip()) > 25:
         quality_boost += 2.0  # Quality metadata description present
 
-    # 7. Authority Signal (Documentation, Encyclopedic, Academic)
+    # 7. Measurable Source Completeness & Type Signal (no hardcoded domain favoritism)
     authority_boost = 0.0
     s_type = (doc.get("source_type") or "web").lower()
     c_type = (doc.get("content_type") or "web").lower()
-    if s_type in ("academic", "encyclopedic", "curated_seed") or "wiki" in doc_domain:
-        authority_boost += 5.0
-    elif "doc" in s_type or "doc" in c_type or any(d in doc_domain for d in ["python.org", "mozilla.org", "docker.com", "sqlite.org", "git-scm.com"]):
-        authority_boost += 5.0
+    q_score = float(doc.get("quality_score") or 0.0)
+    if q_score > 0:
+        authority_boost += min(5.0, q_score * 2.5)
+    if s_type in ("academic", "encyclopedic", "documentation", "government", "public_dataset"):
+        authority_boost += 3.0
+    elif "doc" in c_type:
+        authority_boost += 2.0
+
+    # Cross-lingual expanded term overlap (helps Hindi/Hinglish queries match relevant pages)
+    exp_terms = [t.lower() for t in (q_info.get("expanded_terms") or []) if t and t.lower() not in tokens]
+    if exp_terms:
+        exp_title_hits = sum(1 for t in exp_terms if t in title)
+        exp_body_hits = sum(1 for t in exp_terms if t in body)
+        title_boost += min(18.0, exp_title_hits * 7.0)
+        bm25_score += min(14.0, exp_body_hits * 3.5)
 
     # 8. Intent-Aligned Content Congruence (Step 3 & 5)
     intent_boost = 0.0
     q_intent = q_info.get("intent", "informational")
-    if q_intent in ("tutorial", "code", "technical") and ("doc" in c_type or "doc" in s_type or any(d in doc_domain for d in ["python.org", "mozilla.org", "docker.com", "sqlite.org"])):
+    if q_intent in ("tutorial", "code", "technical") and ("doc" in c_type or "doc" in s_type):
         intent_boost += 6.0
-    elif q_intent in ("academic", "definition") and (s_type in ("academic", "encyclopedic") or "wiki" in doc_domain):
+    elif q_intent in ("academic", "definition") and s_type in ("academic", "encyclopedic"):
         intent_boost += 6.0
     elif q_intent == "navigational" and doc.get("canonical_url", "").rstrip("/") == f"https://{doc_domain}":
         intent_boost += 8.0
@@ -570,8 +581,40 @@ def search_local_index(query: str, limit: int = None, query_info: dict = None, d
                 cursor.execute(sql, (clean_q,))
 
             rows = cursor.fetchall()
+            seen_ids = set()
             for r in rows:
-                candidates.append(dict(r))
+                d_row = dict(r)
+                seen_ids.add(d_row["id"])
+                candidates.append(d_row)
+
+            # Cross-lingual / expanded-terms FTS5 fallback when primary candidates < 3
+            if len(candidates) < 3 and q_info and q_info.get("expanded_terms"):
+                exp_clean = [
+                    re.sub(r'[^\w\u0900-\u097F]', '', t).strip()
+                    for t in q_info["expanded_terms"]
+                    if len(t.strip()) >= 2
+                ]
+                exp_clean = [t for t in exp_clean if t][:8]
+                if exp_clean:
+                    or_q = " OR ".join(exp_clean)
+                    exp_sql = f"""
+                        SELECT
+                            d.id, d.url, d.canonical_url, d.title, d.headings,
+                            d.body_text, d.domain, d.canonical_domain, d.meta_desc,
+                            d.language, d.quality_score, d.source_type, d.content_type,
+                            d.published_date, d.crawl_date,
+                            bm25(documents_fts, 5.0, 3.0, 1.0, 2.0) AS bm25_rank
+                        FROM documents_fts
+                        JOIN documents d ON d.id = documents_fts.rowid
+                        WHERE documents_fts MATCH ?
+                        LIMIT {RETRIEVAL_TOP_K}
+                    """
+                    cursor.execute(exp_sql, (or_q,))
+                    for r in cursor.fetchall():
+                        d_row = dict(r)
+                        if d_row["id"] not in seen_ids:
+                            seen_ids.add(d_row["id"])
+                            candidates.append(d_row)
     except Exception as e:
         logger.warning(f"Local FTS5 query note: {e}")
         return []

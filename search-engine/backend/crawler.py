@@ -298,6 +298,29 @@ def safe_fetch_with_redirect_validation(url: str, etag: str = "", last_modified:
 
         return resp, "ok", curr_url
 
+def safe_read_limited_body(resp, max_bytes: int = 2 * 1024 * 1024) -> str:
+    """Stream-read HTTP response body with strict byte cap to prevent archive/parser bombs."""
+    cl = resp.headers.get("Content-Length")
+    if cl and cl.isdigit() and int(cl) > max_bytes * 2:
+        resp.close()
+        raise ValueError(f"Response Content-Length {cl} exceeds safety limit")
+    chunks = []
+    total = 0
+    try:
+        for chunk in resp.iter_content(chunk_size=16384):
+            if not chunk:
+                continue
+            chunks.append(chunk)
+            total += len(chunk)
+            if total >= max_bytes:
+                break
+    finally:
+        resp.close()
+    raw = b"".join(chunks)[:max_bytes]
+    enc = resp.encoding or "utf-8"
+    return raw.decode(enc, errors="replace")
+
+
 def extract_page_content(url: str, html_text: str) -> dict:
     """Extract clean title, headings, paragraphs, word counts, and metadata from HTML."""
     soup = BeautifulSoup(html_text, "html.parser")
@@ -479,7 +502,7 @@ def crawl_url(target_url: str, max_depth: int = 1, source_type: str = "web", qua
 
         resp_etag = resp.headers.get("ETag", "").strip()
         resp_lastmod = resp.headers.get("Last-Modified", "").strip()
-        text = resp.text[:MAX_PAGE_SIZE]
+        text = safe_read_limited_body(resp, max_bytes=MAX_PAGE_SIZE)
 
     except Exception as e:
         logger.warning(f"Error fetching {clean_url}: {e}")
