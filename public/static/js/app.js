@@ -489,8 +489,17 @@ document.addEventListener("DOMContentLoaded", () => {
       }
       timeout = setTimeout(async () => {
         try {
+          let items = [];
           const resp = await apiFetch(`/api/suggest?q=${encodeURIComponent(val)}`);
-          const items = await resp.json();
+          if (resp && resp.ok) {
+            items = await resp.json();
+          } else {
+            const wResp = await fetch(`https://en.wikipedia.org/w/api.php?action=opensearch&search=${encodeURIComponent(val)}&limit=8&format=json&origin=*`);
+            if (wResp.ok) {
+              const wJson = await wResp.json();
+              items = Array.isArray(wJson && wJson[1]) ? wJson[1] : [];
+            }
+          }
           renderSuggestions(items, false);
         } catch (e) {
           box.classList.remove("active");
@@ -842,7 +851,7 @@ document.addEventListener("DOMContentLoaded", () => {
       }
 
       if (!data || (!Array.isArray(data.results) && !Array.isArray(data.images) && !Array.isArray(data.videos) && !Array.isArray(data.documents) && !Array.isArray(data.repositories) && !Array.isArray(data.products) && !Array.isArray(data.jobs) && !data.place)) {
-        data = await executeOpenWebFallback(query, category);
+        data = await executeOpenWebFallback(query, category, page || 1);
       }
 
       // Guard against race conditions from previous slow searches
@@ -896,10 +905,218 @@ document.addEventListener("DOMContentLoaded", () => {
 
   // --- Category Renderers ---
 
+  // Smart Client-Side Instant Answers (Math, Units, Currency, Weather, Dictionary)
+  async function tryInstantAnswer(rawQ) {
+    const q = (rawQ || "").trim();
+    const low = q.toLowerCase();
+
+    // 1. Percentage: e.g. "15% of 2400"
+    const pctMatch = low.match(/^(\d+(?:\.\d+)?)\s*%\s*of\s*(\d+(?:\.\d+)?)$/);
+    if (pctMatch) {
+      const val = (parseFloat(pctMatch[1]) / 100) * parseFloat(pctMatch[2]);
+      return { instant_answer: { expression: q, result: String(Number(val.toFixed(6))), steps: `(${pctMatch[1]} / 100) × ${pctMatch[2]}` } };
+    }
+
+    // 2. Math & Scientific Calculator (safe expression only)
+    if (/^[\d\s+\-*/().%^]+$/.test(q) && /\d/.test(q) && /[+\-*/%^]/.test(q)) {
+      try {
+        const expr = q.replace(/\^/g, "**");
+        const val = Function(`"use strict"; return (${expr});`)();
+        if (typeof val === "number" && Number.isFinite(val)) {
+          return { instant_answer: { expression: q, result: String(Number(val.toFixed(8))) } };
+        }
+      } catch (_) {}
+    }
+    const sqrtMatch = low.match(/^sqrt\(\s*(\d+(?:\.\d+)?)\s*\)$/);
+    if (sqrtMatch) {
+      return { instant_answer: { expression: q, result: String(Number(Math.sqrt(parseFloat(sqrtMatch[1])).toFixed(8))) } };
+    }
+
+    // 3. Unit Converter
+    const unitMatch = low.match(/^(\d+(?:\.\d+)?)\s*(km|kilometers?|mi|miles?|kg|kilograms?|lbs?|pounds?|c|celsius|f|fahrenheit|gb|mb|hours?|hrs?|minutes?|mins?)\s+(?:to|in)\s+(km|kilometers?|mi|miles?|kg|kilograms?|lbs?|pounds?|c|celsius|f|fahrenheit|gb|mb|hours?|hrs?|minutes?|mins?)$/);
+    if (unitMatch) {
+      const n = parseFloat(unitMatch[1]);
+      const norm = (u) => u.startsWith("km") || u.startsWith("kilo") && u.includes("meter") ? "km"
+        : u.startsWith("mi") ? "mi"
+        : u.startsWith("kg") || u.startsWith("kilogram") ? "kg"
+        : u.startsWith("lb") || u.startsWith("pound") ? "lb"
+        : u === "c" || u === "celsius" ? "c"
+        : u === "f" || u === "fahrenheit" ? "f"
+        : u === "gb" ? "gb" : u === "mb" ? "mb"
+        : u.startsWith("h") ? "hr" : "min";
+      const from = norm(unitMatch[2]);
+      const to = norm(unitMatch[3]);
+      let out = null;
+      if (from === "km" && to === "mi") out = n * 0.621371;
+      else if (from === "mi" && to === "km") out = n * 1.60934;
+      else if (from === "kg" && to === "lb") out = n * 2.20462;
+      else if (from === "lb" && to === "kg") out = n / 2.20462;
+      else if (from === "c" && to === "f") out = (n * 9) / 5 + 32;
+      else if (from === "f" && to === "c") out = ((n - 32) * 5) / 9;
+      else if (from === "gb" && to === "mb") out = n * 1024;
+      else if (from === "mb" && to === "gb") out = n / 1024;
+      else if (from === "hr" && to === "min") out = n * 60;
+      else if (from === "min" && to === "hr") out = n / 60;
+      if (out !== null) {
+        return { instant_answer: { expression: `${n} ${from} → ${to}`, result: `${Number(out.toFixed(4))} ${to}` } };
+      }
+    }
+
+    // 4. Live Currency Converter (e.g. "10 usd to inr")
+    const curMatch = low.match(/^(\d+(?:\.\d+)?)\s*([a-z]{3})\s+(?:to|in)\s+([a-z]{3})$/);
+    if (curMatch) {
+      try {
+        const amt = parseFloat(curMatch[1]);
+        const fromC = curMatch[2].toUpperCase();
+        const toC = curMatch[3].toUpperCase();
+        const r = await fetch(`https://api.frankfurter.app/latest?amount=${amt}&from=${fromC}&to=${toC}`);
+        if (r.ok) {
+          const j = await r.json();
+          if (j && j.rates && j.rates[toC] !== undefined) {
+            return {
+              instant_answer: {
+                is_currency: true,
+                expression: `${amt} ${fromC} =`,
+                result: `${Number(j.rates[toC]).toFixed(2)} ${toC}`,
+                steps: `ECB reference rate (${j.date || "latest"})`
+              }
+            };
+          }
+        }
+      } catch (_) {}
+    }
+
+    // 5. Dictionary Definition (e.g. "define resilience")
+    const defMatch = low.match(/^(?:define|meaning of|definition of)\s+([a-z\-]{2,40})$/);
+    if (defMatch) {
+      try {
+        const word = defMatch[1];
+        const r = await fetch(`https://api.dictionaryapi.dev/api/v2/entries/en/${encodeURIComponent(word)}`);
+        if (r.ok) {
+          const j = await r.json();
+          const entry = Array.isArray(j) && j[0];
+          const m = entry && entry.meanings && entry.meanings[0];
+          const d = m && m.definitions && m.definitions[0];
+          if (d && d.definition) {
+            return {
+              answer: {
+                is_sufficient: true,
+                question_type: "explanation",
+                confidence: "verified",
+                answer: `${entry.word} (${m.partOfSpeech || "word"}${entry.phonetic ? " • " + entry.phonetic : ""}): ${d.definition}`,
+                bullets: d.example ? [`Example: "${d.example}"`] : [],
+                sources: [{ index: 1, title: "Free Dictionary API", domain: "dictionaryapi.dev", url: `https://en.wiktionary.org/wiki/${encodeURIComponent(word)}` }]
+              }
+            };
+          }
+        }
+      } catch (_) {}
+    }
+
+    // 6. Live Weather (e.g. "weather in Delhi" or "Mumbai weather")
+    const wMatch = low.match(/^(?:weather\s+(?:in|for|at)\s+(.+)|(.+)\s+weather)$/);
+    if (wMatch) {
+      try {
+        const city = (wMatch[1] || wMatch[2] || "").trim();
+        if (city.length >= 2) {
+          const gRes = await fetch(`https://geocoding-api.open-meteo.com/v1/search?name=${encodeURIComponent(city)}&count=1&language=en&format=json`);
+          if (gRes.ok) {
+            const gJson = await gRes.json();
+            const loc = gJson && gJson.results && gJson.results[0];
+            if (loc) {
+              const fRes = await fetch(`https://api.open-meteo.com/v1/forecast?latitude=${loc.latitude}&longitude=${loc.longitude}&current=temperature_2m,relative_humidity_2m,wind_speed_10m`);
+              if (fRes.ok) {
+                const fJson = await fRes.json();
+                const cur = fJson && fJson.current;
+                if (cur) {
+                  return {
+                    answer: {
+                      is_sufficient: true,
+                      question_type: "current_info",
+                      confidence: "verified",
+                      answer: `Current weather in ${loc.name}, ${loc.country || ""}: ${cur.temperature_2m}°C`,
+                      bullets: [
+                        `Humidity: ${cur.relative_humidity_2m}%`,
+                        `Wind Speed: ${cur.wind_speed_10m} km/h`
+                      ],
+                      sources: [{ index: 1, title: "Open-Meteo Live Forecast", domain: "open-meteo.com", url: `https://open-meteo.com/` }]
+                    }
+                  };
+                }
+              }
+            }
+          }
+        }
+      } catch (_) {}
+    }
+
+    return null;
+  }
+
+  // BM25-inspired client-side relevance scorer
+  function rankFallbackResults(results, queryText, siteFilter, excludes) {
+    const terms = (queryText || "").toLowerCase().split(/\s+/).filter(t => t.length > 1);
+    const phrase = (queryText || "").toLowerCase().trim();
+
+    return results
+      .filter(item => {
+        if (!item || !item.url) return false;
+        if (siteFilter && !(item.domain || "").toLowerCase().includes(siteFilter)) return false;
+        if (excludes.length > 0) {
+          const hay = `${item.title || ""} ${item.snippet || ""}`.toLowerCase();
+          if (excludes.some(ex => hay.includes(ex))) return false;
+        }
+        return true;
+      })
+      .map(item => {
+        const titleL = (item.title || "").toLowerCase();
+        const snipL = (item.snippet || "").toLowerCase();
+        let score = 0;
+        if (phrase && titleL.includes(phrase)) score += 12;
+        if (phrase && snipL.includes(phrase)) score += 5;
+        let matchedTerms = 0;
+        for (const t of terms) {
+          if (titleL.includes(t)) { score += 4; matchedTerms++; }
+          else if (snipL.includes(t)) { score += 1.5; matchedTerms++; }
+        }
+        if (terms.length > 0 && matchedTerms === terms.length) score += 6;
+        if ((item.domain || "").includes("wikipedia.org")) score += 2;
+        if ((item.domain || "").includes("stackoverflow.com") || (item.domain || "").includes("github.com")) score += 2;
+        return { item, score };
+      })
+      .sort((a, b) => b.score - a.score)
+      .map(x => x.item);
+  }
+
   // Multi-Category Open-Web Fallback (Wikipedia, Wikimedia Commons, Reddit, StackOverflow, HackerNews, GitHub, OpenAlex, OSM)
-  async function executeOpenWebFallback(query, category) {
-    const q = (query || "").trim();
+  async function executeOpenWebFallback(query, category, page = 1) {
+    const rawQ = (query || "").trim();
+    // Parse search operators: site:, filetype:, -exclude
+    let siteFilter = "";
+    let filetypeFilter = "";
+    const excludes = [];
+    const cleanTokens = [];
+    for (const tok of rawQ.split(/\s+/)) {
+      if (tok.toLowerCase().startsWith("site:") && tok.length > 5) {
+        siteFilter = tok.slice(5).toLowerCase();
+      } else if (tok.toLowerCase().startsWith("filetype:") && tok.length > 9) {
+        filetypeFilter = tok.slice(9).toLowerCase();
+      } else if (tok.startsWith("-") && tok.length > 2) {
+        excludes.push(tok.slice(1).toLowerCase());
+      } else {
+        cleanTokens.push(tok);
+      }
+    }
+    const q = (cleanTokens.join(" ") || rawQ).trim();
     const encQ = encodeURIComponent(q);
+    const offset = Math.max(0, (Number(page) - 1) * 10);
+
+    if (filetypeFilter === "pdf" && category === "all") {
+      return executeOpenWebFallback(q, "docs", page);
+    }
+    if (siteFilter.includes("github.com") && category === "all") {
+      return executeOpenWebFallback(q, "code", page);
+    }
 
     if (category === "images") {
       const [wikiImgRes, commonsRes] = await Promise.allSettled([
@@ -1158,26 +1375,19 @@ document.addEventListener("DOMContentLoaded", () => {
       };
     }
 
-    // Default "all" category: Math Check + Wikipedia Summary (Entity) + Wikipedia Search + Images + Reddit + StackOverflow + HackerNews
-    let answer = null;
-    if (/^[\d\s+\-*/().%^]+$/.test(q) && /[\d]/.test(q) && /[+\-*/%^]/.test(q)) {
-      try {
-        const expr = q.replace(/\^/g, "**");
-        const val = Function(`"use strict"; return (${expr});`)();
-        if (typeof val === "number" && Number.isFinite(val)) {
-          answer = { type: "calculator", title: `${q} = ${val}`, value: String(val), expression: q };
-        }
-      } catch (_) {}
-    }
+    // Default "all" category: Instant Answer + Wikipedia Summary (Entity) + Wikipedia Search + Images + Reddit + StackOverflow + HackerNews
+    const instantRes = (page <= 1 && !siteFilter) ? await tryInstantAnswer(q) : null;
+    const instant_answer = instantRes && instantRes.instant_answer ? instantRes.instant_answer : null;
+    const answer = instantRes && instantRes.answer ? instantRes.answer : null;
 
     const summarySlug = encodeURIComponent(q.replace(/\s+/g, "_"));
     const [summaryRes, wikiRes, wikiImgRes, redditRes, soRes, hnRes] = await Promise.allSettled([
-      fetch(`https://en.wikipedia.org/api/rest_v1/page/summary/${summarySlug}`).then(r => r.ok ? r.json() : null),
-      fetch(`https://en.wikipedia.org/w/api.php?action=query&list=search&srsearch=${encQ}&srlimit=6&format=json&origin=*`).then(r => r.ok ? r.json() : null),
-      fetch(`https://en.wikipedia.org/w/api.php?action=query&generator=search&gsrsearch=${encQ}&gsrlimit=6&prop=pageimages|info&inprop=url&piprop=thumbnail&pithumbsize=320&format=json&origin=*`).then(r => r.ok ? r.json() : null),
+      page <= 1 ? fetch(`https://en.wikipedia.org/api/rest_v1/page/summary/${summarySlug}`).then(r => r.ok ? r.json() : null) : Promise.resolve(null),
+      fetch(`https://en.wikipedia.org/w/api.php?action=query&list=search&srsearch=${encQ}&srlimit=6&sroffset=${offset}&format=json&origin=*`).then(r => r.ok ? r.json() : null),
+      page <= 1 ? fetch(`https://en.wikipedia.org/w/api.php?action=query&generator=search&gsrsearch=${encQ}&gsrlimit=6&prop=pageimages|info&inprop=url&piprop=thumbnail&pithumbsize=320&format=json&origin=*`).then(r => r.ok ? r.json() : null) : Promise.resolve(null),
       fetch(`https://www.reddit.com/search.json?q=${encQ}&limit=6`).then(r => r.ok ? r.json() : null),
-      fetch(`https://api.stackexchange.com/2.3/search/advanced?order=desc&sort=relevance&q=${encQ}&site=stackoverflow&pagesize=4`).then(r => r.ok ? r.json() : null),
-      fetch(`https://hn.algolia.com/api/v1/search?query=${encQ}&hitsPerPage=4`).then(r => r.ok ? r.json() : null)
+      fetch(`https://api.stackexchange.com/2.3/search/advanced?order=desc&sort=relevance&q=${encQ}&site=stackoverflow&page=${page}&pagesize=4`).then(r => r.ok ? r.json() : null),
+      fetch(`https://hn.algolia.com/api/v1/search?query=${encQ}&page=${Math.max(0, page - 1)}&hitsPerPage=4`).then(r => r.ok ? r.json() : null)
     ]);
 
     let entity = null;
@@ -1269,8 +1479,9 @@ document.addEventListener("DOMContentLoaded", () => {
         });
       }
     }
-    if (results.length === 0) throw new Error("All open-web fallbacks failed");
-    return { query: q, category, provider: "open_web_fallback", answer, entity, images, results };
+    const ranked = rankFallbackResults(results, q, siteFilter, excludes);
+    if (ranked.length === 0 && !instant_answer && !answer) throw new Error("All open-web fallbacks failed");
+    return { query: rawQ, category, provider: "open_web_fallback", instant_answer, answer, entity, images, results: ranked };
   }
 
   // Category-Aware Empty & Error State Helper
@@ -2242,7 +2453,7 @@ document.addEventListener("DOMContentLoaded", () => {
       return;
     }
 
-    // 2. Fetch genuine search suggestions from /api/suggest
+    // 2. Fetch genuine search suggestions from /api/suggest (with OpenSearch fallback)
     let suggestions = [];
     try {
       const resp = await apiFetch(`/api/suggest?q=${encodeURIComponent(cleanQ)}`);
@@ -2255,10 +2466,23 @@ document.addEventListener("DOMContentLoaded", () => {
       console.warn("Related queries suggest error:", e);
     }
 
-    // 3. Fallback to entity / domain context if suggestions are empty
     if (suggestions.length === 0) {
-      if (data && data.entity && data.entity.name) {
-        suggestions.push(`${data.entity.name} profile`, `${data.entity.name} official`);
+      try {
+        const wResp = await fetch(`https://en.wikipedia.org/w/api.php?action=opensearch&search=${encodeURIComponent(cleanQ)}&limit=7&format=json&origin=*`);
+        if (wResp.ok) {
+          const wJson = await wResp.json();
+          const list = Array.isArray(wJson && wJson[1]) ? wJson[1] : [];
+          suggestions = list.filter(s => typeof s === "string" && s.trim().toLowerCase() !== cleanQ.toLowerCase());
+        }
+      } catch (_) {}
+    }
+
+    // 3. Fallback to entity / smart query expansions if suggestions are empty
+    if (suggestions.length === 0) {
+      if (data && data.entity && data.entity.title) {
+        suggestions.push(`${data.entity.title} overview`, `${data.entity.title} news`);
+      } else {
+        suggestions.push(`${cleanQ} guide`, `${cleanQ} latest news`, `${cleanQ} examples`);
       }
     }
 
