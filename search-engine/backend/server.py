@@ -1614,6 +1614,28 @@ def api_crawler_diagnostics():
     return jsonify(crawler.get_crawler_diagnostics())
 
 
+@app.route("/api/coverage/metrics", methods=["GET"])
+def api_coverage_metrics():
+    return jsonify(indexer.get_coverage_metrics())
+
+
+@app.route("/api/index/compact", methods=["POST"])
+def api_index_compact():
+    return jsonify(indexer.compact_index())
+
+
+@app.route("/api/dataset/commoncrawl", methods=["POST"])
+def api_dataset_commoncrawl():
+    from search_engine import dataset_adapters
+    data = request.get_json() or {}
+    pattern = (data.get("url_pattern") or "").strip()
+    if not pattern:
+        return jsonify({"error": "Missing url_pattern"}), 400
+    limit = min(max(1, int(data.get("limit", 5))), 15)
+    collection = data.get("collection", dataset_adapters.DEFAULT_CC_COLLECTION)
+    return jsonify(dataset_adapters.ingest_common_crawl_subset(pattern, collection=collection, limit=limit))
+
+
 @app.route("/api/search/debug", methods=["GET"])
 def api_search_debug():
     """Development-only query debugging endpoint with detailed ranking telemetry.

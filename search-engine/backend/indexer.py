@@ -80,7 +80,8 @@ def upsert_document(url=None, title: str = "", body_text: str = "", headings: st
                     quality_score: float = 1.0, content_type: str = "text/html",
                     source_type: str = "web", author: str = "",
                     inbound_links_count: int = 0, word_count: int = 0,
-                    heading_count: int = 0, paragraph_count: int = 0) -> int:
+                    heading_count: int = 0, paragraph_count: int = 0,
+                    simhash: str = "", source_provenance: str = "staunt_crawled") -> int:
     """
     Insert or update a crawled document into SQLite database and sync FTS5 index.
     Supports either dictionary object or individual arguments.
@@ -103,9 +104,13 @@ def upsert_document(url=None, title: str = "", body_text: str = "", headings: st
         word_count = doc.get("word_count", 0)
         heading_count = doc.get("heading_count", 0)
         paragraph_count = doc.get("paragraph_count", 0)
+        simhash = doc.get("simhash", "")
+        source_provenance = doc.get("source_provenance", "staunt_crawled")
 
     if not url or not body_text:
         return 0
+    if not simhash:
+        simhash = compute_simhash(body_text)
 
     clean_url = search_validator.normalize_url(url.strip()) or url.strip()
     try:
@@ -162,12 +167,14 @@ def upsert_document(url=None, title: str = "", body_text: str = "", headings: st
                     inbound_links_count = ?,
                     word_count = ?,
                     heading_count = ?,
-                    paragraph_count = ?
+                    paragraph_count = ?,
+                    simhash = ?,
+                    source_provenance = ?
                 WHERE id = ?
             """, (canon_url, title, headings, body_text, meta_desc,
                   language, domain, canonical_domain, published_date, now, content_hash,
                   quality_score, content_type, source_type, author, inbound_links_count,
-                  w_count, h_count, p_count, doc_id))
+                  w_count, h_count, p_count, simhash, source_provenance, doc_id))
 
             # Sync FTS5 virtual table
             try:
@@ -189,13 +196,14 @@ def upsert_document(url=None, title: str = "", body_text: str = "", headings: st
                     meta_desc, language, domain, canonical_domain, published_date,
                     crawl_date, content_hash, quality_score, content_type,
                     source_type, author, inbound_links_count,
-                    word_count, heading_count, paragraph_count
-                ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                    word_count, heading_count, paragraph_count,
+                    simhash, source_provenance
+                ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
             """, (clean_url, canon_url, title, headings, body_text,
                   meta_desc, language, domain, canonical_domain, published_date,
                   now, content_hash, quality_score, content_type,
                   source_type, author, inbound_links_count,
-                  w_count, h_count, p_count))
+                  w_count, h_count, p_count, simhash, source_provenance))
             doc_id = cursor.lastrowid
 
             try:
@@ -847,3 +855,91 @@ def get_index_stats():
     except Exception as e:
         logger.warning(f"Stats error: {e}")
         return {"indexed_documents": 0, "queued_urls": 0, "unique_domains": 0, "languages": {}}
+
+
+def compute_simhash(text: str) -> str:
+    """Compute 64-bit SimHash hex fingerprint for near-duplicate content detection."""
+    import hashlib
+    tokens = re.findall(r"[\w\u0900-\u097F]{2,}", (text or "").lower())
+    if not tokens:
+        return "0" * 16
+    v = [0] * 64
+    for tok in tokens[:500]:
+        h = int(hashlib.md5(tok.encode("utf-8")).hexdigest()[:16], 16)
+        for i in range(64):
+            v[i] += 1 if (h & (1 << i)) else -1
+    fp = 0
+    for i in range(64):
+        if v[i] > 0:
+            fp |= (1 << i)
+    return f"{fp:016x}"
+
+
+def hamming_distance(h1: str, h2: str) -> int:
+    """Compute bit-level Hamming distance between two 64-bit hex SimHashes."""
+    if not h1 or not h2:
+        return 64
+    try:
+        return bin(int(h1, 16) ^ int(h2, 16)).count("1")
+    except Exception:
+        return 64
+
+
+def compact_index() -> dict:
+    """Optimize FTS5 inverted index and reclaim free SQLite pages."""
+    t0 = time.time()
+    try:
+        with db.get_db() as conn:
+            conn.execute("INSERT INTO documents_fts(documents_fts) VALUES('optimize')")
+            conn.commit()
+            conn.execute("VACUUM")
+        return {"status": "ok", "elapsed_ms": round((time.time() - t0) * 1000, 1)}
+    except Exception as e:
+        logger.warning(f"Index compaction note: {e}")
+        return {"status": "error", "error": str(e)}
+
+
+def get_coverage_metrics() -> dict:
+    """Return real operational coverage dashboard metrics from SQLite."""
+    now = int(time.time())
+    day_ago = now - 86400
+    try:
+        db_path = getattr(db, "DB_PATH", os.path.join(os.path.dirname(__file__), "vastuda.db"))
+        db_size_bytes = os.path.getsize(db_path) if os.path.exists(db_path) else 0
+        with db.get_db() as conn:
+            cur = conn.cursor()
+            total_docs = cur.execute("SELECT COUNT(*) FROM documents").fetchone()[0]
+            unique_domains = cur.execute("SELECT COUNT(DISTINCT domain) FROM documents").fetchone()[0]
+            newly_indexed = cur.execute("SELECT COUNT(*) FROM documents WHERE crawl_date >= ?", (day_ago,)).fetchone()[0]
+            updated_docs = cur.execute("SELECT COUNT(*) FROM documents WHERE updated_at >= ?", (day_ago,)).fetchone()[0]
+            last_crawl = cur.execute("SELECT MAX(crawl_date) FROM documents").fetchone()[0] or 0
+            queue_pending = cur.execute("SELECT COUNT(*) FROM crawl_queue WHERE status = 'pending'").fetchone()[0]
+            failed_urls = cur.execute("SELECT COUNT(*) FROM crawl_queue WHERE status != 'pending' AND status != 'completed' AND retry_count > 0").fetchone()[0]
+            langs = {r[0] or "unknown": r[1] for r in cur.execute("SELECT language, COUNT(*) FROM documents GROUP BY language").fetchall()}
+            provenances = {r[0] or "staunt_crawled": r[1] for r in cur.execute("SELECT source_provenance, COUNT(*) FROM documents GROUP BY source_provenance").fetchall()}
+            top_domains = [
+                {"domain": r[0], "docs": r[1]}
+                for r in cur.execute("SELECT domain, COUNT(*) AS c FROM documents GROUP BY domain ORDER BY c DESC LIMIT 12").fetchall()
+            ]
+            recent_errors = [
+                {"url": r[0], "status": r[1], "retries": r[2]}
+                for r in cur.execute("SELECT url, status, retry_count FROM crawl_queue WHERE retry_count > 0 ORDER BY id DESC LIMIT 10").fetchall()
+            ]
+        return {
+            "total_documents": total_docs,
+            "unique_domains": unique_domains,
+            "newly_indexed_24h": newly_indexed,
+            "updated_24h": updated_docs,
+            "failed_urls": failed_urls,
+            "queue_size": queue_pending,
+            "index_size_bytes": db_size_bytes,
+            "index_size_mb": round(db_size_bytes / (1024 * 1024), 2),
+            "last_successful_crawl": last_crawl,
+            "languages": langs,
+            "provenances": provenances,
+            "top_domains": top_domains,
+            "recent_errors": recent_errors
+        }
+    except Exception as e:
+        logger.warning(f"Coverage metrics error: {e}")
+        return {"total_documents": 0, "unique_domains": 0, "error": str(e)}

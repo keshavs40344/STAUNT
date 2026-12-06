@@ -1,0 +1,18 @@
+{
+  "version": "2.1",
+  "default_rate_limit_sec": 1.5,
+  "domains": [
+    {"domain": "www.india.gov.in", "category": "government_india", "priority": 9, "rate_limit_sec": 2.0, "trust_tier": "institutional", "allow_crawl": true},
+    {"domain": "www.isro.gov.in", "category": "research_india", "priority": 9, "rate_limit_sec": 2.0, "trust_tier": "institutional", "allow_crawl": true},
+    {"domain": "www.rbi.org.in", "category": "government_india", "priority": 8, "rate_limit_sec": 2.0, "trust_tier": "institutional", "allow_crawl": true},
+    {"domain": "pib.gov.in", "category": "news_india", "priority": 8, "rate_limit_sec": 2.0, "trust_tier": "institutional", "allow_crawl": true},
+    {"domain": "ncert.nic.in", "category": "education_india", "priority": 8, "rate_limit_sec": 2.0, "trust_tier": "institutional", "allow_crawl": true},
+    {"domain": "nptel.ac.in", "category": "university_india", "priority": 8, "rate_limit_sec": 2.0, "trust_tier": "academic", "allow_crawl": true},
+    {"domain": "en.wikipedia.org", "category": "open_knowledge", "priority": 8, "rate_limit_sec": 1.5, "trust_tier": "encyclopedic", "allow_crawl": true},
+    {"domain": "hi.wikipedia.org", "category": "open_knowledge_hi", "priority": 9, "rate_limit_sec": 1.5, "trust_tier": "encyclopedic", "allow_crawl": true},
+    {"domain": "docs.python.org", "category": "documentation", "priority": 7, "rate_limit_sec": 1.5, "trust_tier": "documentation", "allow_crawl": true},
+    {"domain": "developer.mozilla.org", "category": "documentation", "priority": 7, "rate_limit_sec": 1.5, "trust_tier": "documentation", "allow_crawl": true},
+    {"domain": "arxiv.org", "category": "research", "priority": 8, "rate_limit_sec": 2.0, "trust_tier": "academic", "allow_crawl": true},
+    {"domain": "data.gov.in", "category": "open_data_india", "priority": 9, "rate_limit_sec": 2.0, "trust_tier": "institutional", "allow_crawl": true}
+  ]
+}

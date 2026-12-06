@@ -662,14 +662,23 @@
     if (cacheEl) cacheEl.textContent = `${(bytes / 1024).toFixed(1)} KB`;
 
     try {
+      const mResp = await fetch("/api/coverage/metrics");
+      if (mResp.ok) {
+        const m = await mResp.json();
+        if (docsEl) docsEl.textContent = m.total_documents ?? 0;
+        if (domEl) domEl.textContent = m.unique_domains ?? 0;
+        if (qEl) qEl.textContent = `${m.queue_size ?? 0} (${m.failed_urls ?? 0} err)`;
+        if (cacheEl && m.index_size_mb != null) cacheEl.textContent = `${m.index_size_mb} MB DB`;
+        return;
+      }
       const [sResp, dResp] = await Promise.all([
         fetch("/api/crawler/stats"),
         fetch("/api/crawler/diagnostics")
       ]);
       if (sResp.ok) {
         const s = await sResp.json();
-        if (docsEl) docsEl.textContent = s.total_documents ?? s.documents ?? 0;
-        if (domEl) domEl.textContent = s.total_domains ?? s.domains ?? 0;
+        if (docsEl) docsEl.textContent = s.indexed_documents ?? s.total_documents ?? 0;
+        if (domEl) domEl.textContent = s.unique_domains ?? s.total_domains ?? 0;
       }
       if (dResp.ok) {
         const d = await dResp.json();

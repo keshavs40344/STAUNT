@@ -163,7 +163,12 @@ def init_db():
             ("crawled_at", "INTEGER DEFAULT 0"),
             ("word_count", "INTEGER DEFAULT 0"),
             ("heading_count", "INTEGER DEFAULT 0"),
-            ("paragraph_count", "INTEGER DEFAULT 0")
+            ("paragraph_count", "INTEGER DEFAULT 0"),
+            ("simhash", "TEXT DEFAULT ''"),
+            ("http_status", "INTEGER DEFAULT 200"),
+            ("first_discovered_at", "INTEGER DEFAULT 0"),
+            ("robots_policy", "TEXT DEFAULT 'allow'"),
+            ("source_provenance", "TEXT DEFAULT 'staunt_crawled'")
         ]:
             try:
                 conn.execute(f"ALTER TABLE documents ADD COLUMN {col_name} {col_type}")
@@ -188,6 +193,31 @@ def init_db():
                 conn.execute(f"ALTER TABLE crawl_queue ADD COLUMN {col_name} {col_type}")
             except Exception:
                 pass
+
+        # Crawl Checkpoints & Per-Domain Policies (2.1)
+        conn.execute("""
+            CREATE TABLE IF NOT EXISTS crawl_checkpoints (
+                checkpoint_id TEXT PRIMARY KEY,
+                adapter TEXT NOT NULL,
+                cursor TEXT DEFAULT '',
+                processed_count INTEGER DEFAULT 0,
+                updated_at INTEGER NOT NULL
+            )
+        """)
+        conn.execute("""
+            CREATE TABLE IF NOT EXISTS domain_policies (
+                domain TEXT PRIMARY KEY,
+                category TEXT DEFAULT 'general',
+                crawl_priority INTEGER DEFAULT 5,
+                rate_limit_sec REAL DEFAULT 1.5,
+                trust_tier TEXT DEFAULT 'standard',
+                allow_crawl INTEGER DEFAULT 1,
+                sitemap_status TEXT DEFAULT 'unknown',
+                last_crawled_at INTEGER DEFAULT 0,
+                success_count INTEGER DEFAULT 0,
+                error_count INTEGER DEFAULT 0
+            )
+        """)
 
         # FTS5 full-text virtual table for fast indexing & searching
         try:
