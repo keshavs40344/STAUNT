@@ -146,7 +146,7 @@ def upsert_document(url=None, title: str = "", body_text: str = "", headings: st
         cursor = conn.cursor()
 
         # Check for existing document by URL or canonical URL
-        cursor.execute("SELECT id, content_hash FROM documents WHERE url = ? OR canonical_url = ?", (clean_url, clean_url))
+        cursor.execute("SELECT id, content_hash, title, headings, body_text, domain FROM documents WHERE url = ? OR canonical_url = ?", (clean_url, clean_url))
         existing = cursor.fetchone()
 
         if existing:
@@ -156,6 +156,15 @@ def upsert_document(url=None, title: str = "", body_text: str = "", headings: st
                 cursor.execute("UPDATE documents SET crawl_date = ? WHERE id = ?", (now, doc_id))
                 conn.commit()
                 return doc_id
+
+            # Remove old tokens from external-content FTS5 BEFORE updating content row
+            try:
+                cursor.execute("""
+                    INSERT INTO documents_fts (documents_fts, rowid, title, headings, body_text, domain)
+                    VALUES ('delete', ?, ?, ?, ?, ?)
+                """, (doc_id, existing["title"] or "", existing["headings"] or "", existing["body_text"] or "", existing["domain"] or ""))
+            except Exception as e:
+                logger.warning(f"FTS5 pre-update delete note: {e}")
 
             # Update document record
             cursor.execute("""
@@ -187,9 +196,8 @@ def upsert_document(url=None, title: str = "", body_text: str = "", headings: st
                   quality_score, content_type, source_type, author, inbound_links_count,
                   w_count, h_count, p_count, simhash, source_provenance, doc_id))
 
-            # Sync FTS5 virtual table
+            # Sync FTS5 virtual table with new row values
             try:
-                cursor.execute("DELETE FROM documents_fts WHERE rowid = ?", (doc_id,))
                 cursor.execute("""
                     INSERT INTO documents_fts (rowid, title, headings, body_text, domain)
                     VALUES (?, ?, ?, ?, ?)
@@ -254,18 +262,25 @@ def delete_document(identifier) -> bool:
             cur = conn.cursor()
             if isinstance(identifier, int) or (isinstance(identifier, str) and identifier.isdigit()):
                 doc_id = int(identifier)
+                cur.execute("SELECT id, title, headings, body_text, domain FROM documents WHERE id = ?", (doc_id,))
+                row = cur.fetchone()
+                if not row:
+                    return False
             else:
-                cur.execute("SELECT id FROM documents WHERE url = ? OR canonical_url = ?", (identifier, identifier))
+                cur.execute("SELECT id, title, headings, body_text, domain FROM documents WHERE url = ? OR canonical_url = ?", (identifier, identifier))
                 row = cur.fetchone()
                 if not row:
                     return False
                 doc_id = row["id"]
 
-            cur.execute("DELETE FROM documents WHERE id = ?", (doc_id,))
             try:
-                cur.execute("DELETE FROM documents_fts WHERE rowid = ?", (doc_id,))
+                cur.execute("""
+                    INSERT INTO documents_fts (documents_fts, rowid, title, headings, body_text, domain)
+                    VALUES ('delete', ?, ?, ?, ?, ?)
+                """, (doc_id, row["title"] or "", row["headings"] or "", row["body_text"] or "", row["domain"] or ""))
             except Exception:
                 pass
+            cur.execute("DELETE FROM documents WHERE id = ?", (doc_id,))
             conn.commit()
             invalidate_search_cache()
             return True
@@ -275,16 +290,12 @@ def delete_document(identifier) -> bool:
 
 
 def reindex_all() -> int:
-    """Full atomic rebuild of the FTS5 virtual table from the documents table."""
+    """Full atomic rebuild of the external-content FTS5 virtual table from documents."""
     try:
         with db.get_db() as conn:
             cur = conn.cursor()
-            cur.execute("DELETE FROM documents_fts")
-            cur.execute("""
-                INSERT INTO documents_fts (rowid, title, headings, body_text, domain)
-                SELECT id, title, headings, body_text, domain FROM documents
-            """)
-            count = cur.rowcount
+            cur.execute("INSERT INTO documents_fts(documents_fts) VALUES('rebuild')")
+            count = cur.execute("SELECT COUNT(*) FROM documents").fetchone()[0]
             conn.commit()
             invalidate_search_cache()
             return count
@@ -593,10 +604,12 @@ def search_local_index(query: str, limit: int = None, query_info: dict = None, d
                         bm25(documents_fts, 5.0, 3.0, 1.0, 2.0) AS bm25_rank
                     FROM documents_fts
                     JOIN documents d ON d.id = documents_fts.rowid
-                    WHERE documents_fts MATCH ? AND (d.domain LIKE ? OR d.canonical_domain LIKE ?)
+                    WHERE documents_fts MATCH ?
+                      AND ((d.domain = ? OR d.domain LIKE ?) OR (d.canonical_domain = ? OR d.canonical_domain LIKE ?))
+                    ORDER BY bm25_rank ASC
                     LIMIT {RETRIEVAL_TOP_K}
                 """
-                cursor.execute(sql, (clean_q, f"%{site_restr}%", f"%{site_restr}%"))
+                cursor.execute(sql, (clean_q, site_restr, f"%.{site_restr}", site_restr, f"%.{site_restr}"))
             else:
                 sql = f"""
                     SELECT 
@@ -608,6 +621,7 @@ def search_local_index(query: str, limit: int = None, query_info: dict = None, d
                     FROM documents_fts
                     JOIN documents d ON d.id = documents_fts.rowid
                     WHERE documents_fts MATCH ?
+                    ORDER BY bm25_rank ASC
                     LIMIT {RETRIEVAL_TOP_K}
                 """
                 cursor.execute(sql, (clean_q,))
@@ -629,19 +643,37 @@ def search_local_index(query: str, limit: int = None, query_info: dict = None, d
                 exp_clean = [t for t in exp_clean if t][:8]
                 if exp_clean:
                     or_q = " OR ".join(exp_clean)
-                    exp_sql = f"""
-                        SELECT
-                            d.id, d.url, d.canonical_url, d.title, d.headings,
-                            d.body_text, d.domain, d.canonical_domain, d.meta_desc,
-                            d.language, d.quality_score, d.source_type, d.content_type,
-                            d.published_date, d.crawl_date,
-                            bm25(documents_fts, 5.0, 3.0, 1.0, 2.0) AS bm25_rank
-                        FROM documents_fts
-                        JOIN documents d ON d.id = documents_fts.rowid
-                        WHERE documents_fts MATCH ?
-                        LIMIT {RETRIEVAL_TOP_K}
-                    """
-                    cursor.execute(exp_sql, (or_q,))
+                    if site_restr:
+                        exp_sql = f"""
+                            SELECT
+                                d.id, d.url, d.canonical_url, d.title, d.headings,
+                                substr(d.body_text, 1, 12000) AS body_text, d.domain, d.canonical_domain, d.meta_desc,
+                                d.language, d.quality_score, d.source_type, d.content_type,
+                                d.published_date, d.crawl_date, d.simhash, d.source_provenance,
+                                bm25(documents_fts, 5.0, 3.0, 1.0, 2.0) AS bm25_rank
+                            FROM documents_fts
+                            JOIN documents d ON d.id = documents_fts.rowid
+                            WHERE documents_fts MATCH ?
+                              AND ((d.domain = ? OR d.domain LIKE ?) OR (d.canonical_domain = ? OR d.canonical_domain LIKE ?))
+                            ORDER BY bm25_rank ASC
+                            LIMIT {RETRIEVAL_TOP_K}
+                        """
+                        cursor.execute(exp_sql, (or_q, site_restr, f"%.{site_restr}", site_restr, f"%.{site_restr}"))
+                    else:
+                        exp_sql = f"""
+                            SELECT
+                                d.id, d.url, d.canonical_url, d.title, d.headings,
+                                substr(d.body_text, 1, 12000) AS body_text, d.domain, d.canonical_domain, d.meta_desc,
+                                d.language, d.quality_score, d.source_type, d.content_type,
+                                d.published_date, d.crawl_date, d.simhash, d.source_provenance,
+                                bm25(documents_fts, 5.0, 3.0, 1.0, 2.0) AS bm25_rank
+                            FROM documents_fts
+                            JOIN documents d ON d.id = documents_fts.rowid
+                            WHERE documents_fts MATCH ?
+                            ORDER BY bm25_rank ASC
+                            LIMIT {RETRIEVAL_TOP_K}
+                        """
+                        cursor.execute(exp_sql, (or_q,))
                     for r in cursor.fetchall():
                         d_row = dict(r)
                         if d_row["id"] not in seen_ids:

@@ -1262,9 +1262,14 @@ def api_search():
     except (ValueError, TypeError):
         page = 1
     try:
-        page_size = max(1, min(int(request.args.get("page_size", request.args.get("num", 10))), 50))
+        page_size = max(1, min(int(request.args.get("page_size", request.args.get("limit", request.args.get("num", 10)))), 50))
     except (ValueError, TypeError):
         page_size = 10
+
+    region = request.args.get("region", "in").strip().lower()[:10] or "in"
+    safesearch = request.args.get("safesearch", "moderate").strip().lower()
+    if safesearch not in ("off", "moderate", "strict"):
+        safesearch = "moderate"
 
     # Developer debug mode authorization (Step 22 & 28)
     raw_debug = request.args.get("debug", "0").lower() in ("1", "true", "yes")
@@ -1473,8 +1478,9 @@ def api_search():
     start_idx = (page - 1) * page_size
     paged_results = validated_results[start_idx:start_idx + page_size]
 
-    # Evaluate deterministic spell correction
-    spell_info = query_engine.suggest_spell_correction(query)
+    # Reuse spell correction from query_understanding when available
+    qu_dict = search_data.get("query_understanding") or {}
+    spell_info = qu_dict.get("spell_correction") or query_engine.suggest_spell_correction(query)
     did_you_mean = (
         spell_info.get("corrected_query")
         if (spell_info.get("has_correction") and spell_info.get("confidence", 0) >= 0.7)

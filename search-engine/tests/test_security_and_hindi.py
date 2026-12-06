@@ -120,3 +120,74 @@ def test_concurrent_search_queries():
         results = list(ex.map(lambda q: indexer.search_local_index(q, limit=5), queries))
     assert len(results) == len(queries)
     assert all(isinstance(r, list) for r in results)
+
+
+def test_fts5_update_delete_and_reindex_consistency():
+    import indexer
+    u = "https://example.org/fts5-sync-test-23"
+    # 1. Insert with OldTokenAlpha
+    indexer.upsert_document(
+        url=u,
+        title="FTS5 Sync OldTokenAlpha",
+        body_text="FTS5 Sync OldTokenAlpha detailed content for testing external-content FTS5 synchronization."
+    )
+    assert any(r["url"] == u for r in indexer.search_local_index("OldTokenAlpha", limit=5))
+
+    # 2. Update with NewTokenBeta -> OldTokenAlpha must disappear, NewTokenBeta must appear
+    indexer.upsert_document(
+        url=u,
+        title="FTS5 Sync NewTokenBeta",
+        body_text="FTS5 Sync NewTokenBeta updated detailed content replacing the old token completely."
+    )
+    assert not any(r["url"] == u for r in indexer.search_local_index("OldTokenAlpha", limit=5))
+    assert any(r["url"] == u for r in indexer.search_local_index("NewTokenBeta", limit=5))
+
+    # 3. Reindex does not duplicate
+    cnt = indexer.reindex_all()
+    assert cnt >= 80
+    res_after_reindex = indexer.search_local_index("NewTokenBeta", limit=5)
+    assert sum(1 for r in res_after_reindex if r["url"] == u) == 1
+
+    # 4. Delete removes from FTS5 search results
+    assert indexer.delete_document(u) is True
+    assert not any(r["url"] == u for r in indexer.search_local_index("NewTokenBeta", limit=5))
+
+
+def test_site_operator_rejects_prefix_spoof():
+    import indexer
+    u_good = "https://docs.example.com/guide-23"
+    u_spoof = "https://notexample.com/guide-23"
+    indexer.upsert_document(url=u_good, title="ExampleGuideToken23", body_text="ExampleGuideToken23 valid subdomain guide content.")
+    indexer.upsert_document(url=u_spoof, title="ExampleGuideToken23", body_text="ExampleGuideToken23 unrelated spoof domain content.")
+    try:
+        q_info = query_engine.understand_query("site:example.com ExampleGuideToken23")
+        res = indexer.search_local_index("ExampleGuideToken23", limit=10, query_info=q_info)
+        urls = [r["url"] for r in res]
+        assert u_good in urls
+        assert u_spoof not in urls
+    finally:
+        indexer.delete_document(u_good)
+        indexer.delete_document(u_spoof)
+
+
+def test_symspell_and_technical_identifiers():
+    import spell_checker
+    # Protected technical identifiers
+    q_cpp = query_engine.understand_query("C++ pointers")
+    assert "c++" in q_cpp["tokens"]
+    q_node = query_engine.understand_query("Node.js tutorial")
+    assert "node.js" in q_node["tokens"]
+
+    # SymSpell delete-index correction
+    res = spell_checker.correct_query("pythn programing")
+    assert res["has_correction"] is True
+    assert "python" in res["corrected_query"]
+
+
+def test_api_limit_param():
+    import server
+    client = server.app.test_client()
+    r = client.get("/api/search?q=India&limit=3&region=in&safesearch=strict")
+    assert r.status_code == 200
+    data = r.get_json()
+    assert len(data.get("results", [])) <= 3

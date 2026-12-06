@@ -71,9 +71,33 @@ _VOCABULARY_CACHE = None
 _VOCAB_LAST_LOADED = 0
 
 
+_VOCABULARY_CACHE = None
+_DELETE_INDEX_CACHE = None
+_VOCAB_LAST_LOADED = 0
+
+
+def invalidate_vocabulary_cache():
+    global _VOCABULARY_CACHE, _DELETE_INDEX_CACHE, _VOCAB_LAST_LOADED
+    _VOCABULARY_CACHE = None
+    _DELETE_INDEX_CACHE = None
+    _VOCAB_LAST_LOADED = 0
+
+
+def _build_delete_index(vocabulary: dict) -> dict:
+    """Build SymSpell-style 1-delete + exact lookup index for fast candidate generation."""
+    idx = {}
+    for term in vocabulary:
+        idx.setdefault(term, set()).add(term)
+        if len(term) >= 3:
+            for i in range(len(term)):
+                d = term[:i] + term[i + 1:]
+                idx.setdefault(d, set()).add(term)
+    return idx
+
+
 def get_combined_vocabulary() -> dict:
     """Build or retrieve frequency-weighted vocabulary combining curated terms and SQLite index tokens."""
-    global _VOCABULARY_CACHE, _VOCAB_LAST_LOADED
+    global _VOCABULARY_CACHE, _DELETE_INDEX_CACHE, _VOCAB_LAST_LOADED
     now = time.time()
     if _VOCABULARY_CACHE is not None and (now - _VOCAB_LAST_LOADED < 300):
         return _VOCABULARY_CACHE
@@ -89,6 +113,7 @@ def get_combined_vocabulary() -> dict:
         logger.warning(f"Error loading index vocabulary for spell-checker: {e}")
 
     _VOCABULARY_CACHE = combined
+    _DELETE_INDEX_CACHE = _build_delete_index(combined)
     _VOCAB_LAST_LOADED = now
     return combined
 
@@ -118,7 +143,7 @@ def damerau_levenshtein(s1: str, s2: str) -> int:
 
 
 def find_best_candidate(word: str, vocabulary: dict) -> tuple:
-    """Find the highest-frequency vocabulary term within edit distance <= 2. Returns (candidate, distance)."""
+    """Find highest-frequency vocabulary term within edit distance <= 2 using SymSpell-style delete index."""
     w_lower = word.lower()
     if w_lower in vocabulary:
         return w_lower, 0
@@ -126,23 +151,29 @@ def find_best_candidate(word: str, vocabulary: dict) -> tuple:
     best_cand = None
     min_dist = 3
     best_freq = -1
-
     len_w = len(w_lower)
-    for term, freq in vocabulary.items():
-        # Optimization: length difference must be <= 2
+
+    # Fast SymSpell-style 1-delete bucket lookup
+    cand_pool = set()
+    if _DELETE_INDEX_CACHE:
+        if w_lower in _DELETE_INDEX_CACHE:
+            cand_pool.update(_DELETE_INDEX_CACHE[w_lower])
+        for i in range(len_w):
+            d = w_lower[:i] + w_lower[i + 1:]
+            if d in _DELETE_INDEX_CACHE:
+                cand_pool.update(_DELETE_INDEX_CACHE[d])
+
+    search_space = cand_pool if cand_pool else vocabulary.keys()
+    for term in search_space:
         if abs(len(term) - len_w) > 2:
             continue
-        # Term must share at least 1 character if short, or first letter if length >= 4
         if len_w >= 4 and term[0] != w_lower[0] and term[1] != w_lower[0]:
             continue
-
         dist = damerau_levenshtein(w_lower, term)
         if dist <= 2:
-            if dist < min_dist:
+            freq = vocabulary.get(term, 0)
+            if dist < min_dist or (dist == min_dist and freq > best_freq):
                 min_dist = dist
-                best_cand = term
-                best_freq = freq
-            elif dist == min_dist and freq > best_freq:
                 best_cand = term
                 best_freq = freq
 

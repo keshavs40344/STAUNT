@@ -1403,9 +1403,40 @@ def search_with_hybrid_ranking(query: str, max_results: int = 8, time_range=None
         web_data = execute_web_query(fallback_q, max_results=max(max_results, 8), time_range=time_range)
         web_candidates = web_data.get("results", [])
 
-    # 3. Merge & Deduplicate
-    combined = local_candidates + web_candidates
-    deduped = deduplicate_results(combined)
+    # 3. Calibrated Reciprocal Rank Fusion (RRF) + Canonical Deduplication
+    RRF_K = 60.0
+    W_LOCAL_RRF = float(os.getenv("W_LOCAL_RRF", "1.15"))
+    W_WEB_RRF = float(os.getenv("W_WEB_RRF", "1.0"))
+    rrf_map = {}
+
+    for rank_idx, item in enumerate(local_candidates, start=1):
+        c_url = normalize_url(item.get("url", "")) or item.get("url", "")
+        if not c_url:
+            continue
+        item_copy = dict(item)
+        item_copy["url"] = c_url
+        item_copy["source_provenance"] = item_copy.get("source_provenance") or "staunt_local_index"
+        entry = rrf_map.setdefault(c_url, {"item": item_copy, "rrf": 0.0, "sources": []})
+        entry["rrf"] += W_LOCAL_RRF / (RRF_K + rank_idx)
+        entry["sources"].append(f"local:{rank_idx}")
+
+    for rank_idx, item in enumerate(web_candidates, start=1):
+        c_url = normalize_url(item.get("url", "")) or item.get("url", "")
+        if not c_url:
+            continue
+        item_copy = dict(item)
+        item_copy["url"] = c_url
+        item_copy["source_provenance"] = item_copy.get("source_provenance") or "external_provider"
+        if c_url not in rrf_map:
+            rrf_map[c_url] = {"item": item_copy, "rrf": 0.0, "sources": []}
+        rrf_map[c_url]["rrf"] += W_WEB_RRF / (RRF_K + rank_idx)
+        rrf_map[c_url]["sources"].append(f"web:{rank_idx}")
+
+    deduped = []
+    for entry in sorted(rrf_map.values(), key=lambda x: x["rrf"], reverse=True):
+        it = entry["item"]
+        it["rrf_score"] = round(entry["rrf"], 6)
+        deduped.append(it)
 
     # 4. Multi-Signal Ranking over merged candidates using indexer.score_candidates
     final_ranked = indexer.score_candidates(
