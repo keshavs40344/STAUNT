@@ -13,6 +13,7 @@ Implements safe, lossless query preprocessing:
 - Preserves full backward compatibility with VASTUDA 5.0-5.2 query contracts
 """
 
+import functools
 import re
 import unicodedata
 import urllib.parse
@@ -432,30 +433,8 @@ def extract_entities(query: str) -> list:
     return list(dict.fromkeys(entities))
 
 
-def understand_query(query: str) -> dict:
-    """
-    Core structured query understanding pipeline (Phase 5.3):
-    Maintains full backward compatibility while adding rich deterministic signals.
-    """
-    raw_q = (query or "").strip()
-    if not raw_q:
-        return {
-            "original_query": "",
-            "normalized_query": "",
-            "tokens": [],
-            "phrases": [],
-            "query_type": "text",
-            "language": "en",
-            "intent": "informational",
-            "intent_signals": {},
-            "entities": [],
-            "freshness_required": False,
-            "vertical": "all",
-            "location": None,
-            "raw_query": "",
-            "expanded_terms": []
-        }
-
+@functools.lru_cache(maxsize=512)
+def _understand_query_cached(raw_q: str) -> dict:
     lang = detect_language(raw_q)
     norm = normalize_query(raw_q)
     intent, vertical, intent_signals = classify_intent_deterministic(norm)
@@ -495,6 +474,33 @@ def understand_query(query: str) -> dict:
         "vertical": vertical,
         "location": None
     }
+
+
+def understand_query(query: str) -> dict:
+    """
+    Core structured query understanding pipeline (Phase 5.3 + 2.2 LRU cached):
+    Maintains full backward compatibility while adding rich deterministic signals.
+    """
+    raw_q = (query or "").strip()
+    if not raw_q:
+        return {
+            "original_query": "",
+            "normalized_query": "",
+            "tokens": [],
+            "phrases": [],
+            "query_type": "text",
+            "language": "en",
+            "intent": "informational",
+            "intent_signals": {},
+            "entities": [],
+            "freshness_required": False,
+            "vertical": "all",
+            "location": None,
+            "raw_query": "",
+            "expanded_terms": []
+        }
+
+    return dict(_understand_query_cached(raw_q))
 
 
 def suggest_spell_correction(raw_query: str) -> dict:

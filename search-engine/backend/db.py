@@ -219,6 +219,19 @@ def init_db():
             )
         """)
 
+        # Performance indexes for fast domain/canonical/language/queue lookups (2.2)
+        for idx_sql in [
+            "CREATE INDEX IF NOT EXISTS idx_docs_domain ON documents(domain)",
+            "CREATE INDEX IF NOT EXISTS idx_docs_canonical_url ON documents(canonical_url)",
+            "CREATE INDEX IF NOT EXISTS idx_docs_language ON documents(language)",
+            "CREATE INDEX IF NOT EXISTS idx_docs_crawl_date ON documents(crawl_date)",
+            "CREATE INDEX IF NOT EXISTS idx_queue_status_prio ON crawl_queue(status, priority DESC)"
+        ]:
+            try:
+                conn.execute(idx_sql)
+            except Exception:
+                pass
+
         # FTS5 full-text virtual table for fast indexing & searching
         try:
             conn.execute("""

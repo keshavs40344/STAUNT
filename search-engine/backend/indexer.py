@@ -19,6 +19,7 @@ Features:
 - Passage snippet generation using search_validator
 """
 
+from collections import OrderedDict
 import os
 import re
 import time
@@ -43,6 +44,16 @@ logger = logging.getLogger("VASTUDA_Indexer")
 RETRIEVAL_TOP_K = int(os.getenv("RETRIEVAL_TOP_K", 50))
 RANKING_TOP_K = int(os.getenv("RANKING_TOP_K", 30))
 FINAL_RESULTS = int(os.getenv("FINAL_RESULTS", os.getenv("SEARCH_TOP_K", 10)))
+
+# Bounded LRU Search Result Cache (2.2) — invalidated on index mutations
+_SEARCH_CACHE_MAX = 256
+_SEARCH_CACHE_TTL = 300
+_SEARCH_CACHE = OrderedDict()
+
+
+def invalidate_search_cache():
+    """Clear bounded search cache after index insert/update/delete."""
+    _SEARCH_CACHE.clear()
 
 # Configurable Ranking Weights (Phase 5.3)
 W_TEXT = float(os.getenv("RANK_TEXT_WEIGHT", 1.0))
@@ -187,6 +198,7 @@ def upsert_document(url=None, title: str = "", body_text: str = "", headings: st
                 logger.warning(f"FTS5 update note: {e}")
 
             conn.commit()
+            invalidate_search_cache()
             return doc_id
         else:
             # Insert new document
@@ -215,6 +227,7 @@ def upsert_document(url=None, title: str = "", body_text: str = "", headings: st
                 logger.warning(f"FTS5 insert note: {e}")
 
             conn.commit()
+            invalidate_search_cache()
             return doc_id
 
 
@@ -254,6 +267,7 @@ def delete_document(identifier) -> bool:
             except Exception:
                 pass
             conn.commit()
+            invalidate_search_cache()
             return True
     except Exception as e:
         logger.warning(f"Delete document error: {e}")
@@ -272,6 +286,7 @@ def reindex_all() -> int:
             """)
             count = cur.rowcount
             conn.commit()
+            invalidate_search_cache()
             return count
     except Exception as e:
         logger.warning(f"Reindex all error: {e}")
@@ -452,24 +467,24 @@ def compute_relevance_score(doc: dict, query: str, query_info: dict = None) -> t
 
     pub_at = _parse_ts(doc.get("published_at"))
     upd_at = _parse_ts(doc.get("updated_at"))
-    crw_at = _parse_ts(doc.get("crawled_at") or doc.get("crawl_date")) or int(time.time())
-    best_ts = upd_at or pub_at or crw_at
-    age_days = max(0, (time.time() - best_ts) / 86400.0)
+    best_ts = upd_at or pub_at
 
-    if fresh_required:
-        if age_days <= 2:
-            fresh_boost += 25.0
-        elif age_days <= 7:
-            fresh_boost += 16.0
-        elif age_days <= 30:
-            fresh_boost += 8.0
-        elif age_days <= 180:
-            fresh_boost += 2.0
+    if best_ts > 0:
+        age_days = max(0, (time.time() - best_ts) / 86400.0)
+        if fresh_required:
+            if age_days <= 2:
+                fresh_boost += 25.0
+            elif age_days <= 7:
+                fresh_boost += 16.0
+            elif age_days <= 30:
+                fresh_boost += 8.0
+            elif age_days <= 180:
+                fresh_boost += 2.0
+            else:
+                fresh_boost -= 6.0
         else:
-            fresh_boost -= 6.0
-    else:
-        # Evergreen query: minimal freshness impact, preserve authoritative content
-        fresh_boost = max(0.0, 2.0 - (age_days * 0.01))
+            # Evergreen query: minimal freshness impact, preserve authoritative content
+            fresh_boost = max(0.0, 2.0 - (age_days * 0.01))
 
     # 10. Spam / Thin Page Penalties (Step 9 & 14)
     spam_penalty = 0.0
@@ -555,6 +570,15 @@ def search_local_index(query: str, limit: int = None, query_info: dict = None, d
     q_info = query_info or {}
     site_restr = q_info.get("site_restriction")
 
+    cache_key = (clean_q, site_restr or "", limit, bool(debug))
+    cached_entry = _SEARCH_CACHE.get(cache_key)
+    if cached_entry:
+        ts_c, cached_res = cached_entry
+        if time.time() - ts_c <= _SEARCH_CACHE_TTL:
+            _SEARCH_CACHE.move_to_end(cache_key)
+            return [dict(item) for item in cached_res]
+        _SEARCH_CACHE.pop(cache_key, None)
+
     candidates = []
     try:
         with db.get_db() as conn:
@@ -563,9 +587,9 @@ def search_local_index(query: str, limit: int = None, query_info: dict = None, d
                 sql = f"""
                     SELECT 
                         d.id, d.url, d.canonical_url, d.title, d.headings,
-                        d.body_text, d.domain, d.canonical_domain, d.meta_desc,
+                        substr(d.body_text, 1, 12000) AS body_text, d.domain, d.canonical_domain, d.meta_desc,
                         d.language, d.quality_score, d.source_type, d.content_type,
-                        d.published_date, d.crawl_date,
+                        d.published_date, d.crawl_date, d.simhash, d.source_provenance,
                         bm25(documents_fts, 5.0, 3.0, 1.0, 2.0) AS bm25_rank
                     FROM documents_fts
                     JOIN documents d ON d.id = documents_fts.rowid
@@ -577,9 +601,9 @@ def search_local_index(query: str, limit: int = None, query_info: dict = None, d
                 sql = f"""
                     SELECT 
                         d.id, d.url, d.canonical_url, d.title, d.headings,
-                        d.body_text, d.domain, d.canonical_domain, d.meta_desc,
+                        substr(d.body_text, 1, 12000) AS body_text, d.domain, d.canonical_domain, d.meta_desc,
                         d.language, d.quality_score, d.source_type, d.content_type,
-                        d.published_date, d.crawl_date,
+                        d.published_date, d.crawl_date, d.simhash, d.source_provenance,
                         bm25(documents_fts, 5.0, 3.0, 1.0, 2.0) AS bm25_rank
                     FROM documents_fts
                     JOIN documents d ON d.id = documents_fts.rowid
@@ -722,6 +746,11 @@ def search_local_index(query: str, limit: int = None, query_info: dict = None, d
 
         if len(ranked_results) >= limit:
             break
+
+    # Store in bounded LRU cache
+    if len(_SEARCH_CACHE) >= _SEARCH_CACHE_MAX:
+        _SEARCH_CACHE.popitem(last=False)
+    _SEARCH_CACHE[cache_key] = (time.time(), [dict(item) for item in ranked_results])
 
     return ranked_results
 

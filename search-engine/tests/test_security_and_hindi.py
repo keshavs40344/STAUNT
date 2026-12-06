@@ -89,3 +89,34 @@ def test_open_data_adapter():
     ], source_name="unit_test")
     indexer.delete_document("https://example.org/invalid-test")
     assert "ingested" in res
+
+
+def test_cache_invalidation_and_edge_queries():
+    import indexer
+    # Empty & special char queries must not crash
+    assert indexer.search_local_index("") == []
+    assert indexer.search_local_index("!@#$%^&*()") == []
+
+    # Cache invalidation on upsert & delete
+    u = "https://example.org/cache-invalidation-test"
+    indexer.upsert_document(
+        url=u,
+        title="UniqueStauntCacheToken991",
+        body_text="UniqueStauntCacheToken991 detailed test content for cache invalidation verification across multiple words and sentences."
+    )
+    res1 = indexer.search_local_index("UniqueStauntCacheToken991", limit=5)
+    assert any(r["url"] == u for r in res1)
+
+    indexer.delete_document(u)
+    res2 = indexer.search_local_index("UniqueStauntCacheToken991", limit=5)
+    assert not any(r["url"] == u for r in res2)
+
+
+def test_concurrent_search_queries():
+    from concurrent.futures import ThreadPoolExecutor
+    import indexer
+    queries = ["python", "india", "constitution", "economy", "isro", "javascript"]
+    with ThreadPoolExecutor(max_workers=4) as ex:
+        results = list(ex.map(lambda q: indexer.search_local_index(q, limit=5), queries))
+    assert len(results) == len(queries)
+    assert all(isinstance(r, list) for r in results)

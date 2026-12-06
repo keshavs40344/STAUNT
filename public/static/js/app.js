@@ -487,22 +487,27 @@ document.addEventListener("DOMContentLoaded", () => {
         box.innerHTML = "";
         return;
       }
+      if (window._stauntSuggestCtrl) {
+        try { window._stauntSuggestCtrl.abort(); } catch (_) {}
+      }
       timeout = setTimeout(async () => {
+        const ctrl = new AbortController();
+        window._stauntSuggestCtrl = ctrl;
         try {
           let items = [];
-          const resp = await apiFetch(`/api/suggest?q=${encodeURIComponent(val)}`);
+          const resp = await apiFetch(`/api/suggest?q=${encodeURIComponent(val)}`, { signal: ctrl.signal });
           if (resp && resp.ok) {
             items = await resp.json();
-          } else {
-            const wResp = await fetch(`https://en.wikipedia.org/w/api.php?action=opensearch&search=${encodeURIComponent(val)}&limit=8&format=json&origin=*`);
+          } else if (!ctrl.signal.aborted) {
+            const wResp = await fetch(`https://en.wikipedia.org/w/api.php?action=opensearch&search=${encodeURIComponent(val)}&limit=8&format=json&origin=*`, { signal: ctrl.signal });
             if (wResp.ok) {
               const wJson = await wResp.json();
               items = Array.isArray(wJson && wJson[1]) ? wJson[1] : [];
             }
           }
-          renderSuggestions(items, false);
+          if (!ctrl.signal.aborted) renderSuggestions(items, false);
         } catch (e) {
-          box.classList.remove("active");
+          if (e.name !== "AbortError") box.classList.remove("active");
         }
       }, 150);
     });
