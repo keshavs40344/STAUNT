@@ -869,13 +869,13 @@
 </head>
 <body>
 
-  <!-- Living Ambient Backdrop Canvas (Desktop Parity: 8 Selectable Scenes) -->
+  <!-- Plain Light & Dark Browser Canvas (Wallpapers Removed) -->
   <div class="bg-canvas" id="bgCanvasContainer">
-    <div class="bg-photo-layer" id="bgPhotoA"></div>
-    <div class="bg-photo-layer" id="bgPhotoB"></div>
-    <div class="bg-plain-layer" id="bgPlain"></div>
-    <canvas id="livingCanvas" class="living-canvas"></canvas>
-    <div class="living-canvas-scrim" id="bgScrim"></div>
+    <div class="bg-photo-layer" id="bgPhotoA" style="display:none !important; background-image:none !important;"></div>
+    <div class="bg-photo-layer" id="bgPhotoB" style="display:none !important; background-image:none !important;"></div>
+    <div class="bg-plain-layer" id="bgPlain" style="opacity:1 !important;"></div>
+    <canvas id="livingCanvas" class="living-canvas" style="display:none !important;"></canvas>
+    <div class="living-canvas-scrim" id="bgScrim" style="display:none !important;"></div>
   </div>
 
   <div class="app-viewport">
@@ -1092,8 +1092,8 @@
 
   </div>
 
-  <!-- FLOATING LIVING SCENE CONTROLLER (Desktop Parity) -->
-  <div class="living-scene-controller" id="livingSceneController">
+  <!-- FLOATING LIVING SCENE CONTROLLER (Hidden: Only Light & Dark) -->
+  <div class="living-scene-controller" id="livingSceneController" style="display:none !important;">
     <div class="scene-progress-track">
       <div class="scene-progress-bar" id="sceneProgressBar"></div>
     </div>
