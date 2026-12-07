@@ -1181,16 +1181,25 @@ document.addEventListener("DOMContentLoaded", () => {
       .map(item => {
         const titleL = (item.title || "").toLowerCase();
         const snipL = (item.snippet || "").toLowerCase();
+        const urlL = (item.url || "").toLowerCase();
         const dom = (item.domain || "").toLowerCase();
         let score = 0;
         if (useExactTitle && phrase && titleL.includes(phrase)) score += 12;
+        if (useExactTitle && phrase && titleL.startsWith(phrase)) score += 6;
         if (phrase && snipL.includes(phrase)) score += 5;
         let matchedTerms = 0;
         for (const t of terms) {
           if (titleL.includes(t)) { score += 4; matchedTerms++; }
           else if (snipL.includes(t)) { score += 1.5; matchedTerms++; }
+          if (urlL.includes(t)) score += 1.2;
         }
         if (terms.length > 0 && matchedTerms === terms.length) score += 6;
+        else if (terms.length >= 2 && matchedTerms / terms.length < 0.5) score -= 4;
+        if (terms.length >= 2) {
+          const p0 = snipL.indexOf(terms[0]), p1 = snipL.indexOf(terms[1]);
+          if (p0 !== -1 && p1 !== -1 && Math.abs(p0 - p1) <= 45) score += 4;
+        }
+        if (/403 forbidden|404 not found|access denied|enable javascript/.test(titleL + " " + snipL)) score -= 25;
         if (useAuthority) {
           if (dom.includes("wikipedia.org")) score += 2;
           if (dom.includes("stackoverflow.com") || dom.includes("github.com")) score += 2;

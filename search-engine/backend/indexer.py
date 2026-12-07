@@ -367,6 +367,18 @@ def compute_relevance_score(doc: dict, query: str, query_info: dict = None) -> t
             matched_tokens = sum(1 for t in tokens if t in title)
             ratio = matched_tokens / len(tokens)
             title_boost += ratio * 22.0
+    if q_lower and title.startswith(q_lower):
+        title_boost += 8.0
+
+    # AND-Completeness & Partial-Match Damping across Title + Headings + Body
+    if len(tokens) >= 2:
+        combined_hay = f"{title} {headings} {body[:4000]}"
+        cov_hits = sum(1 for t in tokens if t in combined_hay)
+        cov_ratio = cov_hits / len(tokens)
+        if cov_ratio == 1.0:
+            title_boost += 12.0
+        elif cov_ratio < 0.5:
+            title_boost -= 6.0
 
     # 2. Heading Signals
     heading_boost = 0.0
@@ -397,6 +409,11 @@ def compute_relevance_score(doc: dict, query: str, query_info: dict = None) -> t
                     bigram_matches += 1
             if bigram_matches > 0:
                 phrase_boost += min(8.0, bigram_matches * 3.0)
+        # Term Proximity Check (two tokens within 45 chars in body)
+        pos0 = body.find(tokens[0])
+        pos1 = body.find(tokens[1])
+        if pos0 != -1 and pos1 != -1 and abs(pos0 - pos1) <= 45:
+            phrase_boost += 6.0
 
     # 4. URL and Domain Signals (Step 8)
     url_boost = 0.0
@@ -406,6 +423,9 @@ def compute_relevance_score(doc: dict, query: str, query_info: dict = None) -> t
 
     # Check query terms in URL path / slug
     if tokens:
+        slug_hyp = "-".join(tokens[:4])
+        if len(tokens) >= 2 and slug_hyp in doc_url:
+            url_boost += 6.0
         tokens_in_url = sum(1 for t in tokens if t in doc_url)
         if tokens_in_url > 0:
             url_boost += min(8.0, (tokens_in_url / len(tokens)) * 8.0)
@@ -514,6 +534,10 @@ def compute_relevance_score(doc: dict, query: str, query_info: dict = None) -> t
         density = (token_count * len(first_token)) / body_len
         if density > 0.12:
             spam_penalty += 25.0
+
+    # Blocked / error / boilerplate page penalty
+    if any(bad in title or bad in body[:300] for bad in ("403 forbidden", "404 not found", "access denied", "enable javascript to view", "please enable cookies")):
+        spam_penalty += 30.0
 
     # Composite weighted score calculation
     weighted_text = bm25_score * W_TEXT
