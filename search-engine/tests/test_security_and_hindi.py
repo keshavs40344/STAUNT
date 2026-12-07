@@ -225,3 +225,11 @@ def test_privacy_headers_and_admin_auth_guards():
     assert client.get("/api/coverage/metrics", headers=remote_headers).status_code == 403
     assert client.get("/api/crawler/diagnostics", headers=remote_headers).status_code == 403
     assert client.post("/api/index/compact", headers=remote_headers).status_code == 403
+
+
+def test_coop_corp_headers():
+    import server
+    client = server.app.test_client()
+    r = client.get("/")
+    assert r.headers.get("Cross-Origin-Opener-Policy") == "same-origin"
+    assert r.headers.get("Cross-Origin-Resource-Policy") == "same-origin"

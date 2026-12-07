@@ -270,6 +270,10 @@ def add_security_headers(response):
     response.headers["X-Frame-Options"] = "SAMEORIGIN"
     response.headers["Referrer-Policy"] = "no-referrer"
     response.headers["Permissions-Policy"] = "geolocation=(), microphone=(), camera=(), interest-cohort=()"
+    response.headers["Cross-Origin-Opener-Policy"] = "same-origin"
+    response.headers["Cross-Origin-Resource-Policy"] = "same-origin"
+    if request.is_secure or os.getenv("PRODUCTION") or os.getenv("VERCEL"):
+        response.headers["Strict-Transport-Security"] = "max-age=31536000; includeSubDomains"
     if any(request.path.startswith(p) for p in ("/api/auth", "/api/history", "/api/saved", "/api/collections", "/api/preferences", "/api/export")):
         response.headers["Cache-Control"] = "no-store, private"
 

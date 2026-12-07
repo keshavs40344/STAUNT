@@ -36,6 +36,7 @@
       "node_modules/**/*"
     ],
     "win": {
+      "requestedExecutionLevel": "asInvoker",
       "target": [
         {
           "target": "nsis",
