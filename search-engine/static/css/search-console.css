@@ -1049,3 +1049,95 @@ html[data-theme="dark"] .result-card {
     font-size: 16px !important; /* Prevents iOS Safari auto-zoom on focus */
   }
 }
+
+/* ============================================================================
+ * BROWSER-MATCHED WARM CLOUD (LIGHT) & MIDNIGHT SLATE (DARK) + GOLD ACCENT
+ * ============================================================================ */
+body,
+.app-shell,
+.content-canvas,
+.home-container {
+  background-color: transparent !important;
+}
+body,
+.wallpaper-stage,
+.wallpaper-stage.staunt-plain-stage {
+  background: radial-gradient(circle at 50% 18%, rgba(30, 58, 138, 0.14), transparent 58%),
+              linear-gradient(180deg, #0b1120 0%, #0f172a 100%) !important;
+}
+html[data-theme="light"] body,
+html[data-theme="light"] .wallpaper-stage,
+html[data-theme="light"] .wallpaper-stage.staunt-plain-stage {
+  background: radial-gradient(circle at 50% 18%, rgba(212, 163, 89, 0.08), transparent 58%),
+              linear-gradient(180deg, #f5f4f0 0%, #ece9e1 100%) !important;
+}
+
+/* Browser-Matched Gold Accent on Logo 'A', Search Icon, Search Button & Focus Rings */
+html[data-theme="light"] .home-title .brand-accent,
+html[data-theme="dark"] .home-title .brand-accent,
+html[data-theme="light"] .brand-logo .brand-accent,
+html[data-theme="dark"] .brand-logo .brand-accent,
+html .home-title .brand-accent,
+html .brand-logo .brand-accent,
+.brand-accent {
+  color: #d4a359 !important;
+  -webkit-text-fill-color: #d4a359 !important;
+  background: none !important;
+  filter: none !important;
+  animation: none !important;
+}
+html .home-large-form .search-input-icon,
+html .home-large-form .search-input-icon svg,
+.search-input-icon,
+.search-input-icon svg {
+  color: #d4a359 !important;
+  stroke: #d4a359 !important;
+}
+.home-large-form .search-submit-btn,
+.header-search-wrapper .search-btn {
+  background: #d4a359 !important;
+  color: #0b1120 !important;
+  border-color: #d4a359 !important;
+}
+.home-large-form .search-submit-btn:hover,
+.header-search-wrapper .search-btn:hover {
+  background: #b88636 !important;
+}
+html[data-theme="light"] .home-large-form,
+html[data-theme="dark"] .home-large-form,
+html[data-theme="light"] .header-search-wrapper .search-form,
+html[data-theme="dark"] .header-search-wrapper .search-form,
+.home-large-form,
+.header-search-wrapper .search-form {
+  border-color: rgba(212, 163, 89, 0.45) !important;
+  box-shadow: 0 8px 30px rgba(2, 6, 23, 0.25), 0 0 0 1px rgba(212, 163, 89, 0.14) inset !important;
+}
+html[data-theme="light"] .home-large-form,
+html[data-theme="light"] .header-search-wrapper .search-form {
+  box-shadow: 0 8px 24px rgba(15, 23, 42, 0.08), 0 0 0 1px rgba(212, 163, 89, 0.22) inset !important;
+}
+.home-large-form:focus-within,
+.header-search-wrapper .search-form:focus-within {
+  border-color: #d4a359 !important;
+  box-shadow: 0 8px 30px rgba(212, 163, 89, 0.16), 0 0 0 2px rgba(212, 163, 89, 0.2) !important;
+}
+.tab-btn.active {
+  color: #d4a359 !important;
+  border-bottom-color: #d4a359 !important;
+}
+html[data-theme="light"] .app-header,
+html[data-theme="light"] .nav-rail {
+  background: rgba(245, 244, 240, 0.92) !important;
+}
+html[data-theme="light"] .home-large-form,
+html[data-theme="light"] .header-search-wrapper .search-form {
+  background: #ffffff !important;
+}
+#socialDiscoveryStrip,
+.sc-social-strip,
+#serpToolbarActions,
+#serpLatencyPill,
+#exportSerpBtn,
+#debugQueryBtn {
+  display: none !important;
+}

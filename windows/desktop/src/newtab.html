@@ -107,12 +107,60 @@
     .bg-plain-layer {
       position: absolute;
       inset: 0;
-      opacity: 0;
-      transition: opacity 0.4s ease, background-color 0.4s ease;
-    }
-    .bg-plain-layer.active {
       opacity: 1;
+      background: radial-gradient(circle at 50% 18%, rgba(30, 58, 138, 0.16), transparent 58%),
+                  linear-gradient(180deg, #0b1120 0%, #0f172a 100%);
+      transition: opacity 0.3s ease, background 0.3s ease;
     }
+    [data-theme="light"] .bg-plain-layer {
+      background: radial-gradient(circle at 50% 18%, rgba(212, 163, 89, 0.08), transparent 58%),
+                  linear-gradient(180deg, #f5f4f0 0%, #ece9e1 100%);
+    }
+    #bgPhotoA, #bgPhotoB, #livingCanvas, #bgScrim, #livingSceneController {
+      display: none !important;
+    }
+    [data-theme="dark"] .rail-item,
+    [data-theme="dark"] .rail-brand {
+      color: #cbd5e1;
+    }
+    [data-theme="dark"] .rail-item:hover,
+    [data-theme="dark"] .rail-item.active {
+      color: #f8fafc;
+    }
+    .discover-feed-section {
+      display: none;
+      width: min(980px, 94%);
+      margin: 26px auto 40px;
+      z-index: 5;
+    }
+    .discover-feed-section.active { display: block; }
+    .discover-feed-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 14px;
+    }
+    .discover-feed-head h3 { font-size: 16px; font-weight: 700; color: var(--text-main); }
+    .discover-close-btn {
+      padding: 5px 12px; border-radius: 999px; border: 1px solid var(--border-subtle);
+      background: var(--chip-bg); color: var(--text-main); font-size: 12px; cursor: pointer;
+    }
+    .discover-cards-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+      gap: 14px;
+    }
+    .discover-img-card {
+      display: flex; flex-direction: column; text-decoration: none; color: var(--text-main);
+      border-radius: 12px; overflow: hidden;
+      background: var(--bg-surface); border: 1px solid var(--border-subtle);
+      transition: transform 0.16s ease, border-color 0.16s ease;
+    }
+    .discover-img-card:hover { transform: translateY(-2px); border-color: var(--accent-gold); }
+    .discover-img-card img { width: 100%; height: 140px; object-fit: cover; background: rgba(148,163,184,0.12); }
+    .discover-img-card-body { padding: 10px 12px; }
+    .discover-img-card-title { font-size: 13px; font-weight: 600; line-height: 1.35; margin-bottom: 4px; }
+    .discover-img-card-sub { font-size: 11px; color: var(--text-muted); }
     .living-canvas {
       position: absolute;
       inset: 0;
@@ -1236,25 +1284,7 @@
         </a>
       </nav>
 
-      <div class="rail-divider"></div>
-
-      <div class="rail-footer">
-        <a href="staunt://bookmarks" class="rail-item" id="railBookmarksBtn" title="Bookmarks">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>
-          <span class="rail-label">Bookmarks</span>
-        </a>
-        <a href="staunt://history" class="rail-item" id="railHistoryBtn" title="History">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
-          <span class="rail-label">History</span>
-        </a>
-        <a href="staunt://downloads" class="rail-item" id="railDownloadsBtn" title="Downloads">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
-          <span class="rail-label">Downloads</span>
-        </a>
-        <a href="staunt://settings" class="rail-item" id="railSettingsBtn" title="Settings">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
-          <span class="rail-label">Settings</span>
-        </a>
+      <div class="rail-footer" style="display:none !important;">
       </div>
     </aside>
 
@@ -1278,13 +1308,8 @@
           <svg id="sunIcon" style="display: none;" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="5"/><line x1="12" y1="1" x2="12" y2="3"/><line x1="12" y1="21" x2="12" y2="23"/><line x1="4.22" y1="4.22" x2="5.64" y2="5.64"/><line x1="18.36" y1="18.36" x2="19.78" y2="19.78"/><line x1="1" y1="12" x2="3" y2="12"/><line x1="21" y1="12" x2="23" y2="12"/><line x1="4.22" y1="19.78" x2="5.64" y2="18.36"/><line x1="18.36" y1="5.64" x2="19.78" y2="4.22"/></svg>
         </button>
 
-        <!-- Wallpaper & Preferences Button -->
-        <button class="header-icon-btn" id="btnWallpaperPref" title="Wallpaper Preferences">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect width="18" height="18" x="3" y="3" rx="2" ry="2"/><circle cx="9" cy="9" r="2"/><path d="m21 15-3.086-3.086a2 2 0 0 0-2.828 0L6 21"/></svg>
-        </button>
-
-        <!-- User Profile Avatar -->
-        <div class="user-avatar-pill" id="userAvatarPill" title="STAUNT Profile">K</div>
+        <!-- Connected STAUNT Sign In (replaces fake K avatar) -->
+        <a href="https://staunt.vercel.app/auth" class="header-signin-link" id="newtabSignInBtn" style="padding:6px 13px; border-radius:999px; border:1px solid var(--border-subtle); background:var(--chip-bg); color:var(--text-main); font-size:12px; font-weight:600; text-decoration:none;">Sign In</a>
       </header>
 
       <!-- Center Hero Search & Top-Right Shortcuts -->
@@ -1479,6 +1504,15 @@
 
       </div>
 
+      <!-- Discover Visual Image Feed (In-page on Discover/Category Rail Click) -->
+      <section class="discover-feed-section" id="discoverFeedSection">
+        <div class="discover-feed-head">
+          <h3 id="discoverFeedTitle">Discover</h3>
+          <button type="button" class="discover-close-btn" id="discoverCloseBtn">Close Feed</button>
+        </div>
+        <div class="discover-cards-grid" id="discoverCardsGrid"></div>
+      </section>
+
     </main>
 
   </div>
@@ -1540,7 +1574,65 @@
   </div>
 
   <script src="search_client.js"></script>
-  <script src="living_scenes.js"></script>
+  <script>
+    (function initDiscoverFeed() {
+      const feedSec = document.getElementById('discoverFeedSection');
+      const feedTitle = document.getElementById('discoverFeedTitle');
+      const feedGrid = document.getElementById('discoverCardsGrid');
+      const closeBtn = document.getElementById('discoverCloseBtn');
+      if (closeBtn && feedSec) {
+        closeBtn.addEventListener('click', () => feedSec.classList.remove('active'));
+      }
+      async function loadVisualDiscover(topic, label) {
+        if (!feedSec || !feedGrid) return;
+        feedSec.classList.add('active');
+        if (feedTitle) feedTitle.textContent = `${label} — Visual Discover`;
+        feedGrid.innerHTML = '<div style="color:var(--text-muted); font-size:13px;">Loading visual stories...</div>';
+        try {
+          const url = `https://en.wikipedia.org/w/api.php?action=query&generator=search&gsrsearch=${encodeURIComponent(topic)}&gsrlimit=8&prop=pageimages|extracts|info&piprop=thumbnail&pithumbsize=500&exintro=1&explaintext=1&exchars=100&inprop=url&format=json&origin=*`;
+          const resp = await fetch(url);
+          const json = await resp.json();
+          const pages = Object.values(json?.query?.pages || {}).filter(p => p.thumbnail?.source);
+          if (!pages.length) {
+            feedGrid.innerHTML = '<div style="color:var(--text-muted); font-size:13px;">No visual stories found right now.</div>';
+            return;
+          }
+          feedGrid.innerHTML = pages.map(p => `
+            <a class="discover-img-card" href="${p.fullurl || '#'}" rel="noopener noreferrer">
+              <img src="${p.thumbnail.source}" alt="${(p.title || '').replace(/"/g, '&quot;')}" loading="lazy" />
+              <div class="discover-img-card-body">
+                <div class="discover-img-card-title">${p.title || ''}</div>
+                <div class="discover-img-card-sub">${(p.extract || 'Open article').slice(0, 80)}</div>
+              </div>
+            </a>
+          `).join('');
+        } catch (e) {
+          feedGrid.innerHTML = '<div style="color:var(--text-muted); font-size:13px;">Offline — connect to load Discover images.</div>';
+        }
+      }
+      document.querySelectorAll('.nav-rail .rail-item').forEach(item => {
+        const label = item.querySelector('.rail-label')?.textContent?.trim() || '';
+        if (['Discover', 'News', 'Technology', 'Science', 'Business', 'Sports', 'Entertainment', 'India'].includes(label)) {
+          item.addEventListener('click', (e) => {
+            e.preventDefault();
+            document.querySelectorAll('.nav-rail .rail-item').forEach(r => r.classList.remove('active'));
+            item.classList.add('active');
+            const topicMap = {
+              Discover: 'featured science nature architecture',
+              News: 'world news 2026',
+              Technology: 'artificial intelligence computing',
+              Science: 'space astronomy physics',
+              Business: 'global economy finance',
+              Sports: 'cricket football olympics',
+              Entertainment: 'cinema music arts',
+              India: 'India heritage ISRO architecture'
+            };
+            loadVisualDiscover(topicMap[label] || label, label);
+          });
+        }
+      });
+    })();
+  </script>
   <script>
     const searchClient = new NativeSearchClient();
 
