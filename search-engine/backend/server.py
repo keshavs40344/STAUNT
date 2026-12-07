@@ -1418,39 +1418,66 @@ def api_search():
     # Non-blocking destination intelligence check
     destination_data = get_destination_intel(query)
 
-    # Multi-source Entity Resolution (Wikidata + Wikipedia + verified public web signals)
-    entity_data = None
-    entity_news = None
-    entity_videos = None
+    # Concurrent Multi-Source Execution (Strict 4.5s deadline for Vercel Serverless)
+    import concurrent.futures as _cf
+    retrieve_count = max(page * page_size, 10)
+    is_cand = False
     try:
         is_cand, _ = entity_engine.is_entity_candidate(query)
-        if is_cand:
-            entity_data = entity_engine.resolve_entity_profile(query)
-            if entity_data:
-                # Concurrently / safely fetch 2-3 news and 2-3 videos for the entity SERP
-                try:
-                    news_res = search_core.search_news_mode(query)
-                    if news_res and news_res.get("results"):
-                        entity_news = news_res["results"][:3]
-                except Exception:
-                    pass
-                try:
-                    vid_res = search_core.search_videos_mode(query)
-                    if vid_res and vid_res.get("videos"):
-                        entity_videos = vid_res["videos"][:3]
-                except Exception:
-                    pass
-    except Exception as _e:
-        logger.warning(f"Entity engine resolution error: {_e}")
+    except Exception:
+        is_cand = False
 
-    # Hybrid Search: Local FTS5 Index + Bounded High-Speed Multi-Provider Retriever
-    retrieve_count = max(page * page_size, 10)
-    search_data = search_core.search_with_hybrid_ranking(
+    f_hybrid = search_core.ASYNC_POOL.submit(
+        search_core.search_with_hybrid_ranking,
         query, max_results=retrieve_count, time_range=time_filter, debug=debug_mode
     )
+    f_images = search_core.ASYNC_POOL.submit(search_core.fetch_wikimedia_images, query, 6)
+    f_entity = search_core.ASYNC_POOL.submit(entity_engine.resolve_entity_profile, query) if is_cand else None
+    f_news = search_core.ASYNC_POOL.submit(search_core.search_google_news_rss, query, 3) if is_cand else None
+    f_videos = search_core.ASYNC_POOL.submit(search_core.search_youtube_direct, query, 3) if is_cand else None
 
-    # Fetch visual preview images for All category with relevance gating
-    raw_previews = search_core.fetch_wikimedia_images(query, limit=6)
+    all_futures = [f for f in (f_hybrid, f_images, f_entity, f_news, f_videos) if f is not None]
+    _cf.wait(all_futures, timeout=4.5)
+
+    search_data = {"results": [], "images": [], "provider": "none"}
+    if f_hybrid.done():
+        try:
+            search_data = f_hybrid.result(timeout=0.05) or search_data
+        except Exception as _e:
+            logger.warning(f"Hybrid search error: {_e}")
+
+    raw_previews = []
+    if f_images.done():
+        try:
+            raw_previews = f_images.result(timeout=0.05) or []
+        except Exception:
+            pass
+
+    entity_data = None
+    if f_entity and f_entity.done():
+        try:
+            entity_data = f_entity.result(timeout=0.05)
+        except Exception as _e:
+            logger.warning(f"Entity engine resolution error: {_e}")
+
+    entity_news = None
+    if entity_data and f_news and f_news.done():
+        try:
+            nr = f_news.result(timeout=0.05)
+            if nr and nr.get("results"):
+                entity_news = nr["results"][:3]
+        except Exception:
+            pass
+
+    entity_videos = None
+    if entity_data and f_videos and f_videos.done():
+        try:
+            vr = f_videos.result(timeout=0.05)
+            if isinstance(vr, list) and vr:
+                entity_videos = vr[:3]
+        except Exception:
+            pass
+
     query_tokens = [t for t in re.findall(r"[a-z0-9]+", query.lower()) if len(t) >= 2]
     preview_images = []
     if raw_previews and (query_tokens or entity_data):
