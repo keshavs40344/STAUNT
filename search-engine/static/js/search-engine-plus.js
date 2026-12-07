@@ -593,6 +593,69 @@
     queryCache.set(key, { ts: Date.now(), data });
   }
 
+  // Direct .com / Domain / URL Detector
+  function detectDomainQuery(rawQuery) {
+    const q = (rawQuery || "").trim();
+    if (!q || q.includes(" ")) return null;
+    const low = q.toLowerCase();
+    if (low.startsWith("site:") || low.startsWith("filetype:")) return null;
+    const urlMatch = q.match(/^(https?:\/\/)?([a-zA-Z0-9-]+(?:\.[a-zA-Z0-9-]+)*\.(?:com|in|org|net|io|dev|ai|co|edu|gov|app|xyz|info|me|uk|us|ca|de|jp))(\/.*)?$/i);
+    if (!urlMatch) return null;
+    const scheme = urlMatch[1] || "https://";
+    const domain = urlMatch[2].toLowerCase();
+    const path = urlMatch[3] || "";
+    return {
+      domain,
+      url: `${scheme}${domain}${path}`,
+      displayUrl: `${domain}${path}`
+    };
+  }
+
+  // Social & Community Platform Discovery Links (Reddit, Quora, LinkedIn, Facebook, Instagram, Pinterest)
+  function buildSocialDiscoveryLinks(rawQuery) {
+    const clean = (rawQuery || "").trim();
+    const enc = encodeURIComponent(clean);
+    const tagSlug = clean.toLowerCase().replace(/[^a-z0-9]+/g, "");
+    return [
+      { id: "reddit", name: "Reddit", icon: "🔴", url: `https://www.reddit.com/search/?q=${enc}` },
+      { id: "quora", name: "Quora", icon: "❓", url: `https://www.quora.com/search?q=${enc}` },
+      { id: "linkedin", name: "LinkedIn", icon: "💼", url: `https://www.linkedin.com/search/results/all/?keywords=${enc}` },
+      { id: "facebook", name: "Facebook", icon: "📘", url: `https://www.facebook.com/search/top/?q=${enc}` },
+      { id: "instagram", name: "Instagram", icon: "📸", url: tagSlug ? `https://www.instagram.com/explore/tags/${tagSlug}/` : `https://www.instagram.com/` },
+      { id: "pinterest", name: "Pinterest", icon: "📌", url: `https://www.pinterest.com/search/pins/?q=${enc}` }
+    ];
+  }
+
+  // Live Reddit Public JSON Search (with strict timeout)
+  async function fetchRedditDiscussions(rawQuery, limit = 4) {
+    const q = (rawQuery || "").trim();
+    if (!q) return [];
+    const ctrl = new AbortController();
+    const timer = setTimeout(() => ctrl.abort(), 3500);
+    try {
+      const resp = await fetch(`https://www.reddit.com/search.json?q=${encodeURIComponent(q)}&limit=${limit}&sort=relevance`, {
+        signal: ctrl.signal
+      });
+      if (!resp.ok) return [];
+      const json = await resp.json();
+      const children = json?.data?.children || [];
+      return children
+        .map(c => c?.data)
+        .filter(p => p && p.title && p.permalink)
+        .map(p => ({
+          title: `${p.title} (${p.subreddit_name_prefixed || "reddit"})`,
+          url: `https://www.reddit.com${p.permalink}`,
+          domain: "reddit.com",
+          snippet: (p.selftext || `${p.subreddit_name_prefixed || "r/all"} · ${p.score || 0} upvotes · ${p.num_comments || 0} comments`).slice(0, 220),
+          published_date: p.created_utc ? new Date(p.created_utc * 1000).toISOString().slice(0, 10) : ""
+        }));
+    } catch (e) {
+      return [];
+    } finally {
+      clearTimeout(timer);
+    }
+  }
+
   window.STAUNT_ENGINE_PLUS = {
     BANGS,
     expandBangs,
@@ -603,6 +666,9 @@
     trySyncInstantAnswer,
     tryAsyncKnowledgeOrHash,
     getCachedQuery,
-    setCachedQuery
+    setCachedQuery,
+    detectDomainQuery,
+    buildSocialDiscoveryLinks,
+    fetchRedditDiscussions
   };
 })();

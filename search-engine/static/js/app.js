@@ -926,6 +926,45 @@ document.addEventListener("DOMContentLoaded", () => {
 
       if (webResultsSection) webResultsSection.innerHTML = "";
 
+      // Render Direct .com / Domain Destination Card when user searches a domain
+      const domCardEl = document.getElementById("domainDestinationCard");
+      if (domCardEl) {
+        const domMatch = window.STAUNT_ENGINE_PLUS?.detectDomainQuery?.(query);
+        if (domMatch) {
+          domCardEl.style.display = "flex";
+          domCardEl.innerHTML = `
+            <div class="sc-dom-info">
+              <span class="sc-dom-badge">Direct Website Match</span>
+              <a href="${escapeHtml(domMatch.url)}" target="_blank" rel="noopener noreferrer" class="sc-dom-title">${escapeHtml(domMatch.displayUrl)} ↗</a>
+              <span class="sc-dom-sub">Official domain destination · HTTPS</span>
+            </div>
+            <div class="sc-dom-actions">
+              <a href="${escapeHtml(domMatch.url)}" target="_blank" rel="noopener noreferrer" class="sc-btn sc-btn-primary sc-btn-sm">Visit Site ↗</a>
+              <button type="button" class="sc-btn sc-btn-ghost sc-btn-sm" id="scDomSiteSearchBtn">Search site:${escapeHtml(domMatch.domain)}</button>
+            </div>
+          `;
+          domCardEl.querySelector("#scDomSiteSearchBtn")?.addEventListener("click", () => {
+            executeSearch(`site:${domMatch.domain}`, "all");
+          });
+        } else {
+          domCardEl.style.display = "none";
+          domCardEl.innerHTML = "";
+        }
+      }
+
+      // Render Social & Community Discovery Strip (Reddit, Quora, LinkedIn, Facebook, Instagram, Pinterest)
+      const socialStripEl = document.getElementById("socialDiscoveryStrip");
+      if (socialStripEl && window.STAUNT_ENGINE_PLUS?.buildSocialDiscoveryLinks) {
+        const links = window.STAUNT_ENGINE_PLUS.buildSocialDiscoveryLinks(query);
+        socialStripEl.style.display = "flex";
+        socialStripEl.innerHTML = `
+          <span class="sc-social-label">Explore on Communities &amp; Social:</span>
+          <div class="sc-social-pills">
+            ${links.map(l => `<a href="${escapeHtml(l.url)}" target="_blank" rel="noopener noreferrer" class="sc-social-pill" title="Search &quot;${escapeHtml(query)}&quot; on ${escapeHtml(l.name)}">${l.icon} ${escapeHtml(l.name)} ↗</a>`).join("")}
+          </div>
+        `;
+      }
+
       // Count notification
       if (resultsCountNotice) {
         const count = (data.results || data.images || data.videos || data.documents || data.repositories || []).length;
