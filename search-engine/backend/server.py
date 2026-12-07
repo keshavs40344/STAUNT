@@ -1625,6 +1625,18 @@ def api_coverage_metrics():
     return jsonify(indexer.get_coverage_metrics())
 
 
+@app.route("/api/stats/summary", methods=["GET"])
+def api_stats_summary():
+    m = indexer.get_coverage_metrics()
+    return jsonify({
+        "engine": "STAUNT Search 2.4",
+        "indexed_documents": m.get("total_documents", 0),
+        "unique_domains": m.get("unique_domains", 0),
+        "index_size_mb": m.get("index_size_mb", 0),
+        "verticals": ["all", "images", "videos", "news", "maps", "shopping", "jobs", "books", "finance", "scholar", "code"]
+    })
+
+
 @app.route("/api/index/compact", methods=["POST"])
 def api_index_compact():
     return jsonify(indexer.compact_index())

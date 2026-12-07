@@ -109,7 +109,27 @@ HI_HINGLISH_TO_EN = {
     "fayde": ["benefits", "advantages"],
     "nuksan": ["disadvantages", "effects"],
     "sikhe": ["tutorial", "learn", "guide"],
-    "banaye": ["create", "build", "guide"]
+    "banaye": ["create", "build", "guide"],
+    "कानून": ["law", "act"],
+    "न्यायालय": ["court", "judiciary"],
+    "बजट": ["budget", "finance"],
+    "चुनाव": ["election", "voting"],
+    "भूकंप": ["earthquake", "seismic"],
+    "प्रदूषण": ["pollution", "air"],
+    "रोजगार": ["employment", "jobs"],
+    "छात्रवृत्ति": ["scholarship", "students"],
+    "किसान": ["farmer", "agriculture"],
+    "kisan": ["farmer", "agriculture"],
+    "vyapar": ["business", "trade"],
+    "swachh": ["clean", "sanitation"],
+    "suraksha": ["security", "safety"],
+    "arogya": ["health", "medical"],
+    "vidyarthi": ["student", "education"],
+    "naukri": ["jobs", "career"],
+    "bima": ["insurance"],
+    "kar": ["tax", "gst"],
+    "shasan": ["governance"],
+    "samachar": ["news"]
 }
 
 

@@ -852,8 +852,8 @@ document.addEventListener("DOMContentLoaded", () => {
       }
       let data = null;
       const cacheKey = `${category}|${currentTimeFilter}|${page}|${query}`;
-      const syncInst = (category === "all" && page === 1 && window.STAUNT_ENGINE_PLUS?.trySyncInstantAnswer)
-        ? window.STAUNT_ENGINE_PLUS.trySyncInstantAnswer(query)
+      const syncInst = (category === "all" && page === 1)
+        ? (window.STAUNT_ENGINE_PLUS?.trySyncInstantAnswer?.(query) || window.STAUNT_ENGINE_ULTRA?.tryUltraInstantAnswer?.(query) || null)
         : null;
       if (syncInst) {
         data = syncInst;
@@ -1172,11 +1172,13 @@ document.addEventListener("DOMContentLoaded", () => {
   // Multi-Category Open-Web Fallback (Wikipedia, Wikimedia Commons, Reddit, StackOverflow, HackerNews, GitHub, OpenAlex, OSM)
   async function executeOpenWebFallback(query, category, page = 1) {
     const rawQ = (query || "").trim();
-    if (category === "all" && page === 1 && window.STAUNT_ENGINE_PLUS) {
-      const syncAns = window.STAUNT_ENGINE_PLUS.trySyncInstantAnswer(rawQ);
+    if (category === "all" && page === 1) {
+      const syncAns = window.STAUNT_ENGINE_PLUS?.trySyncInstantAnswer?.(rawQ) || window.STAUNT_ENGINE_ULTRA?.tryUltraInstantAnswer?.(rawQ);
       if (syncAns) return syncAns;
-      const asyncAns = await window.STAUNT_ENGINE_PLUS.tryAsyncKnowledgeOrHash(rawQ);
-      if (asyncAns) return asyncAns;
+      if (window.STAUNT_ENGINE_PLUS?.tryAsyncKnowledgeOrHash) {
+        const asyncAns = await window.STAUNT_ENGINE_PLUS.tryAsyncKnowledgeOrHash(rawQ);
+        if (asyncAns) return asyncAns;
+      }
     }
     // Parse search operators: site:, filetype:, -exclude
     let siteFilter = "";
