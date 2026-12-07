@@ -1111,18 +1111,12 @@ body,
 body,
 .wallpaper-stage,
 .wallpaper-stage.staunt-plain-stage {
-  background:
-    radial-gradient(ellipse 75% 55% at 50% 8%, rgba(212, 163, 89, 0.07), transparent 65%),
-    radial-gradient(ellipse 65% 50% at 50% 0%, rgba(56, 189, 248, 0.04), transparent 60%),
-    linear-gradient(180deg, #070b14 0%, #0b1120 52%, #0e1628 100%) !important;
+  background: #0f1117 !important;
 }
 html[data-theme="light"] body,
 html[data-theme="light"] .wallpaper-stage,
 html[data-theme="light"] .wallpaper-stage.staunt-plain-stage {
-  background:
-    radial-gradient(ellipse 75% 55% at 50% 6%, rgba(255, 255, 255, 0.85), transparent 62%),
-    radial-gradient(ellipse 60% 45% at 50% 100%, rgba(212, 163, 89, 0.06), transparent 65%),
-    linear-gradient(180deg, #f7f4ee 0%, #f1ece2 55%, #eae3d5 100%) !important;
+  background: #f6f6f4 !important;
 }
 
 /* Header & Sign In Pill */
@@ -1373,7 +1367,7 @@ html[data-theme="dark"] .related-link {
 }
 .home-title .brand-accent {
   display: inline-block;
-  animation: scGoldBreath 3.8s ease-in-out infinite !important;
+  animation: none !important;
 }
 .home-search-wrap {
   animation: scSpringUp 0.52s cubic-bezier(0.22, 1, 0.36, 1) 0.08s both;
