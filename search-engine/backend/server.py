@@ -313,6 +313,28 @@ def add_security_headers(response):
     if forwarded_proto == "https" or request.is_secure:
         response.headers["Strict-Transport-Security"] = "max-age=31536000; includeSubDomains"
 
+    # --- Lightweight Gzip Compression for faster mobile/laptop delivery ---
+    try:
+        accept_enc = request.headers.get("Accept-Encoding", "").lower()
+        if (
+            "gzip" in accept_enc
+            and not response.direct_passthrough
+            and "Content-Encoding" not in response.headers
+            and response.status_code in (200, 201)
+            and any(ct in (response.mimetype or "") for ct in ("text/", "application/json", "application/javascript"))
+        ):
+            raw_data = response.get_data()
+            if len(raw_data) > 1024:
+                import gzip as _gzip
+                compressed = _gzip.compress(raw_data, compresslevel=6)
+                if len(compressed) < len(raw_data):
+                    response.set_data(compressed)
+                    response.headers["Content-Encoding"] = "gzip"
+                    response.headers["Content-Length"] = str(len(compressed))
+                    response.headers["Vary"] = "Accept-Encoding"
+    except Exception:
+        pass
+
     return response
 
 
