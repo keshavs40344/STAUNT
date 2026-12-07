@@ -1244,7 +1244,7 @@ document.addEventListener("DOMContentLoaded", () => {
         cleanTokens.push(tok);
       }
     }
-    const q = (cleanTokens.join(" ") || rawQ).trim();
+    const q = (cleanTokens.join(" ").trim() || siteFilter || filetypeFilter || rawQ).trim();
     const encQ = encodeURIComponent(q);
     const offset = Math.max(0, (Number(page) - 1) * 10);
 

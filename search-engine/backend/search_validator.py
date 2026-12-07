@@ -163,12 +163,12 @@ def generate_best_snippet(body_text: str, query: str = "", max_len: int = 240) -
     if not query or len(clean_body) <= max_len:
         return safe_snippet(clean_body, max_len=max_len)
 
-    q_tokens = [t for t in re.sub(r"[^\w\s]", " ", query.lower()).split() if len(t) > 2]
+    q_tokens = [t for t in re.sub(r"[^\w\s\u0900-\u097F]", " ", query.lower()).split() if len(t) > 2]
     if not q_tokens:
         return safe_snippet(clean_body, max_len=max_len)
 
-    # Split body into sentence windows
-    sentences = re.split(r'(?<=[.!?])\s+', clean_body)
+    # Split body into sentence windows (including Devanagari Purna Viram '।')
+    sentences = re.split(r'(?<=[.!?।])\s+', clean_body)
     best_window = sentences[0] if sentences else clean_body[:max_len]
     best_score = -1
 

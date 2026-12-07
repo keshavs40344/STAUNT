@@ -191,3 +191,11 @@ def test_api_limit_param():
     assert r.status_code == 200
     data = r.get_json()
     assert len(data.get("results", [])) <= 3
+
+
+def test_hindi_snippet_and_sitemap_ssrf():
+    import search_validator
+    hindi_body = "यह एक सामान्य परिचय है। भारत का संविधान दुनिया का सबसे लंबा लिखित संविधान है। इसमें नागरिकों के मौलिक अधिकार शामिल हैं।"
+    snip = search_validator.generate_best_snippet(hindi_body, query="भारत का संविधान", max_len=140)
+    assert "संविधान" in snip, f"Hindi snippet lost query passage: {snip}"
+    assert crawler.parse_sitemap("http://127.0.0.1/sitemap.xml") == []

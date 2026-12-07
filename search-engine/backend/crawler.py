@@ -197,12 +197,14 @@ def parse_sitemap(sitemap_url: str, max_urls: int = 30) -> list:
 
     discovered = []
     try:
-        headers = {"User-Agent": USER_AGENT}
-        resp = requests.get(sitemap_url, headers=headers, timeout=7)
-        if resp.status_code != 200:
+        resp, status, _ = safe_fetch_with_redirect_validation(sitemap_url, max_redirects=2)
+        if status != "ok" or not resp or resp.status_code != 200:
+            if resp:
+                resp.close()
             return []
 
-        root = ET.fromstring(resp.content)
+        xml_text = safe_read_limited_body(resp, max_bytes=MAX_PAGE_SIZE)
+        root = ET.fromstring(xml_text)
         ns = {"sm": "http://www.sitemaps.org/schemas/sitemap/0.9"}
 
         for sm in root.findall("sm:sitemap", ns) or root.findall("sitemap"):

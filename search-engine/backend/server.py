@@ -1474,6 +1474,13 @@ def api_search():
         max_results=max(retrieve_count, 10)
     )
 
+    if safesearch == "strict":
+        _NSFW_TERMS = ("porn", "xxx", "nsfw", "xvideos", "pornhub", "xnxx", "adult-only")
+        validated_results = [
+            r for r in validated_results
+            if not any(t in f"{r.get('domain', '')} {r.get('title', '')}".lower() for t in _NSFW_TERMS)
+        ]
+
     # Slice for requested pagination window
     start_idx = (page - 1) * page_size
     paged_results = validated_results[start_idx:start_idx + page_size]
