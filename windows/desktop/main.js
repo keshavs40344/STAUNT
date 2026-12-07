@@ -1053,8 +1053,8 @@ function createMainWindow() {
     height: validatedState.height,
     x: validatedState.x,
     y: validatedState.y,
-    minWidth: 900,
-    minHeight: 600,
+    minWidth: 380,
+    minHeight: 480,
     ...(process.platform === 'win32'
       ? {
           titleBarStyle: 'hidden',
@@ -1092,6 +1092,18 @@ function createMainWindow() {
 
   const menu = Menu.buildFromTemplate(menuTemplate);
   Menu.setApplicationMenu(menu);
+
+  // Laptop / Desktop Hardware Back-Forward Buttons & Trackpad App-Commands
+  mainWindow.on('app-command', (_e, cmd) => {
+    if (cmd === 'browser-backward') handleBack();
+    else if (cmd === 'browser-forward') handleForward();
+    else if (cmd === 'browser-refresh') handleReload();
+    else if (cmd === 'browser-home') handleHome();
+  });
+  mainWindow.on('swipe', (_e, direction) => {
+    if (direction === 'left') handleBack();
+    else if (direction === 'right') handleForward();
+  });
 
   mainWindow.loadFile(path.join(__dirname, 'src', 'index.html'));
 
@@ -1858,6 +1870,93 @@ function setupWebContentsEvents(tabObj) {
   } catch (_) {}
   wc.on('zoom-changed', (_event, zoomDirection) => {
     stepTabZoom(tabObj, zoomDirection === 'in' ? 1 : -1);
+  });
+
+  // Global Keyboard & Laptop Navigation Shortcuts inside WebContentsView
+  wc.on('before-input-event', (event, input) => {
+    if (input.type !== 'keyDown') return;
+    const isCtrl = Boolean(input.control || input.meta);
+    const key = String(input.key || '').toLowerCase();
+
+    if (input.key === 'BrowserBack' || (input.alt && input.key === 'ArrowLeft')) {
+      event.preventDefault();
+      handleBack();
+    } else if (input.key === 'BrowserForward' || (input.alt && input.key === 'ArrowRight')) {
+      event.preventDefault();
+      handleForward();
+    } else if (input.key === 'F5' || (isCtrl && !input.alt && !input.shift && key === 'r')) {
+      event.preventDefault();
+      handleReload();
+    } else if (input.key === 'F11') {
+      event.preventDefault();
+      if (mainWindow && !mainWindow.isDestroyed()) mainWindow.setFullScreen(!mainWindow.isFullScreen());
+    } else if (isCtrl && input.shift && key === 't') {
+      event.preventDefault();
+      const last = closedTabsStack.pop();
+      if (last && last.url) {
+        createTab(last.url, { workspaceId: last.workspaceId || 'personal', isPinned: !!last.isPinned, activate: true });
+      }
+    } else if (isCtrl && !input.shift && !input.alt && key === 't') {
+      event.preventDefault();
+      createTab('staunt://newtab', { workspaceId: tabObj.workspaceId || 'personal', activate: true });
+    } else if (isCtrl && !input.shift && !input.alt && key === 'w') {
+      event.preventDefault();
+      closeTab(tabObj.id);
+    } else if (isCtrl && !input.alt && (key === 'l' || key === 'k')) {
+      event.preventDefault();
+      if (mainWindow && !mainWindow.isDestroyed()) {
+        mainWindow.webContents.focus();
+        mainWindow.webContents.send(key === 'k' ? 'toggle-command-palette' : 'focus-address-bar');
+      }
+    }
+  });
+
+  // Inject Two-Finger Trackpad Swipe Back/Forward + Mouse Side-Button Gesture Bridge
+  wc.on('dom-ready', () => {
+    if (wc.isDestroyed()) return;
+    wc.executeJavaScript(`(() => {
+      if (window.__stauntGestureBridge) return;
+      window.__stauntGestureBridge = true;
+      let accX = 0, resetTimer = null, pill = null;
+      function showPill(label, side) {
+        if (!pill) {
+          pill = document.createElement('div');
+          pill.style.cssText = 'position:fixed;top:50%;transform:translateY(-50%);z-index:2147483647;padding:10px 16px;border-radius:999px;background:rgba(15,23,42,0.88);color:#e2b86f;border:1px solid rgba(212,163,89,0.45);font:600 13px/1 system-ui,sans-serif;backdrop-filter:blur(14px);box-shadow:0 10px 28px rgba(0,0,0,0.4);pointer-events:none;transition:opacity 0.16s ease;';
+          document.documentElement.appendChild(pill);
+        }
+        pill.textContent = label;
+        pill.style.left = side === 'left' ? '18px' : 'auto';
+        pill.style.right = side === 'right' ? '18px' : 'auto';
+        pill.style.opacity = '1';
+      }
+      function hidePill() { if (pill) pill.style.opacity = '0'; }
+      window.addEventListener('wheel', (e) => {
+        if (Math.abs(e.deltaX) <= Math.abs(e.deltaY) * 1.6 || Math.abs(e.deltaX) < 4) return;
+        const scroller = document.scrollingElement || document.documentElement;
+        const atLeft = scroller.scrollLeft <= 1;
+        const atRight = scroller.scrollLeft + scroller.clientWidth >= scroller.scrollWidth - 2;
+        if ((e.deltaX < 0 && atLeft) || (e.deltaX > 0 && atRight)) {
+          accX += e.deltaX;
+          clearTimeout(resetTimer);
+          resetTimer = setTimeout(() => { accX = 0; hidePill(); }, 240);
+          if (accX <= -45) showPill('← Back', 'left');
+          else if (accX >= 45) showPill('Forward →', 'right');
+          if (accX <= -140) {
+            accX = 0; hidePill();
+            window.history.back();
+          } else if (accX >= 140) {
+            accX = 0; hidePill();
+            window.history.forward();
+          }
+        } else {
+          accX = 0; hidePill();
+        }
+      }, { passive: true });
+      window.addEventListener('mouseup', (e) => {
+        if (e.button === 3) { e.preventDefault(); window.history.back(); }
+        else if (e.button === 4) { e.preventDefault(); window.history.forward(); }
+      });
+    })();`).catch(() => {});
   });
 
   // Navigation Guard & Protocol Armor

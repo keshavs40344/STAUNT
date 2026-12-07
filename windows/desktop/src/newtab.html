@@ -1395,6 +1395,122 @@
       font-weight: 500 !important;
       letter-spacing: 0.01em;
     }
+
+    /* Futuristic Quick-Tools Productivity Dock & Adaptive Device Layout */
+    .futuristic-tools-dock {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      flex-wrap: wrap;
+      margin-top: 18px;
+    }
+    .tool-pill-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      height: 32px;
+      padding: 0 13px;
+      border-radius: 999px;
+      font-size: 0.76rem;
+      font-weight: 600;
+      cursor: pointer;
+      border: 1px solid var(--border-subtle);
+      background: var(--chip-bg);
+      color: var(--chip-text);
+      backdrop-filter: blur(14px);
+      transition: all 0.16s ease;
+    }
+    .tool-pill-btn:hover, .tool-pill-btn.active {
+      border-color: rgba(212, 163, 89, 0.65);
+      background: rgba(212, 163, 89, 0.16);
+      color: var(--text-main);
+      transform: translateY(-1px);
+    }
+    .tool-drawer {
+      display: none;
+      width: 100%;
+      max-width: 560px;
+      margin: 12px auto 0;
+      padding: 14px 16px;
+      border-radius: 16px;
+      border: 1px solid var(--border-subtle);
+      background: var(--bg-surface-elevated);
+      backdrop-filter: blur(22px);
+      box-shadow: 0 14px 34px rgba(0, 0, 0, 0.22);
+    }
+    .tool-drawer.open { display: block; }
+    .tool-drawer-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 10px;
+      font-size: 0.84rem;
+      font-weight: 700;
+      color: var(--accent-gold);
+    }
+    .tool-textarea {
+      width: 100%;
+      min-height: 92px;
+      border-radius: 10px;
+      padding: 10px 12px;
+      border: 1px solid var(--border-subtle);
+      background: var(--bg-base);
+      color: var(--text-main);
+      font-family: inherit;
+      font-size: 0.84rem;
+      resize: vertical;
+      outline: none;
+    }
+    .tool-textarea:focus { border-color: var(--accent-gold); }
+    .calc-input {
+      width: 100%;
+      height: 38px;
+      border-radius: 10px;
+      padding: 0 12px;
+      border: 1px solid var(--border-subtle);
+      background: var(--bg-base);
+      color: var(--text-main);
+      font-size: 0.9rem;
+      outline: none;
+    }
+    .calc-result {
+      margin-top: 8px;
+      font-size: 1.05rem;
+      font-weight: 700;
+      color: var(--accent-gold);
+    }
+
+    /* Universal Adaptive Fit Across Narrow Split-Screen, Laptop, Tablet & 4K */
+    @media (max-width: 760px) {
+      .left-rail {
+        width: 0 !important;
+        min-width: 0 !important;
+        padding: 0 !important;
+        overflow: hidden !important;
+        border-right: none !important;
+      }
+      .main-viewport {
+        margin-left: 0 !important;
+        width: 100% !important;
+      }
+      .top-summary-bar {
+        padding: 10px 14px !important;
+        gap: 8px !important;
+      }
+      .climate-pill, .top-datetime {
+        display: none !important;
+      }
+    }
+    @media (max-width: 480px) {
+      .brand-title { font-size: 2.15rem !important; }
+      .search-pill-form { height: 48px !important; }
+      .shortcuts-grid {
+        grid-template-columns: repeat(4, minmax(64px, 76px)) !important;
+        gap: 12px 8px !important;
+      }
+      .shortcut-tile { width: auto !important; }
+    }
   </style>
 </head>
 <body>
@@ -1677,6 +1793,21 @@
 
           </div>
         </aside>
+
+        <!-- Futuristic Productivity Tools Dock -->
+        <div class="futuristic-tools-dock" id="futuristicToolsDock">
+          <button type="button" class="tool-pill-btn" data-tool="notes">📝 Quick Notes</button>
+          <button type="button" class="tool-pill-btn" data-tool="calc">🧮 Smart Calc</button>
+          <button type="button" class="tool-pill-btn" data-tool="timer">⏱️ Focus 25m</button>
+          <button type="button" class="tool-pill-btn" data-tool="gestures">🖐️ Gestures</button>
+        </div>
+        <div class="tool-drawer" id="toolDrawer">
+          <div class="tool-drawer-head">
+            <span id="toolDrawerTitle">Quick Notes</span>
+            <button type="button" id="toolDrawerClose" style="background:none;border:none;color:var(--text-muted);cursor:pointer;font-size:14px;">✕</button>
+          </div>
+          <div id="toolDrawerBody"></div>
+        </div>
 
       </div>
 
@@ -2157,6 +2288,171 @@
     if (searchInput) {
       setTimeout(() => searchInput.focus(), 60);
     }
+
+    // Futuristic Quick-Tools Productivity Dock
+    (function initQuickToolsDock() {
+      const dock = document.getElementById('futuristicToolsDock');
+      const drawer = document.getElementById('toolDrawer');
+      const titleEl = document.getElementById('toolDrawerTitle');
+      const bodyEl = document.getElementById('toolDrawerBody');
+      const closeBtn = document.getElementById('toolDrawerClose');
+      if (!dock || !drawer || !titleEl || !bodyEl) return;
+
+      let activeTool = null;
+      let timerInterval = null;
+      let timerRemaining = 25 * 60;
+      let timerRunning = false;
+
+      function safeMathEval(expr) {
+        const cleaned = String(expr || '').replace(/[^0-9+\-*/().%\s]/g, '');
+        if (!cleaned.trim()) return '';
+        let pos = 0;
+        const skipWs = () => { while (pos < cleaned.length && cleaned[pos] === ' ') pos++; };
+        const parseExpr = () => {
+          let val = parseTerm();
+          while (true) {
+            skipWs();
+            if (cleaned[pos] === '+') { pos++; val += parseTerm(); }
+            else if (cleaned[pos] === '-') { pos++; val -= parseTerm(); }
+            else break;
+          }
+          return val;
+        };
+        const parseTerm = () => {
+          let val = parseFactor();
+          while (true) {
+            skipWs();
+            if (cleaned[pos] === '*') { pos++; val *= parseFactor(); }
+            else if (cleaned[pos] === '/') { pos++; val /= parseFactor(); }
+            else if (cleaned[pos] === '%') { pos++; val %= parseFactor(); }
+            else break;
+          }
+          return val;
+        };
+        const parseFactor = () => {
+          skipWs();
+          if (cleaned[pos] === '(') {
+            pos++;
+            const v = parseExpr();
+            skipWs();
+            if (cleaned[pos] === ')') pos++;
+            return v;
+          }
+          if (cleaned[pos] === '-') { pos++; return -parseFactor(); }
+          const start = pos;
+          while (pos < cleaned.length && /[0-9.]/.test(cleaned[pos])) pos++;
+          if (start === pos) throw new Error('Invalid');
+          return parseFloat(cleaned.slice(start, pos));
+        };
+        const res = parseExpr();
+        skipWs();
+        if (pos !== cleaned.length || !Number.isFinite(res)) return 'Invalid expression';
+        return Number.isInteger(res) ? String(res) : String(Number(res.toFixed(6)));
+      }
+
+      function renderTool(tool) {
+        bodyEl.innerHTML = '';
+        if (tool === 'notes') {
+          titleEl.textContent = '📝 Quick Notes (Auto-Saved Locally)';
+          const ta = document.createElement('textarea');
+          ta.className = 'tool-textarea';
+          ta.placeholder = 'Jot down links, ideas, or tasks... saved automatically on this device.';
+          ta.value = localStorage.getItem('staunt_quick_notes') || '';
+          ta.addEventListener('input', () => localStorage.setItem('staunt_quick_notes', ta.value));
+          bodyEl.appendChild(ta);
+        } else if (tool === 'calc') {
+          titleEl.textContent = '🧮 Smart Calculator';
+          const inp = document.createElement('input');
+          inp.className = 'calc-input';
+          inp.placeholder = 'Type e.g. (1250 * 1.18) + 450';
+          const out = document.createElement('div');
+          out.className = 'calc-result';
+          out.textContent = '= 0';
+          inp.addEventListener('input', () => {
+            try { out.textContent = inp.value.trim() ? ('= ' + safeMathEval(inp.value)) : '= 0'; }
+            catch (_) { out.textContent = 'Check expression'; }
+          });
+          bodyEl.appendChild(inp);
+          bodyEl.appendChild(out);
+          setTimeout(() => inp.focus(), 20);
+        } else if (tool === 'timer') {
+          titleEl.textContent = '⏱️ Deep Focus Timer (25m)';
+          const display = document.createElement('div');
+          display.className = 'calc-result';
+          display.style.fontSize = '1.8rem';
+          const fmt = (sec) => String(Math.floor(sec / 60)).padStart(2, '0') + ':' + String(sec % 60).padStart(2, '0');
+          display.textContent = fmt(timerRemaining);
+          const row = document.createElement('div');
+          row.style.cssText = 'display:flex;gap:8px;margin-top:10px;';
+          const toggle = document.createElement('button');
+          toggle.className = 'tool-pill-btn active';
+          toggle.textContent = timerRunning ? 'Pause' : 'Start Focus';
+          const reset = document.createElement('button');
+          reset.className = 'tool-pill-btn';
+          reset.textContent = 'Reset 25:00';
+          toggle.onclick = () => {
+            if (timerRunning) {
+              clearInterval(timerInterval);
+              timerRunning = false;
+              toggle.textContent = 'Resume';
+            } else {
+              timerRunning = true;
+              toggle.textContent = 'Pause';
+              timerInterval = setInterval(() => {
+                if (timerRemaining > 0) timerRemaining--;
+                else { clearInterval(timerInterval); timerRunning = false; toggle.textContent = 'Done!'; }
+                display.textContent = fmt(timerRemaining);
+              }, 1000);
+            }
+          };
+          reset.onclick = () => {
+            clearInterval(timerInterval);
+            timerRunning = false;
+            timerRemaining = 25 * 60;
+            display.textContent = fmt(timerRemaining);
+            toggle.textContent = 'Start Focus';
+          };
+          row.appendChild(toggle);
+          row.appendChild(reset);
+          bodyEl.appendChild(display);
+          bodyEl.appendChild(row);
+        } else if (tool === 'gestures') {
+          titleEl.textContent = '🖐️ Laptop & Desktop Gestures & Shortcuts';
+          const info = document.createElement('div');
+          info.style.cssText = 'font-size:0.82rem;line-height:1.65;color:var(--text-muted);';
+          info.innerHTML =
+            '<div><strong style="color:var(--text-main);">Two-Finger Trackpad Swipe Left/Right:</strong> Go Back / Forward across any page</div>' +
+            '<div><strong style="color:var(--text-main);">Laptop / Mouse Back & Forward Buttons:</strong> Full hardware navigation support</div>' +
+            '<div><strong style="color:var(--text-main);">Ctrl + K / Ctrl + L:</strong> Command Palette / Focus Address Bar</div>' +
+            '<div><strong style="color:var(--text-main);">Ctrl + Shift + T:</strong> Reopen Last Closed Tab &nbsp;•&nbsp; <strong style="color:var(--text-main);">F11:</strong> Fullscreen</div>';
+          bodyEl.appendChild(info);
+        }
+      }
+
+      dock.querySelectorAll('.tool-pill-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const t = btn.getAttribute('data-tool');
+          if (activeTool === t && drawer.classList.contains('open')) {
+            drawer.classList.remove('open');
+            btn.classList.remove('active');
+            activeTool = null;
+            return;
+          }
+          dock.querySelectorAll('.tool-pill-btn').forEach(b => b.classList.remove('active'));
+          btn.classList.add('active');
+          activeTool = t;
+          renderTool(t);
+          drawer.classList.add('open');
+        });
+      });
+      if (closeBtn) {
+        closeBtn.addEventListener('click', () => {
+          drawer.classList.remove('open');
+          dock.querySelectorAll('.tool-pill-btn').forEach(b => b.classList.remove('active'));
+          activeTool = null;
+        });
+      }
+    })();
   </script>
 </body>
 </html>
