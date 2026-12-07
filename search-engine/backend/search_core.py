@@ -2,10 +2,12 @@ import os
 import re
 import json
 import time
+import base64
 import logging
 import html
 import urllib.parse
 import concurrent.futures
+import xml.etree.ElementTree as ET
 import requests
 from dotenv import load_dotenv
 
@@ -298,14 +300,114 @@ def search_wikipedia_fallback(query, max_results=6):
     return {"results": [], "images": [], "provider": "failed"}
 
 
-def execute_web_query(query, max_results=8, topic="general", include_images=True, time_range=None, allow_wiki_fallback=True):
+def _decode_bing_url(raw_href):
+    """Decode Bing /ck/a redirect URLs (u=a1<base64>) into the direct destination URL."""
+    if not raw_href:
+        return ""
+    if "bing.com/ck/a" in raw_href:
+        try:
+            parsed = urllib.parse.urlparse(raw_href)
+            params = urllib.parse.parse_qs(parsed.query)
+            u_val = params.get("u", [""])[0]
+            if u_val.startswith("a1") and len(u_val) > 2:
+                b64 = u_val[2:]
+                pad = "=" * ((4 - len(b64) % 4) % 4)
+                decoded = base64.urlsafe_b64decode(b64 + pad).decode("utf-8", errors="ignore")
+                if decoded.startswith(("http://", "https://")):
+                    return decoded
+        except Exception:
+            pass
+    return raw_href
+
+
+def search_bing_raw(query, max_results=12, time_range=None):
+    """Primary zero-auth open-web search using Bing HTML parsing."""
+    results = []
+    start_ts = time.perf_counter()
+    headers = {
+        "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36",
+        "Accept": "text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8",
+        "Accept-Language": "en-US,en;q=0.9",
+    }
+    try:
+        from bs4 import BeautifulSoup
+        url = f"https://www.bing.com/search?q={urllib.parse.quote(query)}&count={min(max(max_results, 10), 20)}"
+        if time_range == "day":
+            url += "&filters=ex1%3a%22ez1%22"
+        elif time_range == "week":
+            url += "&filters=ex1%3a%22ez2%22"
+        elif time_range == "month":
+            url += "&filters=ex1%3a%22ez3%22"
+
+        resp = http_session.get(url, headers=headers, timeout=(1.5, 3.2))
+        if resp.status_code == 200 and len(resp.text) > 1500:
+            soup = BeautifulSoup(resp.text, "html.parser")
+            for li in soup.select("li.b_algo"):
+                a_tag = li.select_one("h2 a")
+                if not a_tag:
+                    continue
+                title = html.unescape(a_tag.get_text(" ", strip=True))
+                dest_url = _decode_bing_url(a_tag.get("href", ""))
+                if not dest_url.startswith(("http://", "https://")):
+                    continue
+                domain = urllib.parse.urlparse(dest_url).netloc.replace("www.", "")
+                if not domain or "bing.com" in domain or "microsoft.com/en-us/bing" in dest_url:
+                    continue
+                p_tag = li.select_one(".b_caption p") or li.select_one("p")
+                snippet = safe_snippet(html.unescape(p_tag.get_text(" ", strip=True))) if p_tag else ""
+                results.append({
+                    "title": title,
+                    "url": dest_url,
+                    "snippet": snippet,
+                    "domain": domain,
+                    "favicon": f"https://www.google.com/s2/favicons?domain={domain}&sz=64",
+                    "source": "bing_web",
+                })
+                if len(results) >= max_results:
+                    break
+    except Exception as e:
+        elapsed_ms = int((time.perf_counter() - start_ts) * 1000)
+        logger.warning(f"[PROVIDER_FAIL] provider=Bing error={type(e).__name__} elapsed={elapsed_ms}ms")
+    return {"results": results, "images": [], "provider": "bing_web"}
+
+
+def search_google_news_rss(query, max_results=6):
+    """Zero-auth open-web news & articles via Google News RSS."""
+    results = []
+    try:
+        url = f"https://news.google.com/rss/search?q={urllib.parse.quote(query)}&hl=en-IN&gl=IN&ceid=IN:en"
+        resp = http_session.get(url, headers={"User-Agent": "Mozilla/5.0"}, timeout=(1.2, 2.8))
+        if resp.status_code == 200 and "<item>" in resp.text:
+            root = ET.fromstring(resp.text)
+            for item in root.findall(".//item")[:max_results]:
+                raw_title = html.unescape(item.findtext("title") or "").strip()
+                link = (item.findtext("link") or "").strip()
+                source_el = item.find("source")
+                source_name = source_el.text.strip() if (source_el is not None and source_el.text) else "News"
+                source_url = source_el.attrib.get("url", "") if source_el is not None else ""
+                domain = urllib.parse.urlparse(source_url).netloc.replace("www.", "") if source_url else "news.google.com"
+                pub_date = (item.findtext("pubDate") or "")[:16]
+                if raw_title and link:
+                    results.append({
+                        "title": raw_title,
+                        "url": link,
+                        "snippet": f"{source_name} — {pub_date}".strip(" —"),
+                        "domain": domain,
+                        "favicon": f"https://www.google.com/s2/favicons?domain={domain}&sz=64",
+                        "published_date": pub_date,
+                        "source": "google_news",
+                    })
+    except Exception as e:
+        logger.warning(f"[PROVIDER_FAIL] provider=GoogleNewsRSS error={type(e).__name__}")
+    return {"results": results, "images": [], "provider": "google_news"}
+
+
+def execute_web_query(query, max_results=12, topic="general", include_images=True, time_range=None, allow_wiki_fallback=True):
     """
     Execute multi-provider search with independent bounded non-blocking execution:
-    - Runs Tavily and DuckDuckGo concurrently using persistent thread pool
+    - Runs Bing Web, DuckDuckGo, Google News RSS (and Tavily if configured) concurrently
     - Collects available results within 3.5s deadline
-    - Discards incomplete providers without hanging
-    - Guarantees partial results if at least one provider succeeds
-    - Automatically falls back to Wikipedia knowledge index if commercial providers fail and allow_wiki_fallback is True
+    - Ensures rich, diverse open-web results (never Wikipedia-only unless all web providers fail)
     """
     q_lower = query.lower()
     if any(k in q_lower for k in ["news", "today", "latest", "breaking", "update", "headline"]):
@@ -313,7 +415,9 @@ def execute_web_query(query, max_results=8, topic="general", include_images=True
 
     tav_results = []
     tav_images = []
+    bing_results = []
     ddg_results = []
+    news_results = []
 
     active_futures = []
     if TAVILY_API_KEY:
@@ -321,60 +425,58 @@ def execute_web_query(query, max_results=8, topic="general", include_images=True
             search_tavily_raw, query, "basic", max_results, topic, include_images, time_range
         ))
     active_futures.append(ASYNC_POOL.submit(
+        search_bing_raw, query, max_results, time_range
+    ))
+    active_futures.append(ASYNC_POOL.submit(
         search_duckduckgo_raw, query, max_results, time_range
     ))
+    active_futures.append(ASYNC_POOL.submit(
+        search_google_news_rss, query, 5 if topic == "news" else 3
+    ))
 
-    # High-speed bounded wait: return as soon as first provider completes with results.
-    # Primary wait: 3.5s (allows full TLS + HTTP response without premature abort)
     done, not_done = concurrent.futures.wait(
         active_futures,
         timeout=3.5,
-        return_when=concurrent.futures.FIRST_COMPLETED if len(active_futures) > 1 else concurrent.futures.ALL_COMPLETED
+        return_when=concurrent.futures.ALL_COMPLETED
     )
     for f in done:
         try:
             res = f.result(timeout=0.05)
             if res and res.get("results"):
-                if res.get("provider") == "tavily":
+                prov = res.get("provider")
+                if prov == "tavily":
                     tav_results = res.get("results", [])
                     tav_images = res.get("images", [])
-                elif res.get("provider") == "duckduckgo":
+                elif prov == "bing_web":
+                    bing_results = res.get("results", [])
+                elif prov == "duckduckgo":
                     ddg_results = res.get("results", [])
+                elif prov == "google_news":
+                    news_results = res.get("results", [])
         except Exception:
             pass
 
-    # Backup: if primary returned < 4 results and other is pending, wait briefly
-    if (len(tav_results) + len(ddg_results)) < 4 and not_done:
-        done_rest, _ = concurrent.futures.wait(not_done, timeout=1.0)
-        for f in done_rest:
-            try:
-                res = f.result(timeout=0.05)
-                if res and res.get("results"):
-                    if res.get("provider") == "tavily":
-                        tav_results = res.get("results", [])
-                        tav_images = res.get("images", [])
-                    elif res.get("provider") == "duckduckgo":
-                        ddg_results = res.get("results", [])
-            except Exception:
-                pass
-
-    # Combine available results and deduplicate
-    combined = tav_results + ddg_results
+    # Interleave diverse open-web providers so no single domain dominates
+    if topic == "news":
+        combined = news_results + bing_results + tav_results + ddg_results
+    else:
+        combined = tav_results + bing_results + ddg_results + news_results
     deduped = deduplicate_results(combined)[:max_results]
 
     active_provider = "none"
-    if tav_results and ddg_results:
+    providers_used = [p for p, r in [("tavily", tav_results), ("bing", bing_results), ("duckduckgo", ddg_results), ("google_news", news_results)] if r]
+    if len(providers_used) > 1:
         active_provider = "multi_provider"
-    elif tav_results:
-        active_provider = "tavily"
-    elif ddg_results:
-        active_provider = "duckduckgo"
-    elif allow_wiki_fallback:
-        # Zero-auth resilient fallback: Wikipedia API (Only for general web/informational queries)
-        wiki_fallback = search_wikipedia_fallback(query, max_results=max_results)
+    elif providers_used:
+        active_provider = providers_used[0]
+
+    # Only fall back to Wikipedia if open-web providers returned fewer than 4 results
+    if len(deduped) < 4 and allow_wiki_fallback:
+        wiki_fallback = search_wikipedia_fallback(query, max_results=max(4, max_results - len(deduped)))
         if wiki_fallback.get("results"):
-            deduped = wiki_fallback.get("results", [])
-            active_provider = "wikipedia_fallback"
+            deduped = deduplicate_results(deduped + wiki_fallback.get("results", []))[:max_results]
+            if active_provider == "none":
+                active_provider = "wikipedia_fallback"
 
     if not deduped:
         clean_q = query.strip()
