@@ -1219,6 +1219,182 @@
         transition-duration: 0.01ms !important;
       }
     }
+
+    /* ==========================================================================
+       ULTRA-REALISTIC FLAGSHIP STUDIO POLISH (Midnight Slate & Warm Cloud)
+       ========================================================================== */
+    .bg-plain-layer {
+      background:
+        radial-gradient(ellipse 75% 55% at 50% 8%, rgba(212, 163, 89, 0.07), transparent 65%),
+        radial-gradient(ellipse 65% 50% at 50% 0%, rgba(56, 189, 248, 0.04), transparent 60%),
+        linear-gradient(180deg, #070b14 0%, #0b1120 52%, #0e1628 100%) !important;
+    }
+    [data-theme="light"] .bg-plain-layer {
+      background:
+        radial-gradient(ellipse 75% 55% at 50% 6%, rgba(255, 255, 255, 0.85), transparent 62%),
+        radial-gradient(ellipse 60% 45% at 50% 100%, rgba(212, 163, 89, 0.06), transparent 65%),
+        linear-gradient(180deg, #f7f4ee 0%, #f1ece2 55%, #eae3d5 100%) !important;
+    }
+
+    /* Seamless Frosted Left Rail */
+    .left-rail {
+      background: rgba(9, 13, 24, 0.72) !important;
+      backdrop-filter: blur(24px) saturate(160%) !important;
+      -webkit-backdrop-filter: blur(24px) saturate(160%) !important;
+      border-right: 1px solid rgba(255, 255, 255, 0.06) !important;
+      box-shadow: inset -1px 0 0 rgba(255, 255, 255, 0.03);
+    }
+    [data-theme="light"] .left-rail {
+      background: rgba(248, 245, 239, 0.78) !important;
+      border-right: 1px solid rgba(28, 25, 23, 0.07) !important;
+      box-shadow: inset -1px 0 0 rgba(255, 255, 255, 0.7);
+    }
+    .rail-item {
+      border-radius: 10px !important;
+      transition: background 0.16s ease, color 0.16s ease, transform 0.16s ease !important;
+    }
+    .rail-item.active {
+      background: linear-gradient(90deg, rgba(212, 163, 89, 0.18), rgba(212, 163, 89, 0.06)) !important;
+      box-shadow: inset 2.5px 0 0 #d4a359, inset 0 1px 0 rgba(255, 255, 255, 0.06) !important;
+    }
+
+    /* Top Bar Glass Pills */
+    .climate-pill,
+    .header-icon-btn,
+    .header-signin-link {
+      backdrop-filter: blur(16px) !important;
+      -webkit-backdrop-filter: blur(16px) !important;
+      border-radius: 999px !important;
+      transition: all 0.18s ease !important;
+    }
+    [data-theme="dark"] .climate-pill,
+    [data-theme="dark"] .header-icon-btn,
+    [data-theme="dark"] .header-signin-link {
+      background: rgba(255, 255, 255, 0.045) !important;
+      border: 1px solid rgba(255, 255, 255, 0.09) !important;
+      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.06), 0 4px 14px rgba(0, 0, 0, 0.22) !important;
+    }
+    [data-theme="light"] .climate-pill,
+    [data-theme="light"] .header-icon-btn,
+    [data-theme="light"] .header-signin-link {
+      background: rgba(255, 255, 255, 0.78) !important;
+      border: 1px solid rgba(28, 25, 23, 0.08) !important;
+      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.9), 0 4px 12px rgba(28, 25, 23, 0.05) !important;
+    }
+    .header-signin-link:hover {
+      border-color: rgba(212, 163, 89, 0.55) !important;
+      transform: translateY(-1px);
+    }
+
+    /* Editorial Wordmark & Tagline */
+    .brand-title {
+      letter-spacing: 0.20em !important;
+      font-weight: 750 !important;
+      text-shadow: 0 10px 30px rgba(0, 0, 0, 0.25);
+    }
+    [data-theme="light"] .brand-title {
+      color: #18181b !important;
+      text-shadow: 0 2px 12px rgba(28, 25, 23, 0.06);
+    }
+    .brand-tagline {
+      font-size: 0.78rem !important;
+      letter-spacing: 0.14em !important;
+      text-transform: uppercase !important;
+      opacity: 0.72 !important;
+      margin-top: 6px !important;
+    }
+
+    /* Modern Glass Squircle Search Dock */
+    .search-pill-form {
+      border-radius: 16px !important;
+      height: 54px !important;
+      border-width: 1px !important;
+      backdrop-filter: blur(22px) saturate(150%) !important;
+      -webkit-backdrop-filter: blur(22px) saturate(150%) !important;
+      transition: border-color 0.2s ease, box-shadow 0.2s ease, transform 0.2s ease !important;
+    }
+    [data-theme="dark"] .search-pill-form {
+      background: rgba(17, 24, 39, 0.78) !important;
+      border-color: rgba(255, 255, 255, 0.12) !important;
+      box-shadow:
+        inset 0 1px 0 rgba(255, 255, 255, 0.08),
+        0 20px 44px rgba(0, 0, 0, 0.42),
+        0 4px 12px rgba(0, 0, 0, 0.22) !important;
+    }
+    [data-theme="light"] .search-pill-form {
+      background: rgba(255, 255, 255, 0.92) !important;
+      border-color: rgba(28, 25, 23, 0.11) !important;
+      box-shadow:
+        inset 0 1px 0 rgba(255, 255, 255, 1),
+        0 18px 38px rgba(28, 25, 23, 0.08),
+        0 3px 10px rgba(28, 25, 23, 0.04) !important;
+    }
+    .search-pill-form:focus-within {
+      border-color: rgba(212, 163, 89, 0.75) !important;
+      box-shadow:
+        inset 0 1px 0 rgba(255, 255, 255, 0.12),
+        0 0 0 3px rgba(212, 163, 89, 0.18),
+        0 22px 48px rgba(0, 0, 0, 0.28) !important;
+    }
+    .search-go-btn {
+      border-radius: 11px !important;
+      background: linear-gradient(135deg, #e2b86f 0%, #c6913d 100%) !important;
+      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.35), 0 4px 12px rgba(198, 145, 61, 0.3) !important;
+      transition: transform 0.15s ease, filter 0.15s ease !important;
+    }
+    .search-go-btn:hover {
+      filter: brightness(1.06);
+      transform: translateY(-1px);
+    }
+
+    /* Refined Topic Pills */
+    .suggestion-chip {
+      height: 30px !important;
+      padding: 0 14px !important;
+      border-radius: 999px !important;
+      font-size: 0.77rem !important;
+      backdrop-filter: blur(12px);
+      transition: all 0.16s ease !important;
+    }
+    [data-theme="dark"] .suggestion-chip {
+      background: rgba(255, 255, 255, 0.045) !important;
+      border-color: rgba(255, 255, 255, 0.09) !important;
+      color: #cbd5e1 !important;
+    }
+    [data-theme="light"] .suggestion-chip {
+      background: rgba(255, 255, 255, 0.72) !important;
+      border-color: rgba(28, 25, 23, 0.08) !important;
+      color: #44403c !important;
+      box-shadow: 0 2px 6px rgba(28, 25, 23, 0.04);
+    }
+    .suggestion-chip:hover {
+      border-color: rgba(212, 163, 89, 0.6) !important;
+      background: rgba(212, 163, 89, 0.14) !important;
+      transform: translateY(-1px);
+    }
+
+    /* Tactile Shortcut Squircles */
+    .shortcut-tile {
+      transition: transform 0.18s cubic-bezier(0.22, 1, 0.36, 1) !important;
+    }
+    .shortcut-tile:hover {
+      transform: translateY(-3px);
+    }
+    .squircle-box {
+      border-radius: 16px !important;
+      transition: border-color 0.18s ease, box-shadow 0.18s ease, transform 0.18s ease !important;
+    }
+    [data-theme="light"] .squircle-box {
+      box-shadow: 0 10px 22px rgba(28, 25, 23, 0.07), 0 2px 6px rgba(28, 25, 23, 0.04), inset 0 1px 0 rgba(255, 255, 255, 0.8) !important;
+    }
+    [data-theme="dark"] .squircle-box {
+      box-shadow: 0 10px 24px rgba(0, 0, 0, 0.38), inset 0 1px 0 rgba(255, 255, 255, 0.12) !important;
+    }
+    .shortcut-label {
+      font-size: 0.75rem !important;
+      font-weight: 500 !important;
+      letter-spacing: 0.01em;
+    }
   </style>
 </head>
 <body>
@@ -1295,8 +1471,8 @@
       <header class="top-summary-bar">
         <!-- Session Status Pill -->
         <div class="climate-pill" id="topClimatePill">
-          <span class="climate-pin" style="color:var(--accent-gold); font-size:10px;">●</span>
-          <span id="topLocationText">Sovereign Session</span>
+          <span class="climate-pin" style="color:#22c55e; font-size:9px;">●</span>
+          <span id="topLocationText">Shield Active</span>
         </div>
 
         <!-- Clock & Date Display -->
@@ -1321,7 +1497,7 @@
           <h1 class="brand-title">
             <span>ST</span><span class="gold-triangle-a">▲</span><span>UNT</span>
           </h1>
-          <p class="brand-tagline">INDEPENDENT DESKTOP BROWSING</p>
+          <p class="brand-tagline">Private by design. Built for speed.</p>
         </div>
 
         <!-- Search Bar -->
