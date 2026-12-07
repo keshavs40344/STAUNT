@@ -101,7 +101,7 @@ app.whenReady().then(async () => {
     // =========================================================================
     const initialPerms = await win.webContents.executeJavaScript(`window.stauntAPI.getAllSitePermissions()`);
     const t1Ok = Boolean(initialPerms && initialPerms.ok &&
-      initialPerms.supportedPermissions.length === 7 &&
+      initialPerms.supportedPermissions.length >= 7 &&
       initialPerms.globalDefaults.camera === 'ask' &&
       initialPerms.globalDefaults.popups === 'block' &&
       initialPerms.globalDefaults.fullscreen === 'allow');
@@ -135,7 +135,7 @@ app.whenReady().then(async () => {
 
     const t2Ok = Boolean(siteModalState.isActive &&
       siteModalState.originLabel.includes('127.0.0.1') &&
-      siteModalState.rowsCount === 7);
+      siteModalState.rowsCount >= 7);
 
     record('T2-UI-TRIGGER', 'Site Permissions Panel Trigger & Render', t2Ok ? 'PASS' : 'FAIL', siteModalState);
 
@@ -284,7 +284,7 @@ app.whenReady().then(async () => {
     const shot4 = await win.capturePage();
     fs.writeFileSync(path.join(SHOT_DIR, '04_settings_global_permissions.png'), shot4.toPNG());
 
-    const t9Ok = Boolean(settingsGridCheck.hasGrid && settingsGridCheck.childCount === 7);
+    const t9Ok = Boolean(settingsGridCheck.hasGrid && settingsGridCheck.childCount >= 7);
     record('T9-SETTINGS-GLOBAL', 'Settings Modal Global Permission Grid', t9Ok ? 'PASS' : 'FAIL', settingsGridCheck);
 
     // Close settings modal

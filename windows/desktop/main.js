@@ -1852,7 +1852,10 @@ function setupWebContentsEvents(tabObj) {
   });
 
   // Handle Ctrl + MouseWheel / Pinch zoom events from Chromium WebContents
-  try { wc.setVisualZoomLevelLimits(1, 3); } catch (_) {}
+  try {
+    const zoomRes = wc.setVisualZoomLevelLimits(1, 3);
+    if (zoomRes && typeof zoomRes.catch === 'function') zoomRes.catch(() => {});
+  } catch (_) {}
   wc.on('zoom-changed', (_event, zoomDirection) => {
     stepTabZoom(tabObj, zoomDirection === 'in' ? 1 : -1);
   });
@@ -2364,8 +2367,8 @@ function setupWebContentsEvents(tabObj) {
     const selectedText = (params.selectionText || '').trim();
     const safeLink = params.linkURL && isSafeHttpUrl(params.linkURL) ? params.linkURL : null;
     const contextMenu = Menu.buildFromTemplate([
-      { label: 'Back', enabled: canTabGoBack(wc), click: () => wc.goBack() },
-      { label: 'Forward', enabled: canTabGoForward(wc), click: () => wc.goForward() },
+      { label: 'Back', enabled: canTabGoBack(wc), click: () => { if (wc.navigationHistory?.goBack) wc.navigationHistory.goBack(); else wc.goBack(); } },
+      { label: 'Forward', enabled: canTabGoForward(wc), click: () => { if (wc.navigationHistory?.goForward) wc.navigationHistory.goForward(); else wc.goForward(); } },
       { label: 'Reload', click: () => handleReload() },
       { type: 'separator' },
       ...(safeLink ? [

@@ -7029,8 +7029,10 @@
 
         if (permSiteSecurityBadge && permSiteSecurityIcon) {
           if (data.isSecure) {
+            const isHttpLoopback = origin.startsWith('http://');
             const certStr = data.certInfo ? ` • ${data.certInfo.protocol} (${data.certInfo.cipher})` : '';
-            permSiteSecurityBadge.textContent = (data.isIncognito ? 'Connection is secure (HTTPS) • Private Session' : 'Connection is secure (HTTPS)') + certStr;
+            const baseLabel = isHttpLoopback ? 'Local Secure Context (HTTP Loopback)' : 'Connection is secure (HTTPS)';
+            permSiteSecurityBadge.textContent = (data.isIncognito ? `${baseLabel} • Private Session` : baseLabel) + certStr;
             permSiteSecurityBadge.style.color = '#10b981';
             permSiteSecurityIcon.innerHTML = '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#10b981" stroke-width="2"><rect x="3" y="11" width="18" height="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0110 0v4"/></svg>';
           } else if (origin.startsWith('staunt://')) {
