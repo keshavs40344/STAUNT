@@ -199,3 +199,29 @@ def test_hindi_snippet_and_sitemap_ssrf():
     snip = search_validator.generate_best_snippet(hindi_body, query="भारत का संविधान", max_len=140)
     assert "संविधान" in snip, f"Hindi snippet lost query passage: {snip}"
     assert crawler.parse_sitemap("http://127.0.0.1/sitemap.xml") == []
+
+
+def test_privacy_headers_and_admin_auth_guards():
+    import server
+    client = server.app.test_client()
+
+    # 1. Privacy headers & no personal LinkedIn exposure
+    r_home = client.get("/")
+    assert r_home.status_code == 200
+    assert r_home.headers.get("Referrer-Policy") == "no-referrer"
+    assert "interest-cohort=()" in (r_home.headers.get("Permissions-Policy") or "")
+    assert b"keshav-thakur" not in r_home.data
+
+    # 2. Private endpoints must set Cache-Control: no-store and reject unauthenticated mutations
+    r_exp = client.get("/api/export")
+    assert r_exp.status_code == 401
+    assert "no-store" in (r_exp.headers.get("Cache-Control") or "")
+
+    r_pref = client.post("/api/preferences", json={"theme": "dark"})
+    assert r_pref.status_code == 401
+
+    # 3. Remote callers without DEBUG_KEY cannot access admin/crawler endpoints
+    remote_headers = {"X-Forwarded-For": "203.0.113.5"}
+    assert client.get("/api/coverage/metrics", headers=remote_headers).status_code == 403
+    assert client.get("/api/crawler/diagnostics", headers=remote_headers).status_code == 403
+    assert client.post("/api/index/compact", headers=remote_headers).status_code == 403

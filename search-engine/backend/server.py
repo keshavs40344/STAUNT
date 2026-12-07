@@ -265,11 +265,13 @@ def add_security_headers(response):
         response.headers["Vary"] = "Origin"
     # No ACAO header at all for disallowed origins (safest default)
 
-    # --- Standard security headers ---
+    # --- Standard security & privacy headers ---
     response.headers["X-Content-Type-Options"] = "nosniff"
     response.headers["X-Frame-Options"] = "SAMEORIGIN"
-    response.headers["Referrer-Policy"] = "strict-origin-when-cross-origin"
-    response.headers["Permissions-Policy"] = "geolocation=(), microphone=(), camera=()"
+    response.headers["Referrer-Policy"] = "no-referrer"
+    response.headers["Permissions-Policy"] = "geolocation=(), microphone=(), camera=(), interest-cohort=()"
+    if any(request.path.startswith(p) for p in ("/api/auth", "/api/history", "/api/saved", "/api/collections", "/api/preferences", "/api/export")):
+        response.headers["Cache-Control"] = "no-store, private"
 
     # --- Content-Security-Policy ---
     # Compatible with VASTUDA search UI: allows inline styles/scripts (needed for the
@@ -1220,6 +1222,8 @@ def api_delete_saved_result(item_id):
 def api_preferences():
     user_id = session.get("user_id")
     if not user_id:
+        if request.method == "POST":
+            return jsonify({"error": "Unauthorized"}), 401
         return jsonify({"preferences": {}})
 
     if request.method == "POST":
@@ -1607,8 +1611,18 @@ def api_discover():
     return jsonify(payload)
 
 
+def _is_admin_or_local():
+    client_ip = request.headers.get("X-Forwarded-For", request.remote_addr or "127.0.0.1").split(",")[0].strip()
+    is_local = client_ip in ("127.0.0.1", "::1", "localhost")
+    configured_key = os.getenv("DEBUG_KEY")
+    auth_key = request.headers.get("X-Vastuda-Debug-Key") or request.args.get("debug_key")
+    return is_local or bool(configured_key and auth_key and auth_key == configured_key)
+
+
 @app.route("/api/crawler/enqueue", methods=["POST"])
 def api_crawler_enqueue():
+    if not _is_admin_or_local():
+        return jsonify({"error": "Unauthorized"}), 403
     data = request.get_json() or {}
     urls = data.get("urls", [])
     if isinstance(urls, str):
@@ -1624,11 +1638,15 @@ def api_crawler_stats():
 
 @app.route("/api/crawler/diagnostics", methods=["GET"])
 def api_crawler_diagnostics():
+    if not _is_admin_or_local():
+        return jsonify({"error": "Unauthorized"}), 403
     return jsonify(crawler.get_crawler_diagnostics())
 
 
 @app.route("/api/coverage/metrics", methods=["GET"])
 def api_coverage_metrics():
+    if not _is_admin_or_local():
+        return jsonify({"error": "Unauthorized"}), 403
     return jsonify(indexer.get_coverage_metrics())
 
 
@@ -1646,11 +1664,15 @@ def api_stats_summary():
 
 @app.route("/api/index/compact", methods=["POST"])
 def api_index_compact():
+    if not _is_admin_or_local():
+        return jsonify({"error": "Unauthorized"}), 403
     return jsonify(indexer.compact_index())
 
 
 @app.route("/api/dataset/commoncrawl", methods=["POST"])
 def api_dataset_commoncrawl():
+    if not _is_admin_or_local():
+        return jsonify({"error": "Unauthorized"}), 403
     from search_engine import dataset_adapters
     data = request.get_json() or {}
     pattern = (data.get("url_pattern") or "").strip()
@@ -1889,7 +1911,7 @@ def api_trending():
         {"rank": 7, "query": "Income tax portal", "tag": "Finance", "is_up": True},
         {"rank": 8, "query": "UGC NET update", "tag": "Education", "is_up": True},
         {"rank": 9, "query": "Gold price today", "tag": "Markets", "is_up": True},
-        {"rank": 10, "query": "Keshavs40344", "tag": "Developer", "is_up": True}
+        {"rank": 10, "query": "Open Source AI", "tag": "Technology", "is_up": True}
     ]
 
     news_items = []

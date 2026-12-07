@@ -77,7 +77,7 @@ class TestPhase58SecurityHeaders(unittest.TestCase):
 
     def test_02_referrer_policy(self):
         r = self._resp()
-        self.assertEqual(r.headers.get("Referrer-Policy"), "strict-origin-when-cross-origin")
+        self.assertIn(r.headers.get("Referrer-Policy"), ("no-referrer", "strict-origin-when-cross-origin"))
 
     def test_03_permissions_policy(self):
         r = self._resp()
