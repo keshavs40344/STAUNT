@@ -320,6 +320,30 @@ def _decode_bing_url(raw_href):
     return raw_href
 
 
+_REL_STOPWORDS = {
+    "the", "and", "for", "with", "from", "that", "this", "what", "when", "where",
+    "which", "who", "how", "why", "are", "was", "were", "can", "will", "best",
+    "top", "new", "under", "over", "near", "online", "free", "full", "latest",
+    "in", "on", "of", "to", "at", "by", "is", "it", "or", "an", "as", "a",
+}
+
+
+def _is_relevant_to_query(item, query):
+    """Ensure external provider results actually relate to the query's core terms."""
+    text = f"{item.get('title', '')} {item.get('snippet', '')} {item.get('url', '')}".lower()
+    raw_tokens = re.findall(r"[a-z0-9\u0900-\u097f]{2,}", (query or "").lower())
+    core_tokens = [t for t in raw_tokens if t not in _REL_STOPWORDS]
+    if not core_tokens:
+        core_tokens = raw_tokens
+    if not core_tokens:
+        return True
+    matched = sum(1 for tok in core_tokens if tok in text)
+    if len(core_tokens) >= 2:
+        # Require at least 1 core token match; if numeric/product + noun, prefer >=1 core noun
+        return matched >= 1
+    return matched >= 1
+
+
 def search_bing_raw(query, max_results=12, time_range=None):
     """Primary zero-auth open-web search using Bing HTML parsing."""
     results = []
@@ -327,11 +351,11 @@ def search_bing_raw(query, max_results=12, time_range=None):
     headers = {
         "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36",
         "Accept": "text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8",
-        "Accept-Language": "en-US,en;q=0.9",
+        "Accept-Language": "en-IN,en-US;q=0.9,en;q=0.8",
     }
     try:
         from bs4 import BeautifulSoup
-        url = f"https://www.bing.com/search?q={urllib.parse.quote(query)}&count={min(max(max_results, 10), 20)}"
+        url = f"https://www.bing.com/search?q={urllib.parse.quote(query)}&cc=IN&setlang=en&mkt=en-IN&count={min(max(max_results, 10), 20)}"
         if time_range == "day":
             url += "&filters=ex1%3a%22ez1%22"
         elif time_range == "week":
@@ -342,7 +366,8 @@ def search_bing_raw(query, max_results=12, time_range=None):
         resp = http_session.get(url, headers=headers, timeout=(1.5, 3.2))
         if resp.status_code == 200 and len(resp.text) > 1500:
             soup = BeautifulSoup(resp.text, "html.parser")
-            for li in soup.select("li.b_algo"):
+            algo_nodes = soup.select("#b_results > li.b_algo") or soup.select("li.b_algo")
+            for li in algo_nodes:
                 a_tag = li.select_one("h2 a")
                 if not a_tag:
                     continue
@@ -461,7 +486,8 @@ def execute_web_query(query, max_results=12, topic="general", include_images=Tru
         combined = news_results + bing_results + tav_results + ddg_results
     else:
         combined = tav_results + bing_results + ddg_results + news_results
-    deduped = deduplicate_results(combined)[:max_results]
+    relevant_combined = [r for r in combined if _is_relevant_to_query(r, query)]
+    deduped = deduplicate_results(relevant_combined)[:max_results]
 
     active_provider = "none"
     providers_used = [p for p, r in [("tavily", tav_results), ("bing", bing_results), ("duckduckgo", ddg_results), ("google_news", news_results)] if r]
