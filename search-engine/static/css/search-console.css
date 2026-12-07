@@ -903,3 +903,128 @@ html[data-theme="light"] .result-card {
 html[data-theme="dark"] .result-card {
   background: rgba(15, 23, 42, 0.72) !important;
 }
+
+/* ============================================================================
+ * STAUNT SEARCH ENGINE — SMOOTH GPU-ACCELERATED ANIMATIONS & MICRO-INTERACTIONS
+ * ============================================================================ */
+@keyframes scFadeSlideUp {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes scModalPop {
+  from {
+    opacity: 0;
+    transform: scale(0.96) translateY(8px);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1) translateY(0);
+  }
+}
+
+@keyframes scPulseBeacon {
+  0%, 100% {
+    box-shadow: 0 0 0 0 rgba(16, 185, 129, 0.55);
+    transform: scale(1);
+  }
+  50% {
+    box-shadow: 0 0 0 6px rgba(16, 185, 129, 0);
+    transform: scale(1.12);
+  }
+}
+
+@keyframes scToastSlideIn {
+  from {
+    opacity: 0;
+    transform: translateX(18px) scale(0.96);
+  }
+  to {
+    opacity: 1;
+    transform: translateX(0) scale(1);
+  }
+}
+
+@keyframes scGlowSweep {
+  0%, 100% {
+    filter: drop-shadow(0 0 6px rgba(56, 189, 248, 0.35));
+  }
+  50% {
+    filter: drop-shadow(0 0 14px rgba(56, 189, 248, 0.7));
+  }
+}
+
+.home-hero {
+  animation: scFadeSlideUp 0.42s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.sc-hud-bar {
+  animation: scFadeSlideUp 0.5s cubic-bezier(0.22, 1, 0.36, 1) 0.06s both;
+}
+
+.sc-hud-pulse {
+  animation: scPulseBeacon 2.2s ease-in-out infinite;
+}
+
+.home-title .brand-accent,
+.brand-logo .brand-accent {
+  animation: scGlowSweep 3.4s ease-in-out infinite;
+}
+
+.result-card,
+.instant-calc-card,
+.sc-domain-card,
+.sc-social-strip,
+.direct-answer-card {
+  animation: scFadeSlideUp 0.32s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.result-card:nth-child(2) { animation-delay: 0.03s; }
+.result-card:nth-child(3) { animation-delay: 0.06s; }
+.result-card:nth-child(4) { animation-delay: 0.09s; }
+.result-card:nth-child(5) { animation-delay: 0.12s; }
+
+.sc-modal-overlay.active .sc-shell,
+.sc-cmd-overlay.active .sc-cmd-box {
+  animation: scModalPop 0.24s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.sc-toast {
+  animation: scToastSlideIn 0.24s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.sc-hud-btn,
+.sc-hud-chip,
+.sc-social-pill,
+.tab-btn,
+.rail-item,
+.serp-tool-btn,
+.sc-btn {
+  transition: transform 0.16s cubic-bezier(0.22, 1, 0.36, 1),
+              border-color 0.18s ease,
+              background-color 0.18s ease,
+              color 0.18s ease,
+              box-shadow 0.18s ease;
+}
+
+.sc-hud-btn:active,
+.sc-hud-chip:active,
+.sc-social-pill:active,
+.serp-tool-btn:active,
+.sc-btn:active {
+  transform: scale(0.96);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.001ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.001ms !important;
+  }
+}
