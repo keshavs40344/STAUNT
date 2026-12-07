@@ -316,20 +316,27 @@
     if (octM) return makeInstant("dev", `Decimal ${octM[1]} → Octal`, "0o" + Number(octM[1]).toString(8), `Decimal: ${octM[1]}`);
 
     if (/^(uuid|generate uuid)$/.test(low)) {
-      const id = (crypto.randomUUID ? crypto.randomUUID() : "xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx".replace(/[xy]/g, c => {
-        const r = (Math.random() * 16) | 0;
-        return (c === "x" ? r : (r & 0x3) | 0x8).toString(16);
-      }));
-      return makeInstant("dev", "Generated UUID v4", id, "Cryptographically random UUID");
+      const id = (typeof crypto !== "undefined" && crypto && typeof crypto.randomUUID === "function")
+        ? crypto.randomUUID()
+        : "xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx".replace(/[xy]/g, c => {
+            const r = (Math.random() * 16) | 0;
+            return (c === "x" ? r : (r & 0x3) | 0x8).toString(16);
+          });
+      return makeInstant("dev", "Generated UUID v4", id, "Random UUID v4");
     }
     const passM = low.match(/^(?:generate\s+)?password(?:\s+(\d+))?$/);
     if (passM) {
       const len = Math.min(64, Math.max(8, Number(passM[1] || 16)));
       const chars = "ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz23456789!@#$%^&*";
-      const arr = new Uint32Array(len);
-      crypto.getRandomValues(arr);
-      const pw = Array.from(arr, x => chars[x % chars.length]).join("");
-      return makeInstant("dev", `Random Password (${len} chars)`, pw, "Generated locally via Web Crypto");
+      let pw = "";
+      if (typeof crypto !== "undefined" && crypto && typeof crypto.getRandomValues === "function") {
+        const arr = new Uint32Array(len);
+        crypto.getRandomValues(arr);
+        pw = Array.from(arr, x => chars[x % chars.length]).join("");
+      } else {
+        for (let i = 0; i < len; i++) pw += chars[Math.floor(Math.random() * chars.length)];
+      }
+      return makeInstant("dev", `Random Password (${len} chars)`, pw, "Generated locally");
     }
 
     // 3. Color HEX
@@ -468,7 +475,7 @@
     const low = q.toLowerCase();
 
     const shaM = q.match(/^sha256\s+(.+)$/i);
-    if (shaM && crypto?.subtle) {
+    if (shaM && typeof crypto !== "undefined" && crypto && crypto.subtle && typeof TextEncoder !== "undefined") {
       const buf = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(shaM[1]));
       const hex = Array.from(new Uint8Array(buf)).map(b => b.toString(16).padStart(2, "0")).join("");
       return makeInstant("dev", `SHA-256("${shaM[1]}")`, hex, "256-bit cryptographic digest");

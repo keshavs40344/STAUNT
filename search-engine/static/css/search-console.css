@@ -1028,3 +1028,24 @@ html[data-theme="dark"] .result-card {
     transition-duration: 0.001ms !important;
   }
 }
+
+/* Cross-Device Safari, iOS & Android Safe-Area Compatibility */
+.home-large-form,
+.header-search-wrapper .search-form,
+.sc-hud-bar,
+.sc-modal-overlay {
+  -webkit-backdrop-filter: blur(14px);
+}
+.app-header {
+  padding-top: max(8px, env(safe-area-inset-top));
+}
+.sc-toast-container {
+  bottom: max(18px, env(safe-area-inset-bottom));
+}
+@media (max-width: 768px) {
+  .search-input,
+  .sc-input,
+  .sc-input-sm {
+    font-size: 16px !important; /* Prevents iOS Safari auto-zoom on focus */
+  }
+}
