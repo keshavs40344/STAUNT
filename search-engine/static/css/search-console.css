@@ -1053,11 +1053,60 @@ html[data-theme="dark"] .result-card {
 /* ============================================================================
  * ULTRA-REALISTIC STUDIO DESIGN: WARM CLOUD (LIGHT) & MIDNIGHT SLATE (DARK)
  * ============================================================================ */
+:root,
+html[data-theme="dark"] {
+  --accent: #d4a359 !important;
+  --accent-hover: #e2b86f !important;
+  --accent-light: rgba(212, 163, 89, 0.16) !important;
+  --accent-subtle: rgba(212, 163, 89, 0.09) !important;
+}
+html[data-theme="light"] {
+  --accent: #b8822e !important;
+  --accent-hover: #9e6d22 !important;
+  --accent-light: rgba(184, 130, 46, 0.12) !important;
+  --accent-subtle: rgba(184, 130, 46, 0.07) !important;
+}
+
 body,
 .app-shell,
 .content-canvas,
 .home-container {
   background-color: transparent !important;
+}
+
+.home-footer-inner {
+  max-width: 920px !important;
+  margin: 0 auto !important;
+  display: flex !important;
+  justify-content: space-between !important;
+  align-items: center !important;
+  gap: 16px !important;
+}
+.home-hero {
+  gap: 24px !important;
+}
+.home-title {
+  font-size: clamp(2.8rem, 6vw, 4.3rem) !important;
+  letter-spacing: 0.18em !important;
+  line-height: 1.05 !important;
+}
+.home-subtitle {
+  font-size: 0.96rem !important;
+  font-weight: 450 !important;
+  letter-spacing: 0.02em !important;
+}
+.home-large-form {
+  height: 58px !important;
+  padding: 6px 8px 6px 18px !important;
+  border-radius: 20px !important;
+}
+.home-large-form .search-input {
+  font-size: 15.5px !important;
+}
+.home-large-form .voice-btn,
+.home-large-form .visual-btn,
+.home-large-form .clear-btn {
+  border-radius: 12px !important;
 }
 body,
 .wallpaper-stage,
