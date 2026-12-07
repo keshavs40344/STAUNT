@@ -1511,6 +1511,100 @@
       }
       .shortcut-tile { width: auto !important; }
     }
+
+    /* ==========================================================================
+       WORKING INTERACTIVE MOTION SYSTEM (GPU Spring, Spotlight & Ripple)
+       ========================================================================== */
+    @keyframes stauntSpringIn {
+      0% { opacity: 0; transform: translateY(14px) scale(0.96); }
+      100% { opacity: 1; transform: translateY(0) scale(1); }
+    }
+    @keyframes stauntGoldPulse {
+      0%, 100% { filter: drop-shadow(0 0 6px rgba(212, 163, 89, 0.25)); }
+      50% { filter: drop-shadow(0 0 16px rgba(212, 163, 89, 0.55)); }
+    }
+    @keyframes drawerUnfold {
+      0% { opacity: 0; transform: translateY(-8px) scale(0.98); }
+      100% { opacity: 1; transform: translateY(0) scale(1); }
+    }
+    @keyframes stauntRipple {
+      0% { transform: translate(-50%, -50%) scale(0); opacity: 0.45; }
+      100% { transform: translate(-50%, -50%) scale(2.8); opacity: 0; }
+    }
+
+    .brand-wordmark-wrap {
+      animation: stauntSpringIn 0.48s cubic-bezier(0.22, 1, 0.36, 1) both;
+    }
+    .gold-triangle-a {
+      display: inline-block;
+      animation: stauntGoldPulse 3.6s ease-in-out infinite;
+    }
+    .search-box-wrap {
+      animation: stauntSpringIn 0.52s cubic-bezier(0.22, 1, 0.36, 1) 0.06s both;
+    }
+    .suggestion-chips-row {
+      animation: stauntSpringIn 0.54s cubic-bezier(0.22, 1, 0.36, 1) 0.12s both;
+    }
+    .shortcuts-grid .shortcut-tile {
+      animation: stauntSpringIn 0.48s cubic-bezier(0.22, 1, 0.36, 1) both;
+    }
+    .shortcuts-grid .shortcut-tile:nth-child(1) { animation-delay: 0.10s; }
+    .shortcuts-grid .shortcut-tile:nth-child(2) { animation-delay: 0.13s; }
+    .shortcuts-grid .shortcut-tile:nth-child(3) { animation-delay: 0.16s; }
+    .shortcuts-grid .shortcut-tile:nth-child(4) { animation-delay: 0.19s; }
+    .shortcuts-grid .shortcut-tile:nth-child(5) { animation-delay: 0.22s; }
+    .shortcuts-grid .shortcut-tile:nth-child(6) { animation-delay: 0.25s; }
+    .shortcuts-grid .shortcut-tile:nth-child(7) { animation-delay: 0.28s; }
+    .shortcuts-grid .shortcut-tile:nth-child(8) { animation-delay: 0.31s; }
+    .shortcuts-grid .shortcut-tile:nth-child(9) { animation-delay: 0.34s; }
+    .shortcuts-grid .shortcut-tile:nth-child(10) { animation-delay: 0.37s; }
+
+    .futuristic-tools-dock {
+      animation: stauntSpringIn 0.54s cubic-bezier(0.22, 1, 0.36, 1) 0.32s both;
+    }
+
+    /* Interactive Cursor Spotlight on Search Dock */
+    .search-pill-form {
+      position: relative;
+      overflow: hidden;
+    }
+    .search-pill-form::before {
+      content: "";
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+      opacity: 0;
+      transition: opacity 0.22s ease;
+      background: radial-gradient(220px circle at var(--mx, 50%) var(--my, 50%), rgba(212, 163, 89, 0.15), transparent 70%);
+    }
+    .search-pill-form:hover::before,
+    .search-pill-form:focus-within::before {
+      opacity: 1;
+    }
+
+    /* Tactile Spring Hover on Shortcuts & Tool Pills */
+    .shortcut-tile:hover .squircle-box {
+      transform: translateY(-4px) scale(1.06);
+    }
+    .shortcut-tile:active .squircle-box {
+      transform: scale(0.95);
+    }
+    .tool-drawer.open {
+      animation: drawerUnfold 0.26s cubic-bezier(0.22, 1, 0.36, 1) both;
+    }
+    .staunt-ripple-host {
+      position: relative;
+      overflow: hidden;
+    }
+    .staunt-ripple-wave {
+      position: absolute;
+      width: 64px;
+      height: 64px;
+      border-radius: 50%;
+      background: radial-gradient(circle, rgba(212, 163, 89, 0.45), rgba(212, 163, 89, 0) 70%);
+      pointer-events: none;
+      animation: stauntRipple 0.52s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+    }
   </style>
 </head>
 <body>
@@ -2452,6 +2546,30 @@
           activeTool = null;
         });
       }
+    })();
+
+    // Working Pointer Spotlight & Interactive Click Ripple Physics
+    (function initInteractiveMotion() {
+      const searchPill = document.querySelector('.search-pill-form');
+      if (searchPill) {
+        searchPill.addEventListener('pointermove', (e) => {
+          const rect = searchPill.getBoundingClientRect();
+          searchPill.style.setProperty('--mx', (e.clientX - rect.left) + 'px');
+          searchPill.style.setProperty('--my', (e.clientY - rect.top) + 'px');
+        });
+      }
+      document.querySelectorAll('.rail-item, .suggestion-chip, .tool-pill-btn, .search-go-btn').forEach(el => {
+        el.classList.add('staunt-ripple-host');
+        el.addEventListener('pointerdown', (e) => {
+          const rect = el.getBoundingClientRect();
+          const wave = document.createElement('span');
+          wave.className = 'staunt-ripple-wave';
+          wave.style.left = (e.clientX - rect.left) + 'px';
+          wave.style.top = (e.clientY - rect.top) + 'px';
+          el.appendChild(wave);
+          setTimeout(() => wave.remove(), 550);
+        });
+      });
     })();
   </script>
 </body>

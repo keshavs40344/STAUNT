@@ -1351,3 +1351,58 @@ html[data-theme="dark"] .related-link {
 #debugQueryBtn {
   display: none !important;
 }
+
+/* ============================================================================
+ * WORKING INTERACTIVE MOTION (GPU Spring, Focus Expand & SERP Stagger)
+ * ============================================================================ */
+@keyframes scSpringUp {
+  0% { opacity: 0; transform: translateY(14px) scale(0.97); }
+  100% { opacity: 1; transform: translateY(0) scale(1); }
+}
+@keyframes scGoldBreath {
+  0%, 100% { filter: drop-shadow(0 0 6px rgba(212, 163, 89, 0.22)); }
+  50% { filter: drop-shadow(0 0 18px rgba(212, 163, 89, 0.52)); }
+}
+@keyframes scSerpEnter {
+  0% { opacity: 0; transform: translateY(10px); }
+  100% { opacity: 1; transform: translateY(0); }
+}
+
+.home-logo-wrap {
+  animation: scSpringUp 0.48s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+.home-title .brand-accent {
+  display: inline-block;
+  animation: scGoldBreath 3.8s ease-in-out infinite !important;
+}
+.home-search-wrap {
+  animation: scSpringUp 0.52s cubic-bezier(0.22, 1, 0.36, 1) 0.08s both;
+}
+.home-large-form,
+.header-search-wrapper .search-form {
+  transition: transform 0.22s cubic-bezier(0.22, 1, 0.36, 1), border-color 0.22s ease, box-shadow 0.22s ease !important;
+}
+.home-large-form:focus-within {
+  transform: scale(1.014) !important;
+}
+.home-large-form .search-submit-btn:active,
+.header-search-wrapper .search-btn:active {
+  transform: scale(0.93) !important;
+}
+.result-card,
+.sc-result-card {
+  animation: scSerpEnter 0.38s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+.result-card:nth-child(1), .sc-result-card:nth-child(1) { animation-delay: 0.03s; }
+.result-card:nth-child(2), .sc-result-card:nth-child(2) { animation-delay: 0.06s; }
+.result-card:nth-child(3), .sc-result-card:nth-child(3) { animation-delay: 0.09s; }
+.result-card:nth-child(4), .sc-result-card:nth-child(4) { animation-delay: 0.12s; }
+.result-card:nth-child(5), .sc-result-card:nth-child(5) { animation-delay: 0.15s; }
+.result-card:nth-child(6), .sc-result-card:nth-child(6) { animation-delay: 0.18s; }
+.result-card:nth-child(7), .sc-result-card:nth-child(7) { animation-delay: 0.21s; }
+.result-card:nth-child(8), .sc-result-card:nth-child(8) { animation-delay: 0.24s; }
+@media (prefers-reduced-motion: reduce) {
+  .home-logo-wrap, .home-title .brand-accent, .home-search-wrap, .result-card, .sc-result-card {
+    animation: none !important;
+  }
+}
