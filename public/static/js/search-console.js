@@ -895,6 +895,16 @@
     // Launchers
     document.getElementById("headerConsoleBtn")?.addEventListener("click", () => openConsole());
     document.getElementById("navConsole")?.addEventListener("click", () => openConsole());
+    document.getElementById("hudConsoleBtn")?.addEventListener("click", () => openConsole());
+    document.getElementById("hudCmdBtn")?.addEventListener("click", openCmdPalette);
+    document.querySelectorAll(".sc-hud-chip").forEach(chip => {
+      chip.addEventListener("click", () => {
+        const q = chip.getAttribute("data-q");
+        if (q && window.STAUNT_APP?.executeSearch) {
+          window.STAUNT_APP.executeSearch(q, "all");
+        }
+      });
+    });
     document.getElementById("closeSearchConsoleBtn")?.addEventListener("click", closeConsole);
     document.getElementById("searchConsoleModal")?.addEventListener("click", (e) => {
       if (e.target.id === "searchConsoleModal") closeConsole();

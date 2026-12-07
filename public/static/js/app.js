@@ -3284,18 +3284,13 @@ document.addEventListener("DOMContentLoaded", () => {
     { key: "wp_moonlit_dunes", title: "Moonlit Dunes", url: "/static/wallpapers/wp_moonlit_dunes.webp", thumb: "/static/wallpapers/wp_moonlit_dunes_thumb.webp" }
   ];
 
-  function setStauntWallpaper(wpKey) {
-    const found = STAUNT_WALLPAPERS.find(w => w.key === wpKey) || STAUNT_WALLPAPERS[0];
-    document.documentElement.style.setProperty("--staunt-wallpaper-url", `url('${found.url}')`);
-    document.documentElement.setAttribute("data-wallpaper", found.key);
-    try {
-      localStorage.setItem("staunt_wallpaper", found.key);
-    } catch (e) {}
-
-    // Synchronize active state in Settings grid
-    document.querySelectorAll(".wp-select-card").forEach(btn => {
-      btn.classList.toggle("active", btn.getAttribute("data-wp") === found.key);
-    });
+  function setStauntWallpaper(_wpKey) {
+    document.documentElement.style.setProperty("--staunt-wallpaper-url", "none");
+    document.documentElement.setAttribute("data-wallpaper", "plain");
+    const lA = document.getElementById("wallpaperLayerA");
+    const lB = document.getElementById("wallpaperLayerB");
+    if (lA) lA.style.backgroundImage = "none";
+    if (lB) lB.style.backgroundImage = "none";
   }
 
   function initWallpaperManager() {

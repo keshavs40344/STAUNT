@@ -20,9 +20,9 @@
 </head>
 
 <body>
-  <!-- DYNAMIC WALLPAPER BACKGROUND STAGE -->
-  <div class="wallpaper-stage" id="wallpaperStage">
-    <div class="wallpaper-layer active" id="wallpaperLayerA" style="background-image: url('/static/wallpapers/himachal.svg');"></div>
+  <!-- PLAIN REALISTIC ATMOSPHERIC CANVAS (WALLPAPERS REMOVED) -->
+  <div class="wallpaper-stage staunt-plain-stage" id="wallpaperStage">
+    <div class="wallpaper-layer active" id="wallpaperLayerA"></div>
     <div class="wallpaper-layer" id="wallpaperLayerB"></div>
     <div class="wallpaper-overlay"></div>
   </div>
@@ -235,6 +235,21 @@
               <div class="suggest-box" id="suggestBoxHome"></div>
             </div>
 
+            <!-- FUTURISTIC COMMAND HUD BAR -->
+            <div class="sc-hud-bar" id="futuristicHudBar">
+              <div class="sc-hud-status">
+                <span class="sc-hud-pulse" aria-hidden="true"></span>
+                <span>STAUNT Core · Plain Mode</span>
+              </div>
+              <div class="sc-hud-actions">
+                <button type="button" class="sc-hud-btn" id="hudCmdBtn" title="Command Palette (Ctrl+K)">⌘K Palette</button>
+                <button type="button" class="sc-hud-btn" id="hudConsoleBtn" title="Search Console (Alt+C)">&gt;_ Console</button>
+                <button type="button" class="sc-hud-chip" data-q="gst 1000 18%">gst 1000 18%</button>
+                <button type="button" class="sc-hud-chip" data-q="cidr 192.168.1.0/24">cidr /24</button>
+                <button type="button" class="sc-hud-chip" data-q="#0EA5E9">#0EA5E9</button>
+              </div>
+            </div>
+
             <!-- Home Location Pill (hidden from hero to keep search clean, moved to footer per user request) -->
             <div class="home-location-wrap" style="display: none !important;">
               <button type="button" class="home-location-pill" id="homeLocationPill" title="Location: India">
@@ -258,8 +273,8 @@
               </div>
             </div>
 
-            <!-- Hero Bottom-Right Landscape Wallpaper Info & Controls -->
-            <div class="wallpaper-credit-widget" id="wallpaperCreditWidget">
+            <!-- Wallpaper Credit Widget hidden in Plain Realistic Mode -->
+            <div class="wallpaper-credit-widget" id="wallpaperCreditWidget" style="display: none !important;">
               <span class="wp-loc-pin" aria-hidden="true">📍</span>
               <span class="wp-loc-text" id="wallpaperLocation">Himachal Pradesh, India</span>
               <div class="wp-nav-arrows">

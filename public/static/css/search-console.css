@@ -738,3 +738,147 @@ html[data-theme="light"] .sc-social-pill {
   border-color: #38bdf8;
   color: #38bdf8;
 }
+
+/* ============================================================================
+ * PLAIN REALISTIC SURFACE + FUTURISTIC HUD + DEVICE-FRIENDLY RESPONSIVE CSS
+ * ============================================================================ */
+.wallpaper-stage,
+.wallpaper-stage.staunt-plain-stage {
+  background: radial-gradient(circle at 50% 18%, rgba(14, 165, 233, 0.09), transparent 55%),
+              linear-gradient(180deg, #060913 0%, #0b1120 100%) !important;
+}
+.wallpaper-stage .wallpaper-layer {
+  background-image: none !important;
+  opacity: 0 !important;
+}
+html[data-theme="light"] .wallpaper-stage,
+html[data-theme="light"] .wallpaper-stage.staunt-plain-stage {
+  background: radial-gradient(circle at 50% 18%, rgba(2, 132, 199, 0.06), transparent 55%),
+              linear-gradient(180deg, #f8fafc 0%, #eef2f7 100%) !important;
+}
+
+/* Hide wallpaper picker section in Settings so UI stays consistent with Plain Mode */
+#wallpaperSelectorGrid,
+.wallpaper-credit-widget {
+  display: none !important;
+}
+
+/* Futuristic Search Bar Glow */
+.home-large-form,
+.header-search-wrapper .search-form {
+  border: 1px solid rgba(56, 189, 248, 0.25) !important;
+  box-shadow: 0 8px 32px rgba(2, 6, 23, 0.35), 0 0 0 1px rgba(56, 189, 248, 0.08) inset !important;
+  backdrop-filter: blur(14px);
+  transition: border-color 0.2s ease, box-shadow 0.2s ease;
+}
+.home-large-form:focus-within,
+.header-search-wrapper .search-form:focus-within {
+  border-color: rgba(56, 189, 248, 0.65) !important;
+  box-shadow: 0 10px 38px rgba(14, 165, 233, 0.18), 0 0 0 2px rgba(56, 189, 248, 0.18) !important;
+}
+
+/* Futuristic Command HUD Bar */
+.sc-hud-bar {
+  margin: 14px auto 4px;
+  max-width: 720px;
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+  padding: 8px 14px;
+  border-radius: 12px;
+  background: rgba(15, 23, 42, 0.55);
+  border: 1px solid rgba(56, 189, 248, 0.18);
+  backdrop-filter: blur(12px);
+}
+html[data-theme="light"] .sc-hud-bar {
+  background: rgba(255, 255, 255, 0.85);
+  border-color: rgba(15, 23, 42, 0.1);
+}
+.sc-hud-status {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 11.5px;
+  font-weight: 600;
+  color: #94a3b8;
+}
+.sc-hud-pulse {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: #10b981;
+  box-shadow: 0 0 8px #10b981;
+}
+.sc-hud-actions {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+.sc-hud-btn,
+.sc-hud-chip {
+  padding: 4px 10px;
+  border-radius: 999px;
+  font-size: 11.5px;
+  font-weight: 600;
+  cursor: pointer;
+  border: 1px solid rgba(56, 189, 248, 0.28);
+  background: rgba(56, 189, 248, 0.1);
+  color: #38bdf8;
+  transition: transform 0.15s ease, background 0.15s ease;
+}
+.sc-hud-chip {
+  border-color: rgba(148, 163, 184, 0.24);
+  background: transparent;
+  color: inherit;
+  font-family: "JetBrains Mono", monospace;
+}
+.sc-hud-btn:hover,
+.sc-hud-chip:hover {
+  transform: translateY(-1px);
+  border-color: #38bdf8;
+  color: #38bdf8;
+}
+
+/* Futuristic Result Cards */
+.result-card {
+  border: 1px solid rgba(148, 163, 184, 0.14);
+  border-radius: 12px;
+  transition: transform 0.15s ease, border-color 0.15s ease, box-shadow 0.15s ease;
+}
+.result-card:hover {
+  border-color: rgba(56, 189, 248, 0.35);
+  box-shadow: 0 6px 24px rgba(2, 6, 23, 0.22);
+}
+
+/* Device-Friendly Responsive Enhancements */
+html, body {
+  overflow-x: hidden;
+  max-width: 100vw;
+}
+@media (max-width: 768px) {
+  .home-title {
+    font-size: clamp(2.1rem, 9vw, 3rem) !important;
+  }
+  .sc-hud-bar {
+    padding: 8px 10px;
+    justify-content: center;
+  }
+  .sc-hud-btn,
+  .sc-hud-chip,
+  .top-cat-btn,
+  .tab-btn {
+    min-height: 36px;
+  }
+  .results-meta-bar {
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+  .top-nav-categories {
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+}
