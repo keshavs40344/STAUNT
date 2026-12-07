@@ -324,24 +324,31 @@ _REL_STOPWORDS = {
     "the", "and", "for", "with", "from", "that", "this", "what", "when", "where",
     "which", "who", "how", "why", "are", "was", "were", "can", "will", "best",
     "top", "new", "under", "over", "near", "online", "free", "full", "latest",
+    "make", "get", "find", "know", "good", "price", "list",
     "in", "on", "of", "to", "at", "by", "is", "it", "or", "an", "as", "a",
 }
 
 
-def _is_relevant_to_query(item, query):
-    """Ensure external provider results actually relate to the query's core terms."""
+def _relevance_score_for_query(item, query):
+    """Return number of core query tokens matched in title/snippet/url."""
     text = f"{item.get('title', '')} {item.get('snippet', '')} {item.get('url', '')}".lower()
     raw_tokens = re.findall(r"[a-z0-9\u0900-\u097f]{2,}", (query or "").lower())
     core_tokens = [t for t in raw_tokens if t not in _REL_STOPWORDS]
     if not core_tokens:
         core_tokens = raw_tokens
     if not core_tokens:
-        return True
+        return 1, 1
     matched = sum(1 for tok in core_tokens if tok in text)
-    if len(core_tokens) >= 2:
-        # Require at least 1 core token match; if numeric/product + noun, prefer >=1 core noun
+    return matched, len(core_tokens)
+
+
+def _is_relevant_to_query(item, query, min_ratio=0.6):
+    """Ensure external provider results match the core intent of the query."""
+    matched, total = _relevance_score_for_query(item, query)
+    if total <= 1:
         return matched >= 1
-    return matched >= 1
+    needed = max(2, int(total * min_ratio + 0.5))
+    return matched >= min(needed, total)
 
 
 def search_bing_raw(query, max_results=12, time_range=None):
@@ -487,6 +494,8 @@ def execute_web_query(query, max_results=12, topic="general", include_images=Tru
     else:
         combined = tav_results + bing_results + ddg_results + news_results
     relevant_combined = [r for r in combined if _is_relevant_to_query(r, query)]
+    if not relevant_combined:
+        relevant_combined = [r for r in combined if _relevance_score_for_query(r, query)[0] >= 1]
     deduped = deduplicate_results(relevant_combined)[:max_results]
 
     active_provider = "none"
