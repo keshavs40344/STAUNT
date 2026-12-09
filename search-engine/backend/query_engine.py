@@ -19,8 +19,10 @@ import unicodedata
 import urllib.parse
 try:
     from search_engine import spell_checker
+    from search_engine import language_support
 except ImportError:
     import spell_checker
+    import language_support
 
 
 # Common Hinglish stopwords & particles
@@ -161,25 +163,8 @@ TLD_PATTERN = r"\.(com|org|net|gov|edu|mil|in|co|io|dev|ai|me|info|biz|uk|ca|de|
 
 
 def detect_language(query: str) -> str:
-    """
-    Detect query language accurately:
-    - 'hi' (Devanagari script)
-    - 'hinglish' (Latin script with Hindi phonetic vocabulary)
-    - 'en' (English default)
-    """
-    if not query:
-        return "en"
-
-    # Check for Devanagari Unicode block (0900–097F)
-    if re.search(r"[\u0900-\u097F]", query):
-        return "hi"
-
-    # Check for Hinglish markers in Latin text
-    tokens = set(re.sub(r"[^\w\s]", " ", query.lower()).split())
-    if tokens & HINGLISH_MARKERS:
-        return "hinglish"
-
-    return "en"
+    """Compatibility wrapper around the shared multilingual language detector."""
+    return language_support.detect_language(query)
 
 
 def clean_repeated_characters(word: str) -> str:
@@ -268,7 +253,7 @@ def normalize_query(raw_query: str) -> dict:
     lower_text = clean_text.lower()
 
     # 5. Tokenization & Repeated character cleanup (preserve Devanagari combining marks \u0900-\u097F)
-    raw_tokens = re.sub(r"[^\w\s\u0900-\u097F\+\#\.]", " ", lower_text).split()
+    raw_tokens = language_support.unicode_query_tokens(lower_text)
     tokens = []
     for t in raw_tokens:
         clean_t = clean_repeated_characters(t)
