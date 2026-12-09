@@ -35,8 +35,10 @@ except ImportError:
 
 try:
     from search_engine import query_engine
+    from search_engine import language_support
 except ImportError:
     import query_engine
+    import language_support
 
 logger = logging.getLogger("VASTUDA_Indexer")
 
@@ -65,6 +67,18 @@ W_QUALITY = float(os.getenv("RANK_QUALITY_WEIGHT", 1.0))
 W_AUTHORITY = float(os.getenv("RANK_AUTHORITY_WEIGHT", 1.0))
 W_INTENT = float(os.getenv("RANK_INTENT_WEIGHT", 1.0))
 DIVERSITY_PENALTY_STEP = float(os.getenv("RANK_DIVERSITY_PENALTY", 4.0))
+
+
+def _contains_query_term(term: str, text: str) -> bool:
+    """Match a whole Unicode token; use substring matching for unsegmented CJK scripts."""
+    if not term or not text:
+        return False
+    normalized_term = str(term).casefold()
+    normalized_text = str(text).casefold()
+    script = language_support.detect_language(normalized_term)
+    if script in ("ja", "zh", "ko", "th"):
+        return normalized_term in normalized_text
+    return normalized_term in set(language_support.unicode_query_tokens(normalized_text))
 
 
 def clean_text_for_fts(text: str) -> str:
@@ -340,7 +354,12 @@ def compute_relevance_score(doc: dict, query: str, query_info: dict = None) -> t
     """
     q_info = query_info or {}
     q_lower = (q_info.get("normalized_query") or query).strip().lower()
-    tokens = q_info.get("tokens") or [t for t in re.sub(r'[^\w\s\u0900-\u097F]', ' ', q_lower).split() if len(t) > 1]
+    raw_tokens = q_info.get("tokens") or language_support.unicode_query_tokens(q_lower)
+    query_stopwords = query_engine.BASIC_STOPWORDS | {
+        "ka", "ki", "ke", "ko", "se", "mein", "me", "hai", "hain", "kaise",
+        "what", "who", "where", "when", "how", "why", "kya", "please"
+    }
+    tokens = [t for t in raw_tokens if t.casefold() not in query_stopwords] or raw_tokens
     phrases = q_info.get("phrases") or []
 
     title = (doc.get("title") or "").lower()
@@ -364,7 +383,7 @@ def compute_relevance_score(doc: dict, query: str, query_info: dict = None) -> t
                 title_boost += 20.0
                 break
         if tokens:
-            matched_tokens = sum(1 for t in tokens if t in title)
+            matched_tokens = sum(1 for t in tokens if _contains_query_term(t, title))
             ratio = matched_tokens / len(tokens)
             title_boost += ratio * 22.0
     if q_lower and title.startswith(q_lower):
@@ -373,19 +392,22 @@ def compute_relevance_score(doc: dict, query: str, query_info: dict = None) -> t
     # AND-Completeness & Partial-Match Damping across Title + Headings + Body
     if len(tokens) >= 2:
         combined_hay = f"{title} {headings} {body[:4000]}"
-        cov_hits = sum(1 for t in tokens if t in combined_hay)
+        cov_hits = sum(1 for t in tokens if _contains_query_term(t, combined_hay))
         cov_ratio = cov_hits / len(tokens)
+        partial_match_penalty = 0.0
         if cov_ratio == 1.0:
             title_boost += 12.0
         elif cov_ratio < 0.5:
-            title_boost -= 6.0
+            partial_match_penalty = 12.0 + min(8.0, (len(tokens) - 2) * 2.0)
+        elif len(tokens) >= 4 and cov_ratio < 0.75:
+            partial_match_penalty = 6.0
 
     # 2. Heading Signals
     heading_boost = 0.0
     if q_lower and q_lower in headings:
         heading_boost += 16.0
     elif tokens:
-        matched_h = sum(1 for t in tokens if t in headings)
+        matched_h = sum(1 for t in tokens if _contains_query_term(t, headings))
         heading_boost += (matched_h / max(len(tokens), 1)) * 10.0
 
     # 3. Phrase Signals (Step 7)
@@ -426,7 +448,7 @@ def compute_relevance_score(doc: dict, query: str, query_info: dict = None) -> t
         slug_hyp = "-".join(tokens[:4])
         if len(tokens) >= 2 and slug_hyp in doc_url:
             url_boost += 6.0
-        tokens_in_url = sum(1 for t in tokens if t in doc_url)
+        tokens_in_url = sum(1 for t in tokens if _contains_query_term(t, doc_url))
         if tokens_in_url > 0:
             url_boost += min(8.0, (tokens_in_url / len(tokens)) * 8.0)
 
@@ -467,8 +489,8 @@ def compute_relevance_score(doc: dict, query: str, query_info: dict = None) -> t
     # Cross-lingual expanded term overlap (helps Hindi/Hinglish queries match relevant pages)
     exp_terms = [t.lower() for t in (q_info.get("expanded_terms") or []) if t and t.lower() not in tokens]
     if exp_terms:
-        exp_title_hits = sum(1 for t in exp_terms if t in title)
-        exp_body_hits = sum(1 for t in exp_terms if t in body)
+        exp_title_hits = sum(1 for t in exp_terms if _contains_query_term(t, title))
+        exp_body_hits = sum(1 for t in exp_terms if _contains_query_term(t, body))
         title_boost += min(18.0, exp_title_hits * 7.0)
         bm25_score += min(14.0, exp_body_hits * 3.5)
 
@@ -552,7 +574,7 @@ def compute_relevance_score(doc: dict, query: str, query_info: dict = None) -> t
     composite_score = round(
         weighted_text + weighted_title + heading_boost + weighted_phrase +
         weighted_url + lang_boost + weighted_quality + weighted_authority +
-        weighted_intent + weighted_freshness - spam_penalty,
+        weighted_intent + weighted_freshness - spam_penalty - partial_match_penalty,
         2
     )
 
@@ -568,6 +590,7 @@ def compute_relevance_score(doc: dict, query: str, query_info: dict = None) -> t
         "intent_boost": round(weighted_intent, 2),
         "freshness_boost": round(weighted_freshness, 2),
         "spam_penalty": round(spam_penalty, 2),
+        "partial_match_penalty": round(partial_match_penalty if len(tokens) >= 2 else 0.0, 2),
         "final_score": composite_score,
         "signals": {
             "text": round(weighted_text, 2),
@@ -578,7 +601,8 @@ def compute_relevance_score(doc: dict, query: str, query_info: dict = None) -> t
             "quality": round(weighted_quality, 2),
             "authority": round(weighted_authority, 2),
             "intent": round(weighted_intent, 2),
-            "spam_penalty": round(spam_penalty, 2)
+            "spam_penalty": round(spam_penalty, 2),
+            "partial_match_penalty": round(partial_match_penalty if len(tokens) >= 2 else 0.0, 2)
         }
     }
 
