@@ -121,4 +121,16 @@ def unicode_query_tokens(text: str):
         return []
     normalized = unicodedata.normalize("NFKC", text).casefold()
     pattern = r"[\w\u0300-\u036f\u0600-\u06ff\u0900-\u0dff\u3040-\u30ff\u3400-\u9fff\uac00-\ud7af+#.]+"
-    return [token for token in re.findall(pattern, normalized, flags=re.UNICODE) if token]
+    tokens = [token for token in re.findall(pattern, normalized, flags=re.UNICODE) if token]
+    language = detect_language(normalized)
+    if language in ("ja", "zh", "ko", "th"):
+        # Lightweight overlapping bigrams help index/query alignment where
+        # whitespace is not a reliable word boundary. Preserve full token too.
+        segmented = []
+        for token in tokens:
+            if len(token) <= 2:
+                segmented.append(token)
+            else:
+                segmented.extend(token[i:i + 2] for i in range(len(token) - 1))
+        return list(dict.fromkeys(segmented))
+    return tokens
