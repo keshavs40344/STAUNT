@@ -85,9 +85,8 @@ def clean_text_for_fts(text: str) -> str:
     """Sanitize query string for safe SQLite FTS5 query."""
     if not text:
         return ""
-    # Remove special FTS punctuation and operators
-    clean = re.sub(r'[^\w\s\u0900-\u097F]', ' ', text)
-    tokens = [t for t in clean.strip().split() if len(t) > 0]
+    # Keep Unicode letters and use the shared tokenizer for scripts without spaces.
+    tokens = language_support.unicode_query_tokens(text)
     if not tokens:
         return ""
 
@@ -390,6 +389,7 @@ def compute_relevance_score(doc: dict, query: str, query_info: dict = None) -> t
         title_boost += 8.0
 
     # AND-Completeness & Partial-Match Damping across Title + Headings + Body
+    partial_match_penalty = 0.0
     if len(tokens) >= 2:
         combined_hay = f"{title} {headings} {body[:4000]}"
         cov_hits = sum(1 for t in tokens if _contains_query_term(t, combined_hay))
