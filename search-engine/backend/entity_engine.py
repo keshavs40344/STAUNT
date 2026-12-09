@@ -398,8 +398,6 @@ def resolve_entity_profile(query: str, session: requests.Session = None) -> dict
     except Exception as e:
         logger.warning(f"[ENTITY_ENGINE] Resolution error for '{clean_q}': {e}")
         return None
-, '', q, flags=re.I)
-    return q.strip()
 
 
 def is_entity_candidate(query: str) -> tuple[bool, str]:
