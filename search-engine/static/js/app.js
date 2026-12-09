@@ -929,23 +929,41 @@ document.addEventListener("DOMContentLoaded", () => {
       // Render Direct .com / Domain Destination Card when user searches a domain
       const domCardEl = document.getElementById("domainDestinationCard");
       if (domCardEl) {
-        const domMatch = window.STAUNT_ENGINE_PLUS?.detectDomainQuery?.(query);
+        const curatedNavigation = data.navigation || null;
+        const detectedDomain = curatedNavigation ? null : window.STAUNT_ENGINE_PLUS?.detectDomainQuery?.(query);
+        const domMatch = curatedNavigation || detectedDomain;
         if (domMatch) {
+          const destinationUrl = domMatch.url;
+          const destinationHost = curatedNavigation
+            ? (domMatch.domain || domMatch.platform || "website")
+            : (domMatch.displayUrl || domMatch.domain);
+          const destinationTitle = curatedNavigation
+            ? domMatch.title
+            : domMatch.displayUrl;
+          const badgeText = curatedNavigation ? "Curated Platform Destination" : "Direct Website Match";
+          const subText = curatedNavigation
+            ? `${domMatch.platform} · ${domMatch.action} · destination from STAUNT's curated registry`
+            : "Direct HTTPS website destination";
+          const openText = curatedNavigation
+            ? `Open ${domMatch.platform}`
+            : "Visit Site";
           domCardEl.style.display = "flex";
           domCardEl.innerHTML = `
             <div class="sc-dom-info">
-              <span class="sc-dom-badge">Direct Website Match</span>
-              <a href="${escapeHtml(domMatch.url)}" target="_blank" rel="noopener noreferrer" class="sc-dom-title">${escapeHtml(domMatch.displayUrl)} ↗</a>
-              <span class="sc-dom-sub">Official domain destination · HTTPS</span>
+              <span class="sc-dom-badge">${escapeHtml(badgeText)}</span>
+              <a href="${escapeHtml(destinationUrl)}" target="_blank" rel="noopener noreferrer" class="sc-dom-title">${escapeHtml(destinationTitle || destinationHost)} ↗</a>
+              <span class="sc-dom-sub">${escapeHtml(subText)}</span>
             </div>
             <div class="sc-dom-actions">
-              <a href="${escapeHtml(domMatch.url)}" target="_blank" rel="noopener noreferrer" class="sc-btn sc-btn-primary sc-btn-sm">Visit Site ↗</a>
-              <button type="button" class="sc-btn sc-btn-ghost sc-btn-sm" id="scDomSiteSearchBtn">Search site:${escapeHtml(domMatch.domain)}</button>
+              <a href="${escapeHtml(destinationUrl)}" target="_blank" rel="noopener noreferrer" class="sc-btn sc-btn-primary sc-btn-sm">${escapeHtml(openText)} ↗</a>
+              ${curatedNavigation ? "" : `<button type="button" class="sc-btn sc-btn-ghost sc-btn-sm" id="scDomSiteSearchBtn">Search site:${escapeHtml(domMatch.domain)}</button>`}
             </div>
           `;
-          domCardEl.querySelector("#scDomSiteSearchBtn")?.addEventListener("click", () => {
-            executeSearch(`site:${domMatch.domain}`, "all");
-          });
+          if (!curatedNavigation) {
+            domCardEl.querySelector("#scDomSiteSearchBtn")?.addEventListener("click", () => {
+              executeSearch(`site:${domMatch.domain}`, "all");
+            });
+          }
         } else {
           domCardEl.style.display = "none";
           domCardEl.innerHTML = "";
@@ -1689,7 +1707,7 @@ document.addEventListener("DOMContentLoaded", () => {
 
     if (entityName) entityName.textContent = entity.name;
     if (entityRole) entityRole.textContent = entity.role || "Notable Figure";
-    if (entityConfidence) entityConfidence.textContent = `✓ ${entity.confidence || 'Verified'}`;
+    if (entityConfidence) entityConfidence.textContent = entity.confidence || "Entity record";
     if (entityBio) entityBio.textContent = entity.description || "";
 
     // Avatar
@@ -1810,6 +1828,15 @@ document.addEventListener("DOMContentLoaded", () => {
 
   // 1. ALL Category (Web Results Prioritized + Instant Answer + Sidebar Context)
   function renderAllCategory(data, query) {
+    // Entity profiles are rendered separately from organic web results.
+    if (data.entity && data.entity.name) {
+      renderEntityProfileCard(data.entity, data.news, data.videos);
+      if (knowledgeCard) knowledgeCard.style.display = "none";
+    } else {
+      if (entityProfileCard) entityProfileCard.style.display = "none";
+      if (knowledgeCard) knowledgeCard.style.display = "none";
+    }
+
     // 1. Instant Math / Calculation / Live Currency
     if (data.instant_answer && instantAnswerCard) {
       const ia = data.instant_answer;
@@ -1937,15 +1964,13 @@ document.addEventListener("DOMContentLoaded", () => {
           window.scrollTo({ top: 0, behavior: "smooth" });
         };
       }
-    } else if (!data.instant_answer && !data.answer && previewImages.length === 0 && results.length === 0) {
+    } else if (!data.navigation && !data.instant_answer && !data.answer && previewImages.length === 0 && results.length === 0) {
       if (paginationBar) paginationBar.style.display = "none";
       showEmptyState("all", query);
     }
 
     // 4. Secondary Column Context: Sidebar Knowledge Card
-    if (data.entity && knowledgeCard) {
-      renderSidebarKnowledgeCard(data.entity);
-    } else if (knowledgeCard) {
+    if (!data.entity && knowledgeCard) {
       knowledgeCard.style.display = "none";
     }
   }
