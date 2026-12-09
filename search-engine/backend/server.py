@@ -39,6 +39,7 @@ import crawler
 import query_engine
 import spell_checker
 import entity_engine
+import navigation_registry
 import calculator_engine
 import currency_engine
 import answer_engine
@@ -1392,6 +1393,27 @@ def api_search():
             "provider": "direct_nav"
         })
 
+    # Curated platform navigation: exact homepage/login/documentation requests only.
+    # Comparisons, alternatives, and person searches remain in ordinary search.
+    if category == "all":
+        navigation = navigation_registry.resolve_navigation_query(query)
+        if navigation:
+            return jsonify({
+                "request_id": req_id,
+                "query": query,
+                "category": "all",
+                "intent": {"intent": "navigational", "confidence": 1.0},
+                "navigation": navigation,
+                "destination": {
+                    "title": navigation["title"],
+                    "url": navigation["url"],
+                    "domain": navigation["domain"]
+                },
+                "results": [],
+                "images": [],
+                "provider": "curated_platform_navigation"
+            })
+
     # 3. Specialized Categories
     if category != "all":
         specialized_res = search_core.route_search_category(query, category, time_range=time_filter)
@@ -1490,41 +1512,8 @@ def api_search():
     # Final validation & deduplication of results
     base_results = [r for r in search_data.get("results", []) if validate_result(r)]
 
-    # If entity resolved, inject authoritative verified web profiles & official website
-    if entity_data:
-        entity_candidates = []
-        if entity_data.get("official_website"):
-            u = entity_data["official_website"]
-            parsed_d = urllib.parse.urlparse(u).netloc.lower().lstrip("www.")
-            entity_candidates.append({
-                "url": u,
-                "title": f"{entity_data.get('name', query)} — Official Website",
-                "snippet": f"The official website of {entity_data.get('name', query)}.",
-                "domain": parsed_d,
-                "score": 98.0
-            })
-        for prof in entity_data.get("profiles", []):
-            pu = prof.get("url")
-            if pu:
-                pd = urllib.parse.urlparse(pu).netloc.lower().lstrip("www.")
-                entity_candidates.append({
-                    "url": pu,
-                    "title": f"{entity_data.get('name', query)} on {prof.get('title', prof.get('platform', 'Web'))}",
-                    "snippet": f"Official {prof.get('title', prof.get('platform', 'Web'))} profile of {entity_data.get('name', query)} ({entity_data.get('role', '')}).",
-                    "domain": pd,
-                    "score": 92.0
-                })
-        if entity_data.get("wikipedia_url"):
-            wu = entity_data["wikipedia_url"]
-            wd = urllib.parse.urlparse(wu).netloc.lower().lstrip("www.")
-            entity_candidates.append({
-                "url": wu,
-                "title": f"{entity_data.get('name', query)} — Wikipedia",
-                "snippet": f"Biography, career, achievements, and background of {entity_data.get('name', query)}.",
-                "domain": wd,
-                "score": 90.0
-            })
-        base_results = entity_candidates + base_results
+    # Entity/profile data is returned in the dedicated "entity" payload field.
+    # It is intentionally not injected into organic results or assigned synthetic scores.
 
     validated_results = indexer.apply_domain_diversity(
         deduplicate_results(base_results),

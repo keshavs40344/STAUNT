@@ -14,12 +14,14 @@ from dotenv import load_dotenv
 try:
     from search_engine import indexer
     from search_engine import query_engine
+    from search_engine import language_support
     from search_engine.search_validator import (
         normalize_url, validate_result, deduplicate_results, validate_image, safe_snippet
     )
 except ImportError:
     import indexer
     import query_engine
+    import language_support
     from search_validator import (
         normalize_url, validate_result, deduplicate_results, validate_image, safe_snippet
     )
@@ -144,14 +146,14 @@ def search_tavily_raw(query, search_depth="basic", max_results=8, topic="general
         return None
 
 
-def search_duckduckgo_raw(query, max_results=10, time_range=None):
+def search_duckduckgo_raw(query, max_results=10, time_range=None, language=None):
     """Fallback search using DuckDuckGo Lite & HTML scraping with pooled session and timeout."""
     t0 = time.time()
     try:
         headers = {
             "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36",
             "Accept": "text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8",
-            "Accept-Language": "en-US,en;q=0.9"
+            "Accept-Language": language_support.provider_locale(language or "en")[2] + ",en;q=0.8"
         }
         df_map = {"day": "d", "week": "w", "month": "m", "year": "y"}
         post_data = {"q": query}
@@ -329,40 +331,62 @@ _REL_STOPWORDS = {
 }
 
 
+def _contains_external_term(term, text):
+    """Unicode-aware token matching; CJK scripts are matched as contiguous text."""
+    if not term or not text:
+        return False
+    term = str(term).casefold()
+    text = str(text).casefold()
+    lang = language_support.detect_language(term)
+    if lang in ("ja", "zh", "ko", "th"):
+        return term in text
+    return term in set(language_support.unicode_query_tokens(text))
+
+
 def _relevance_score_for_query(item, query):
-    """Return number of core query tokens matched in title/snippet/url."""
-    text = f"{item.get('title', '')} {item.get('snippet', '')} {item.get('url', '')}".lower()
-    raw_tokens = re.findall(r"[a-z0-9\u0900-\u097f]{2,}", (query or "").lower())
-    core_tokens = [t for t in raw_tokens if t not in _REL_STOPWORDS]
+    """Return whole-token matches for meaningful query terms."""
+    text = " ".join(str(item.get(k) or "") for k in ("title", "snippet", "url"))
+    raw_tokens = language_support.unicode_query_tokens(query or "")
+    core_tokens = [
+        t for t in raw_tokens
+        if t.casefold() not in _REL_STOPWORDS
+        and len(t.strip()) > 1
+    ]
     if not core_tokens:
         core_tokens = raw_tokens
     if not core_tokens:
-        return 1, 1
-    matched = sum(1 for tok in core_tokens if tok in text)
+        return 0, 0
+    matched = sum(1 for tok in core_tokens if _contains_external_term(tok, text))
     return matched, len(core_tokens)
 
 
 def _is_relevant_to_query(item, query, min_ratio=0.6):
-    """Ensure external provider results match the core intent of the query."""
+    """Reject unrelated external pages rather than restoring arbitrary one-token hits."""
     matched, total = _relevance_score_for_query(item, query)
-    if total <= 1:
-        return matched >= 1
-    needed = max(2, int(total * min_ratio + 0.5))
+    if total == 0:
+        return False
+    if total == 1:
+        # Single-token queries must match exactly as a whole token.
+        return matched == 1
+    ratio = matched / total
+    needed_ratio = max(0.5, min(float(min_ratio), 1.0))
+    needed = max(2, int(total * needed_ratio + 0.999))
     return matched >= min(needed, total)
 
 
-def search_bing_raw(query, max_results=12, time_range=None):
+def search_bing_raw(query, max_results=12, time_range=None, language=None):
     """Primary zero-auth open-web search using Bing HTML parsing."""
     results = []
     start_ts = time.perf_counter()
     headers = {
         "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36",
         "Accept": "text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8",
-        "Accept-Language": "en-IN,en-US;q=0.9,en;q=0.8",
+        "Accept-Language": language_support.provider_locale(language or "en")[2] + ",en;q=0.8",
     }
     try:
         from bs4 import BeautifulSoup
-        url = f"https://www.bing.com/search?q={urllib.parse.quote(query)}&cc=IN&setlang=en&mkt=en-IN&count={min(max(max_results, 10), 20)}"
+        market, country, locale = language_support.provider_locale(language or "en")
+        url = f"https://www.bing.com/search?q={urllib.parse.quote(query)}&cc={country}&setlang={locale}&mkt={market}&count={min(max(max_results, 10), 20)}"
         if time_range == "day":
             url += "&filters=ex1%3a%22ez1%22"
         elif time_range == "week":
@@ -479,6 +503,7 @@ def execute_web_query(query, max_results=12, topic="general", include_images=Tru
     - Ensures rich, diverse open-web results (never Wikipedia-only unless all web providers fail)
     """
     q_lower = query.lower()
+    query_language = query_engine.understand_query(query).get("language", "en")
     if any(k in q_lower for k in ["news", "today", "latest", "breaking", "update", "headline"]):
         topic = "news"
 
@@ -495,13 +520,13 @@ def execute_web_query(query, max_results=12, topic="general", include_images=Tru
             search_tavily_raw, query, "basic", max_results, topic, include_images, time_range
         ))
     active_futures.append(ASYNC_POOL.submit(
-        search_bing_raw, query, max_results, time_range
+        search_bing_raw, query, max_results, time_range, query_language
     ))
     active_futures.append(ASYNC_POOL.submit(
         search_bing_news_rss, query, 8
     ))
     active_futures.append(ASYNC_POOL.submit(
-        search_duckduckgo_raw, query, max_results, time_range
+        search_duckduckgo_raw, query, max_results, time_range, query_language
     ))
     active_futures.append(ASYNC_POOL.submit(
         search_google_news_rss, query, 6
@@ -537,8 +562,8 @@ def execute_web_query(query, max_results=12, topic="general", include_images=Tru
     else:
         combined = tav_results + bing_results + ddg_results + bing_rss_results + news_results
     relevant_combined = [r for r in combined if _is_relevant_to_query(r, query)]
-    if not relevant_combined:
-        relevant_combined = [r for r in combined if _relevance_score_for_query(r, query)[0] >= 1]
+    # Deliberately do not re-introduce weak one-token matches when strict filtering
+    # returns nothing. An explicit empty state is safer than unrelated results.
     deduped = deduplicate_results(relevant_combined)[:max_results]
 
     active_provider = "none"
