@@ -403,6 +403,43 @@ def search_bing_raw(query, max_results=12, time_range=None):
     return {"results": results, "images": [], "provider": "bing_web"}
 
 
+def search_bing_news_rss(query, max_results=8):
+    """Zero-auth open-web articles & news via Bing News RSS (resilient on Vercel)."""
+    results = []
+    try:
+        url = f"https://www.bing.com/news/search?q={urllib.parse.quote(query)}&format=rss&cc=IN&setlang=en"
+        resp = http_session.get(url, headers={"User-Agent": "Mozilla/5.0"}, timeout=(1.2, 2.8))
+        if resp.status_code == 200 and "<item>" in resp.text:
+            root = ET.fromstring(resp.text)
+            for item in root.findall(".//item")[:max_results]:
+                raw_title = html.unescape(item.findtext("title") or "").strip()
+                raw_link = (item.findtext("link") or "").strip()
+                dest_url = raw_link
+                if "bing.com/news/apiclick" in raw_link:
+                    try:
+                        qs = urllib.parse.parse_qs(urllib.parse.urlparse(raw_link).query)
+                        if qs.get("url"):
+                            dest_url = qs["url"][0]
+                    except Exception:
+                        pass
+                desc = safe_snippet(html.unescape(item.findtext("description") or "").strip())
+                domain = urllib.parse.urlparse(dest_url).netloc.replace("www.", "") or "bing.com"
+                pub_date = (item.findtext("pubDate") or "")[:16]
+                if raw_title and dest_url.startswith(("http://", "https://")):
+                    results.append({
+                        "title": raw_title,
+                        "url": dest_url,
+                        "snippet": desc or pub_date,
+                        "domain": domain,
+                        "favicon": f"https://www.google.com/s2/favicons?domain={domain}&sz=64",
+                        "published_date": pub_date,
+                        "source": "bing_news_rss",
+                    })
+    except Exception as e:
+        logger.warning(f"[PROVIDER_FAIL] provider=BingNewsRSS error={type(e).__name__}")
+    return {"results": results, "images": [], "provider": "bing_news_rss"}
+
+
 def search_google_news_rss(query, max_results=6):
     """Zero-auth open-web news & articles via Google News RSS."""
     results = []
@@ -448,6 +485,7 @@ def execute_web_query(query, max_results=12, topic="general", include_images=Tru
     tav_results = []
     tav_images = []
     bing_results = []
+    bing_rss_results = []
     ddg_results = []
     news_results = []
 
@@ -460,10 +498,13 @@ def execute_web_query(query, max_results=12, topic="general", include_images=Tru
         search_bing_raw, query, max_results, time_range
     ))
     active_futures.append(ASYNC_POOL.submit(
+        search_bing_news_rss, query, 8
+    ))
+    active_futures.append(ASYNC_POOL.submit(
         search_duckduckgo_raw, query, max_results, time_range
     ))
     active_futures.append(ASYNC_POOL.submit(
-        search_google_news_rss, query, 5 if topic == "news" else 3
+        search_google_news_rss, query, 6
     ))
 
     done, not_done = concurrent.futures.wait(
@@ -481,6 +522,8 @@ def execute_web_query(query, max_results=12, topic="general", include_images=Tru
                     tav_images = res.get("images", [])
                 elif prov == "bing_web":
                     bing_results = res.get("results", [])
+                elif prov == "bing_news_rss":
+                    bing_rss_results = res.get("results", [])
                 elif prov == "duckduckgo":
                     ddg_results = res.get("results", [])
                 elif prov == "google_news":
@@ -490,26 +533,27 @@ def execute_web_query(query, max_results=12, topic="general", include_images=Tru
 
     # Interleave diverse open-web providers so no single domain dominates
     if topic == "news":
-        combined = news_results + bing_results + tav_results + ddg_results
+        combined = news_results + bing_rss_results + bing_results + tav_results + ddg_results
     else:
-        combined = tav_results + bing_results + ddg_results + news_results
+        combined = tav_results + bing_results + ddg_results + bing_rss_results + news_results
     relevant_combined = [r for r in combined if _is_relevant_to_query(r, query)]
     if not relevant_combined:
         relevant_combined = [r for r in combined if _relevance_score_for_query(r, query)[0] >= 1]
     deduped = deduplicate_results(relevant_combined)[:max_results]
 
     active_provider = "none"
-    providers_used = [p for p, r in [("tavily", tav_results), ("bing", bing_results), ("duckduckgo", ddg_results), ("google_news", news_results)] if r]
+    providers_used = [p for p, r in [("tavily", tav_results), ("bing", bing_results), ("bing_news_rss", bing_rss_results), ("duckduckgo", ddg_results), ("google_news", news_results)] if r]
     if len(providers_used) > 1:
         active_provider = "multi_provider"
     elif providers_used:
         active_provider = providers_used[0]
 
-    # Only fall back to Wikipedia if open-web providers returned fewer than 4 results
+    # Only fall back to Wikipedia if open-web providers returned fewer than 4 results, AND filter for strict relevance
     if len(deduped) < 4 and allow_wiki_fallback:
         wiki_fallback = search_wikipedia_fallback(query, max_results=max(4, max_results - len(deduped)))
-        if wiki_fallback.get("results"):
-            deduped = deduplicate_results(deduped + wiki_fallback.get("results", []))[:max_results]
+        wiki_relevant = [r for r in (wiki_fallback.get("results") or []) if _is_relevant_to_query(r, query, min_ratio=0.75)]
+        if wiki_relevant:
+            deduped = deduplicate_results(deduped + wiki_relevant)[:max_results]
             if active_provider == "none":
                 active_provider = "wikipedia_fallback"
 
