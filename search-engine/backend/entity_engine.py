@@ -60,7 +60,7 @@ def _clean_query(query: str) -> str:
     # Strip prefixes like "who is", "biography of", "profile of"
     q = re.sub(r'^(who\s+is|who\s+was|biography\s+of|profile\s+of|about)\s+', '', q, flags=re.I)
     # Strip suffixes like "news", "net worth", "age", "twitter", "linkedin", "instagram"
-    q = re.sub(r'\s+(news|net\s+worth|age|career|stats|wiki|wikipedia|twitter|x|linkedin|instagram|facebook|youtube|github|reddit|tiktok|official), '', q, flags=re.I)
+    q = re.sub(r"\s+(news|net\s+worth|age|career|stats|wiki|wikipedia|twitter|x|linkedin|instagram|facebook|youtube|github|reddit|tiktok|official)$", "", q, flags=re.I)
     return q.strip()
 
 
