@@ -358,7 +358,8 @@ def compute_relevance_score(doc: dict, query: str, query_info: dict = None) -> t
         "ka", "ki", "ke", "ko", "se", "mein", "me", "hai", "hain", "kaise",
         "what", "who", "where", "when", "how", "why", "kya", "please"
     }
-    tokens = [t for t in raw_tokens if t.casefold() not in query_stopwords] or raw_tokens
+    # Stop-word-only queries intentionally carry no semantic ranking tokens.
+    tokens = [t for t in raw_tokens if t.casefold() not in query_stopwords]
     phrases = q_info.get("phrases") or []
 
     title = (doc.get("title") or "").lower()
