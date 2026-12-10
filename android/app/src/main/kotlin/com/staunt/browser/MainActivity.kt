@@ -495,6 +495,7 @@ class MainActivity : AppCompatActivity() {
     private fun newTabUrl(): String = Uri.parse(NEW_TAB_URL).buildUpon()
         .appendQueryParameter("engine", NativeSearchClient.activeEngine)
         .appendQueryParameter("customUrl", NativeSearchClient.customSearchUrl)
+        .appendQueryParameter("theme", if ((resources.configuration.uiMode and android.content.res.Configuration.UI_MODE_NIGHT_MASK) == android.content.res.Configuration.UI_MODE_NIGHT_YES) "dark" else "light")
         .build().toString()
 
     override fun onResume() {
