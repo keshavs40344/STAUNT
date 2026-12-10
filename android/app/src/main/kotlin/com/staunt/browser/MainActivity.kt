@@ -112,6 +112,7 @@ class MainActivity : AppCompatActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        IncognitoSession.initializeOnce()
         setContentView(R.layout.activity_main)
 
         adBlockEngine = AdBlockEngine(this).apply { init() }
