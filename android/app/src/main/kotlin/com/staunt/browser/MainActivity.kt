@@ -186,12 +186,8 @@ class MainActivity : AppCompatActivity() {
                 hideTabSwitcher()
             },
             onTabClosed = { tab ->
-                val wasIncognito = tab.isIncognito
                 tabManager.closeTab(tab.id)
                 updateTabCount()
-                if (wasIncognito && tabManager.tabs.none { it.isIncognito }) {
-                    IncognitoSession().clearData(this)
-                }
                 if (tabManager.tabs.isEmpty()) {
                     createNewTab()
                 }
@@ -221,7 +217,6 @@ class MainActivity : AppCompatActivity() {
                 .setMessage("All active tabs and private sessions will be closed.")
                 .setPositiveButton("Close all") { _, _ ->
                     tabManager.closeAllTabs()
-                    IncognitoSession().clearData(this)
                     createNewTab(isIncognito = false)
                     hideTabSwitcher()
                 }
@@ -468,6 +463,10 @@ class MainActivity : AppCompatActivity() {
     }
 
     private fun createNewTab(isIncognito: Boolean = false) {
+        if (isIncognito) {
+            Toast.makeText(this, "Private browsing is unavailable until isolated storage is supported.", Toast.LENGTH_LONG).show()
+            return
+        }
         val tab = tabManager.createTab(isIncognito)
         setupWebView(tab.webView, isIncognito)
         applyDesktopSite(tab.webView, tab.isDesktopSite)
@@ -499,7 +498,6 @@ class MainActivity : AppCompatActivity() {
             cacheMode = if (isIncognito) WebSettings.LOAD_NO_CACHE else WebSettings.LOAD_DEFAULT
         }
         if (isIncognito) {
-            webView.clearCache(true)
             webView.clearFormData()
             webView.clearHistory()
         }
