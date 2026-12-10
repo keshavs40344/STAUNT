@@ -388,31 +388,64 @@ class MainActivity : AppCompatActivity() {
     }
 
     private fun showOverflowMenu(anchor: View) {
-        val popup = PopupMenu(this, anchor)
         val activeTab = tabManager.getActiveTab()
-        val isDesktop = activeTab?.isDesktopSite == true
+        val sheet = com.google.android.material.bottomsheet.BottomSheetDialog(this)
+        val density = resources.displayMetrics.density
+        fun dp(value: Int) = (value * density).toInt()
+        val content = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(dp(16), dp(12), dp(16), dp(20))
+            setBackgroundColor(getColor(R.color.staunt_bg_surface))
+        }
+        fun section(label: String) {
+            content.addView(TextView(this).apply {
+                text = label
+                textSize = 12f
+                setTextColor(getColor(R.color.staunt_text_dim))
+                setPadding(dp(12), dp(12), dp(12), dp(4))
+            })
+        }
+        fun action(id: Int, label: String, enabled: Boolean = true) {
+            content.addView(TextView(this).apply {
+                text = label
+                textSize = 16f
+                gravity = android.view.Gravity.CENTER_VERTICAL
+                minHeight = dp(48)
+                setPadding(dp(12), dp(8), dp(12), dp(8))
+                setTextColor(getColor(R.color.staunt_text_white))
+                val ripple = android.util.TypedValue()
+                if (theme.resolveAttribute(android.R.attr.selectableItemBackground, ripple, true)) setBackgroundResource(ripple.resourceId)
+                isEnabled = enabled
+                alpha = if (enabled) 1f else 0.45f
+                if (enabled) setOnClickListener {
+                    sheet.dismiss()
+                    handleBrowserMenuAction(id)
+                }
+            })
+        }
+        section("Browsing")
+        action(1, getString(R.string.new_tab))
+        action(13, "Forward", activeTab?.webView?.canGoForward() == true)
+        action(6, getString(R.string.find_in_page))
+        action(10, getString(R.string.desktop_site) + if (activeTab?.isDesktopSite == true) " · On" else " · Off")
+        action(7, getString(R.string.share))
+        action(12, "Print / Save as PDF")
+        section("Library")
+        action(2, "Bookmark page")
+        action(3, getString(R.string.bookmarks))
+        action(4, getString(R.string.history))
+        action(5, getString(R.string.downloads))
+        section("Browser")
+        action(8, getString(R.string.settings))
+        action(9, getString(R.string.account_sync))
+        action(11, getString(R.string.incognito_mode) + " · Unavailable", false)
+        val scroll = ScrollView(this).apply { addView(content) }
+        sheet.setContentView(scroll)
+        sheet.show()
+    }
 
-        popup.menu.add(0, 13, 0, "Forward").isEnabled = activeTab?.webView?.canGoForward() == true
-        popup.menu.add(0, 1, 0, getString(R.string.new_tab))
-        popup.menu.add(0, 11, 0, getString(R.string.incognito_mode))
-        popup.menu.add(0, 12, 0, "Print / Save as PDF")
-        popup.menu.add(0, 2, 0, "Bookmark page")
-        popup.menu.add(0, 3, 0, getString(R.string.bookmarks))
-        popup.menu.add(0, 4, 0, getString(R.string.history))
-        popup.menu.add(0, 5, 0, getString(R.string.downloads))
-        popup.menu.add(0, 6, 0, getString(R.string.find_in_page))
-
-        val desktopLabel = if (isDesktop) "✓ " + getString(R.string.desktop_site) else getString(R.string.desktop_site)
-        val desktopItem = popup.menu.add(0, 10, 0, desktopLabel)
-        desktopItem.isCheckable = true
-        desktopItem.isChecked = isDesktop
-
-        popup.menu.add(0, 7, 0, getString(R.string.share))
-        popup.menu.add(0, 8, 0, getString(R.string.settings))
-        popup.menu.add(0, 9, 0, getString(R.string.account_sync))
-
-        popup.setOnMenuItemClickListener { item ->
-            when (item.itemId) {
+    private fun handleBrowserMenuAction(id: Int): Boolean {
+        return when (id) {
                 13 -> {
                     tabManager.getActiveTab()?.webView?.let { if (it.canGoForward()) it.goForward() }
                     true
@@ -481,9 +514,7 @@ class MainActivity : AppCompatActivity() {
                     true
                 }
                 else -> false
-            }
         }
-        popup.show()
     }
 
     private fun printCurrentPage() {
