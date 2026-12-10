@@ -10,7 +10,12 @@ import android.widget.Toast
 class DownloadHandler(private val context: Context) {
     fun downloadFile(url: String, userAgent: String, contentDisposition: String, mimeType: String) {
         // Issue 3 fix: DownloadManager only supports HTTP/HTTPS — reject other schemes
-        if (!url.startsWith("http://", ignoreCase = true) && !url.startsWith("https://", ignoreCase = true)) {
+        val valid = runCatching {
+            val parsed = java.net.URI(url)
+            parsed.scheme?.lowercase() in setOf("http", "https") &&
+                !parsed.host.isNullOrBlank() && parsed.userInfo == null
+        }.getOrDefault(false)
+        if (!valid) {
             Toast.makeText(
                 context,
                 "Cannot download: unsupported URL type",
@@ -19,9 +24,15 @@ class DownloadHandler(private val context: Context) {
             return
         }
         try {
-            val filename = URLUtil.guessFileName(url, contentDisposition, mimeType)
+            val guessed = URLUtil.guessFileName(url, contentDisposition, mimeType)
+            val safeName = guessed.replace(Regex("[^\\p{L}\\p{N} ._()-]"), "_")
+                .trim(' ', '.').take(120).ifBlank { "download" }
+            val dot = safeName.lastIndexOf('.')
+            val suffix = if (dot > 0) safeName.substring(dot) else ""
+            val stem = if (dot > 0) safeName.substring(0, dot) else safeName
+            val filename = stem + "-" + java.util.UUID.randomUUID().toString().take(8) + suffix
             val request = DownloadManager.Request(Uri.parse(url)).apply {
-                setMimeType(mimeType)
+                if (mimeType.isNotBlank()) setMimeType(mimeType)
                 addRequestHeader("User-Agent", userAgent)
                 setDescription("Downloading file...")
                 setTitle(filename)
@@ -32,10 +43,11 @@ class DownloadHandler(private val context: Context) {
             }
             val dm = context.getSystemService(Context.DOWNLOAD_SERVICE) as DownloadManager
             dm.enqueue(request)
+            Toast.makeText(context, "Download queued", Toast.LENGTH_SHORT).show()
         } catch (e: Exception) {
             Toast.makeText(
                 context,
-                "Download failed: ${e.localizedMessage ?: "unknown error"}",
+                "Could not queue download. Check storage and connection.",
                 Toast.LENGTH_SHORT
             ).show()
         }
