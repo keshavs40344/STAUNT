@@ -166,6 +166,41 @@ class MainActivity : AppCompatActivity() {
         if (!restoreNormalSession()) createNewTab()
     }
 
+    private data class ClosedTab(val url: String, val desktop: Boolean)
+    private val recentlyClosed = java.util.ArrayDeque<ClosedTab>()
+
+    private fun reopenClosedTab(entry: ClosedTab) {
+        if (!recentlyClosed.removeFirstOccurrence(entry)) return
+        val tab = tabManager.createTab(false)
+        setupWebView(tab.webView, false)
+        tab.isDesktopSite = entry.desktop
+        applyDesktopSite(tab.webView, entry.desktop)
+        tabManager.switchTab(tab.id)
+        updateTabCount()
+        hideTabSwitcher()
+        syncActiveTabChrome()
+        tab.webView.loadUrl(entry.url)
+    }
+
+    private fun closeTabWithUndo(tab: TabData) {
+        if (tabManager.tabs.none { it.id == tab.id }) return
+        val url = tab.webView.url.orEmpty()
+        val entry = if (!tab.isIncognito && isRestorableWebUrl(url)) ClosedTab(url, tab.isDesktopSite) else null
+        if (entry != null) {
+            recentlyClosed.addFirst(entry)
+            while (recentlyClosed.size > 10) recentlyClosed.removeLast()
+        }
+        tabManager.closeTab(tab.id)
+        if (tabManager.tabs.isEmpty()) createNewTab()
+        updateTabCount()
+        syncActiveTabChrome()
+        tabAdapter.notifyDataSetChanged()
+        if (entry != null) {
+            com.google.android.material.snackbar.Snackbar.make(tabSwitcherContainer, "Tab closed", com.google.android.material.snackbar.Snackbar.LENGTH_LONG)
+                .setAction("Undo") { reopenClosedTab(entry) }.show()
+        }
+    }
+
     private fun setupTabSwitcher() {
         tabSwitcherContainer = findViewById(R.id.tabSwitcherContainer)
         rvTabs = findViewById(R.id.rvTabs)
@@ -196,15 +231,7 @@ class MainActivity : AppCompatActivity() {
                 updateNavigationButtons()
                 hideTabSwitcher()
             },
-            onTabClosed = { tab ->
-                tabManager.closeTab(tab.id)
-                updateTabCount()
-                if (tabManager.tabs.isEmpty()) {
-                    createNewTab()
-                }
-                syncActiveTabChrome()
-                tabAdapter.notifyDataSetChanged()
-            }
+            onTabClosed = { tab -> closeTabWithUndo(tab) }
         )
         rvTabs.adapter = tabAdapter
 
@@ -230,11 +257,7 @@ class MainActivity : AppCompatActivity() {
                     tabAdapter.notifyDataSetChanged()
                     return
                 }
-                tabManager.closeTab(tab.id)
-                if (tabManager.tabs.isEmpty()) createNewTab()
-                updateTabCount()
-                syncActiveTabChrome()
-                tabAdapter.notifyDataSetChanged()
+                closeTabWithUndo(tab)
             }
 
             override fun getSwipeThreshold(viewHolder: RecyclerView.ViewHolder): Float = 0.65f
@@ -492,6 +515,7 @@ class MainActivity : AppCompatActivity() {
         quickAction(8, "Settings", R.drawable.ic_settings)
         content.addView(quickActions)
         section("Browsing")
+        action(14, "Reopen closed tab", recentlyClosed.isNotEmpty())
         action(13, "Forward", activeTab?.webView?.canGoForward() == true)
         action(6, getString(R.string.find_in_page))
         action(10, getString(R.string.desktop_site) + if (activeTab?.isDesktopSite == true) " · On" else " · Off")
@@ -510,6 +534,10 @@ class MainActivity : AppCompatActivity() {
 
     private fun handleBrowserMenuAction(id: Int): Boolean {
         return when (id) {
+                14 -> {
+                    recentlyClosed.peekFirst()?.let { reopenClosedTab(it) }
+                    true
+                }
                 13 -> {
                     tabManager.getActiveTab()?.webView?.let { if (it.canGoForward()) it.goForward() }
                     true
