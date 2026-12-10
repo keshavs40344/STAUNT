@@ -548,6 +548,7 @@ class MainActivity : AppCompatActivity() {
             mediaPlaybackRequiresUserGesture = false
             mixedContentMode = WebSettings.MIXED_CONTENT_NEVER_ALLOW
             javaScriptCanOpenWindowsAutomatically = false
+            setSupportMultipleWindows(true)
             cacheMode = if (isIncognito) WebSettings.LOAD_NO_CACHE else WebSettings.LOAD_DEFAULT
         }
         if (isIncognito) {
@@ -614,6 +615,20 @@ class MainActivity : AppCompatActivity() {
                 val tab = tabManager.tabs.find { it.webView == webView }
                 if (tab != null && title.isNotBlank()) {
                     tab.title = title
+                }
+            },
+            onNewWindow = { message ->
+                val transport = message.obj as? WebView.WebViewTransport
+                if (transport == null || tabManager.getActiveTab()?.webView != webView) {
+                    false
+                } else {
+                    val tab = tabManager.createTab(isIncognito)
+                    setupWebView(tab.webView, isIncognito)
+                    tabManager.switchTab(tab.id)
+                    updateTabCount()
+                    transport.webView = tab.webView
+                    message.sendToTarget()
+                    true
                 }
             },
             onFileChooser = { callback, params ->
