@@ -13,6 +13,13 @@ import java.util.UUID
  */
 object IncognitoSession {
     private const val PREFIX = "staunt-private-"
+    private var startupCleanupResult: Boolean? = null
+
+    // UI thread only; activity recreation must not delete live profiles.
+    fun initializeOnce(): Boolean {
+        startupCleanupResult?.let { return it }
+        return cleanupAbandonedProfiles().also { startupCleanupResult = it }
+    }
 
     fun supportsSeparateProfiles(): Boolean =
         WebViewFeature.isFeatureSupported(WebViewFeature.MULTI_PROFILE)
@@ -25,7 +32,7 @@ object IncognitoSession {
         }.getOrDefault(false)
 
     // Only call before creating any browser WebViews in a fresh process.
-    fun cleanupAbandonedProfiles(): Boolean {
+    private fun cleanupAbandonedProfiles(): Boolean {
         if (!supportsSeparateProfiles()) return false
         return runCatching {
             val names = ProfileStore.getInstance().getAllProfileNames().filter(::isPrivateProfile)
