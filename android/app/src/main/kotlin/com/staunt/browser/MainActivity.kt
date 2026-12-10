@@ -184,6 +184,7 @@ class MainActivity : AppCompatActivity() {
                     etUrl.setText(u)
                 }
                 updateSecurityIcon(u)
+                updateNavigationButtons()
                 hideTabSwitcher()
             },
             onTabClosed = { tab ->
@@ -330,12 +331,25 @@ class MainActivity : AppCompatActivity() {
         }
     }
 
+    private fun updateNavigationButtons() {
+        val view = tabManager.getActiveTab()?.webView
+        findViewById<ImageButton>(R.id.btnBack).apply {
+            isEnabled = view?.canGoBack() == true
+            alpha = if (isEnabled) 1f else 0.38f
+        }
+        findViewById<ImageButton>(R.id.btnForward).apply {
+            isEnabled = view?.canGoForward() == true
+            alpha = if (isEnabled) 1f else 0.38f
+        }
+    }
+
     private fun setupButtons() {
+        updateNavigationButtons()
         findViewById<ImageButton>(R.id.btnBack).setOnClickListener {
-            tabManager.getActiveTab()?.webView?.goBack()
+            tabManager.getActiveTab()?.webView?.let { if (it.canGoBack()) it.goBack() }
         }
         findViewById<ImageButton>(R.id.btnForward).setOnClickListener {
-            tabManager.getActiveTab()?.webView?.goForward()
+            tabManager.getActiveTab()?.webView?.let { if (it.canGoForward()) it.goForward() }
         }
         findViewById<ImageButton>(R.id.btnMenu).setOnClickListener {
             showOverflowMenu(it)
@@ -489,6 +503,7 @@ class MainActivity : AppCompatActivity() {
         applyDesktopSite(tab.webView, tab.isDesktopSite)
         tabManager.switchTab(tab.id)
         updateTabCount()
+        updateNavigationButtons()
         tab.webView.loadUrl(newTabUrl())
     }
 
@@ -545,6 +560,7 @@ class MainActivity : AppCompatActivity() {
                 progressBar.visibility = View.GONE
                 swipeRefresh.isRefreshing = false
                 updateSecurityIcon(url)
+                updateNavigationButtons()
                 }
                 val tab = tabManager.tabs.find { it.webView == webView }
                 if (tab != null) {
@@ -589,6 +605,7 @@ class MainActivity : AppCompatActivity() {
                     setupWebView(tab.webView, isIncognito)
                     tabManager.switchTab(tab.id)
                     updateTabCount()
+                    updateNavigationButtons()
                     transport.webView = tab.webView
                     message.sendToTarget()
                     true
@@ -642,6 +659,7 @@ class MainActivity : AppCompatActivity() {
         val url = webView.url ?: ""
         etUrl.setText(NativeSearchClient.extractSearchQuery(url) ?: if (url.substringBefore("?") == NEW_TAB_URL) "" else url)
         updateSecurityIcon(url)
+        updateNavigationButtons()
         progressBar.progress = webView.progress
         progressBar.visibility = if (webView.progress < 100) View.VISIBLE else View.GONE
         swipeRefresh.isRefreshing = false
