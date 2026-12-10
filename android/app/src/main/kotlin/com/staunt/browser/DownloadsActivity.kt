@@ -23,7 +23,8 @@ data class DownloadItem(
     val status: Int,
     val totalBytes: Long,
     val downloadedBytes: Long,
-    val localUri: String?
+    val localUri: String?,
+    val reason: Int = 0
 )
 
 class DownloadsActivity : AppCompatActivity() {
@@ -80,15 +81,22 @@ class DownloadsActivity : AppCompatActivity() {
             onItemClick = { item ->
                 openDownloadedFile(item)
             },
-            onDeleteClick = { item, position ->
-                if (position in downloadList.indices) {
-                    try {
-                        downloadManager.remove(item.id)
-                    } catch (_: Exception) {}
-                    downloadList.removeAt(position)
-                    adapter.notifyItemRemoved(position)
-                    updateEmptyState()
-                }
+            onDeleteClick = { item, _ ->
+                val completed = item.status == DownloadManager.STATUS_SUCCESSFUL
+                androidx.appcompat.app.AlertDialog.Builder(this)
+                    .setTitle(if (completed) "Delete downloaded file?" else "Remove download?")
+                    .setMessage(if (completed) "This removes the download and its file." else "This cancels or removes the download and any partial file.")
+                    .setNegativeButton("Keep", null)
+                    .setPositiveButton(if (completed) "Delete" else "Remove") { _, _ ->
+                        try {
+                            if (downloadManager.remove(item.id) == 0) {
+                                Toast.makeText(this, "Download no longer available", Toast.LENGTH_SHORT).show()
+                            }
+                            loadDownloads()
+                        } catch (_: Exception) {
+                            Toast.makeText(this, "Could not remove download", Toast.LENGTH_SHORT).show()
+                        }
+                    }.show()
             }
         )
 
@@ -109,6 +117,7 @@ class DownloadsActivity : AppCompatActivity() {
                 val statusCol = c.getColumnIndex(DownloadManager.COLUMN_STATUS)
                 val totalCol = c.getColumnIndex(DownloadManager.COLUMN_TOTAL_SIZE_BYTES)
                 val bytesCol = c.getColumnIndex(DownloadManager.COLUMN_BYTES_DOWNLOADED_SO_FAR)
+                val reasonCol = c.getColumnIndex(DownloadManager.COLUMN_REASON)
                 val uriCol = c.getColumnIndex(DownloadManager.COLUMN_LOCAL_URI)
 
                 while (c.moveToNext()) {
@@ -126,7 +135,8 @@ class DownloadsActivity : AppCompatActivity() {
                             status = status,
                             totalBytes = total,
                             downloadedBytes = downloaded,
-                            localUri = localUri
+                            localUri = localUri,
+                            reason = if (reasonCol >= 0) c.getInt(reasonCol) else 0
                         )
                     )
                 }
@@ -199,7 +209,13 @@ class DownloadsActivity : AppCompatActivity() {
                     holder.tvStatus.setTextColor(holder.itemView.context.getColor(R.color.staunt_accent))
                 }
                 DownloadManager.STATUS_FAILED -> {
-                    holder.tvStatus.text = "Failed"
+                    holder.tvStatus.text = when (item.reason) {
+                        DownloadManager.ERROR_INSUFFICIENT_SPACE -> "Failed · Insufficient storage"
+                        DownloadManager.ERROR_FILE_ALREADY_EXISTS -> "Failed · File already exists"
+                        DownloadManager.ERROR_CANNOT_RESUME -> "Failed · Cannot resume"
+                        DownloadManager.ERROR_DEVICE_NOT_FOUND -> "Failed · Storage unavailable"
+                        else -> "Failed"
+                    }
                     holder.tvStatus.setTextColor(holder.itemView.context.getColor(R.color.staunt_error))
                 }
                 DownloadManager.STATUS_PAUSED -> {
