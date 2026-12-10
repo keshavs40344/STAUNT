@@ -694,30 +694,44 @@ class MainActivity : AppCompatActivity() {
         val prefs = getSharedPreferences("staunt_session", MODE_PRIVATE)
         val raw = prefs.getString("urls", null) ?: return false
         val urls = try { org.json.JSONArray(raw) } catch (_: Exception) { return false }
-        val restored = mutableListOf<TabData>()
+        val restored = mutableListOf<Pair<Int, TabData>>()
+        val savedActive = prefs.getInt("active", 0)
         for (i in 0 until minOf(urls.length(), 20)) {
-            val url = urls.optString(i)
-            if (!(url.startsWith("https://") || url.startsWith("http://") || url == NEW_TAB_URL)) continue
+            val rawUrl = urls.optString(i)
+            val url = when {
+                rawUrl.substringBefore("?") == NEW_TAB_URL -> newTabUrl()
+                isRestorableWebUrl(rawUrl) -> rawUrl
+                else -> continue
+            }
             val tab = tabManager.createTab(false)
             setupWebView(tab.webView, false)
-            restored.add(tab)
+            restored.add(i to tab)
             tab.webView.loadUrl(url)
         }
         if (restored.isEmpty()) return false
-        tabManager.switchTab(restored[prefs.getInt("active", 0).coerceIn(0, restored.lastIndex)].id)
+        val selected = restored.minByOrNull { kotlin.math.abs(it.first.toLong() - savedActive.toLong()) }!!.second
+        tabManager.switchTab(selected.id)
         updateTabCount()
         syncActiveTabChrome()
         return true
     }
 
+    private fun isRestorableWebUrl(url: String): Boolean = runCatching {
+        val uri = java.net.URI(url)
+        uri.scheme?.lowercase() in setOf("http", "https") &&
+            !uri.host.isNullOrBlank() && uri.userInfo == null
+    }.getOrDefault(false)
+
     override fun onStop() {
         super.onStop()
-        val normal = tabManager.tabs.filter { !it.isIncognito }.take(20)
+        val allNormal = tabManager.tabs.filter { !it.isIncognito }
+        val activeNormal = allNormal.find { it.id == tabManager.activeTabId }
+        val normal = if (activeNormal != null && allNormal.indexOf(activeNormal) >= 20) allNormal.take(19) + activeNormal else allNormal.take(20)
         val urls = org.json.JSONArray()
         var active = 0
         for (tab in normal) {
             val url = tab.webView.url ?: tab.url
-            val safe = if (url.startsWith("https://") || url.startsWith("http://")) url else newTabUrl()
+            val safe = if (isRestorableWebUrl(url)) url else NEW_TAB_URL
             if (tab.id == tabManager.activeTabId) active = urls.length()
             urls.put(safe)
         }
