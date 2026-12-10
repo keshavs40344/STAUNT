@@ -11,7 +11,8 @@ class StauntChromeClient(
     private val context: Context,
     private val onProgressChanged: (Int) -> Unit,
     private val onTitleReceived: (String) -> Unit,
-    private val onFileChooser: ((ValueCallback<Array<Uri>>?, WebChromeClient.FileChooserParams?) -> Boolean)? = null
+    private val onFileChooser: ((ValueCallback<Array<Uri>>?, WebChromeClient.FileChooserParams?) -> Boolean)? = null,
+    private val onNewWindow: ((android.os.Message) -> Boolean)? = null
 ) : WebChromeClient() {
 
     override fun onProgressChanged(view: WebView, newProgress: Int) {
@@ -22,6 +23,11 @@ class StauntChromeClient(
     override fun onReceivedTitle(view: WebView, title: String) {
         super.onReceivedTitle(view, title)
         onTitleReceived(title)
+    }
+
+    override fun onCreateWindow(view: WebView?, isDialog: Boolean, isUserGesture: Boolean, resultMsg: android.os.Message?): Boolean {
+        if (!isUserGesture || resultMsg == null) return false
+        return onNewWindow?.invoke(resultMsg) ?: false
     }
 
     // Real File Upload Dialog
