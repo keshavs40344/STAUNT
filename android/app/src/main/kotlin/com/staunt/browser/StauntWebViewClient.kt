@@ -34,11 +34,15 @@ class StauntWebViewClient(
             return !url.startsWith("file:///android_asset/")
         }
 
+        // External applications must be opened by an explicit top-level user gesture.
+        if (!request.isForMainFrame || !request.hasGesture()) return true
+
         // Handle Android intent:// deep links securely
         if (scheme == "intent") {
             return try {
                 val intent = android.content.Intent.parseUri(url, android.content.Intent.URI_INTENT_SCHEME)
                 // Strip component/selector to prevent open redirect and privilege escalation
+                intent.action = Intent.ACTION_VIEW
                 intent.component = null
                 intent.selector = null
                 intent.addCategory(android.content.Intent.CATEGORY_BROWSABLE)
@@ -116,9 +120,7 @@ class StauntWebViewClient(
         // Skip internal asset/blank pages and incognito private sessions from persisted history
         if (!isReload && url.isNotBlank()
             && !isIncognito()
-            && !url.startsWith("file://")
-            && !url.startsWith("about:")
-            && !url.startsWith("data:")) {
+            && (url.startsWith("https://") || url.startsWith("http://"))) {
             historyDb.addEntry(url, view.title ?: "")
         }
     }
