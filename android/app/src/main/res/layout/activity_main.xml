@@ -78,6 +78,7 @@
                 android:layout_height="48dp"
                 android:background="?attr/selectableItemBackgroundBorderless"
                 android:contentDescription="Browser menu"
+                android:tint="@color/staunt_text_white"
                 android:src="@drawable/ic_menu" />
         </LinearLayout>
     </androidx.appcompat.widget.Toolbar>
@@ -120,6 +121,7 @@
                 android:layout_height="match_parent"
                 android:background="?attr/selectableItemBackground"
                 android:contentDescription="Back"
+                android:tint="@color/staunt_text_white"
                 android:src="@drawable/ic_back" />
 
             <ImageButton
@@ -129,6 +131,7 @@
                 android:layout_height="match_parent"
                 android:background="?attr/selectableItemBackground"
                 android:contentDescription="Forward"
+                android:tint="@color/staunt_text_white"
                 android:src="@drawable/ic_forward" />
 
         <ImageButton
@@ -138,7 +141,8 @@
             android:layout_weight="1"
             android:background="?attr/selectableItemBackground"
             android:contentDescription="@string/new_tab"
-            android:src="@drawable/ic_home" />
+            android:tint="@color/staunt_text_white"
+                android:src="@drawable/ic_home" />
             
         <ImageButton
             android:id="@+id/btnNavTabs"
@@ -148,7 +152,8 @@
             android:layout_weight="1"
             android:background="?attr/selectableItemBackground"
             android:contentDescription="Tabs"
-            android:src="@drawable/ic_tabs" />
+            android:tint="@color/staunt_text_white"
+                android:src="@drawable/ic_tabs" />
 
         <ImageButton
             android:id="@+id/btnNavDownload"
@@ -157,7 +162,8 @@
             android:layout_weight="1"
             android:background="?attr/selectableItemBackground"
             android:contentDescription="@string/downloads"
-            android:src="@drawable/ic_download" />
+            android:tint="@color/staunt_text_white"
+                android:src="@drawable/ic_download" />
             
         <ImageButton
             android:id="@+id/btnNavSettings"
@@ -166,7 +172,8 @@
             android:layout_weight="1"
             android:background="?attr/selectableItemBackground"
             android:contentDescription="@string/settings"
-            android:src="@drawable/ic_settings" />
+            android:tint="@color/staunt_text_white"
+                android:src="@drawable/ic_settings" />
     </LinearLayout>
 
     <include
