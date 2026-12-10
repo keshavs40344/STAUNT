@@ -936,6 +936,8 @@
 .shortcut-tile[data-custom="true"] .tile-remove-btn { display: flex; width: 32px; height: 32px; top: -8px; right: -4px; }
 .shortcut-tile:focus-visible, .tile-remove-btn:focus-visible, .engine-badge-btn:focus-visible { outline: 2px solid var(--accent-gold); outline-offset: 3px; }
 @media (max-width: 360px) { .engine-badge-label { display: none; } .shortcuts-grid { gap: 14px 8px; } }
+.engine-badge-wrap { pointer-events: none; }
+.engine-badge-chevron, .engine-select-dropdown { display: none !important; }
 </style>
 </head>
 <body>
@@ -993,7 +995,7 @@
           
           <!-- Search Engine Selector Badge (Desktop Parity) -->
           <div class="engine-badge-wrap" id="engineBadgeWrap">
-            <button type="button" class="engine-badge-btn" id="engineBadgeBtn" title="Choose Search Engine">
+            <button type="button" class="engine-badge-btn" id="engineBadgeBtn" title="Search engine configured in browser settings" disabled>
               <span id="engineSelectIcon" class="engine-badge-icon">🔍</span>
               <span id="engineSelectLabel" class="engine-badge-label">Google</span>
               <svg class="engine-badge-chevron" width="8" height="5" viewBox="0 0 8 5" fill="none"><path d="M1 1L4 4L7 1" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"/></svg>
@@ -1246,10 +1248,6 @@
             localStorage.setItem('staunt_search_engine', eng);
           } catch (_) {}
 
-          // Notify Android native browser host if available
-          if (window.StauntAndroid && typeof window.StauntAndroid.setSearchEngine === 'function') {
-            try { window.StauntAndroid.setSearchEngine(eng); } catch (_) {}
-          }
 
           updateNewTabSearchUI();
           if (engineBadgeWrap) engineBadgeWrap.classList.remove('open');
