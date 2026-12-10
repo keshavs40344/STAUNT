@@ -338,7 +338,9 @@ def _relevance_score_for_query(item, query):
         core_tokens = raw_tokens
     if not core_tokens:
         return 1, 1
-    matched = sum(1 for tok in core_tokens if tok in text)
+    text_tokens = set(re.findall(r"[a-z0-9\u0900-\u097f]{2,}", urllib.parse.unquote(text)))
+    core_tokens = list(dict.fromkeys(core_tokens))
+    matched = sum(1 for tok in core_tokens if tok in text_tokens)
     return matched, len(core_tokens)
 
 
@@ -1590,10 +1592,15 @@ def search_with_hybrid_ranking(query: str, max_results: int = 8, time_range=None
     W_WEB_RRF = float(os.getenv("W_WEB_RRF", "1.0"))
     rrf_map = {}
 
+    seen_local = set()
+    seen_web = set()
     for rank_idx, item in enumerate(local_candidates, start=1):
         c_url = normalize_url(item.get("url", "")) or item.get("url", "")
         if not c_url:
             continue
+        if c_url in seen_local:
+            continue
+        seen_local.add(c_url)
         item_copy = dict(item)
         item_copy["url"] = c_url
         item_copy["source_provenance"] = item_copy.get("source_provenance") or "staunt_local_index"
@@ -1605,6 +1612,9 @@ def search_with_hybrid_ranking(query: str, max_results: int = 8, time_range=None
         c_url = normalize_url(item.get("url", "")) or item.get("url", "")
         if not c_url:
             continue
+        if c_url in seen_web:
+            continue
+        seen_web.add(c_url)
         item_copy = dict(item)
         item_copy["url"] = c_url
         item_copy["source_provenance"] = item_copy.get("source_provenance") or "external_provider"
