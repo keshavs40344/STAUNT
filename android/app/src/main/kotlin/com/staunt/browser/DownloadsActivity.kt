@@ -24,7 +24,8 @@ data class DownloadItem(
     val totalBytes: Long,
     val downloadedBytes: Long,
     val localUri: String?,
-    val reason: Int = 0
+    val reason: Int = 0,
+    val sourceUrl: String? = null
 )
 
 class DownloadsActivity : AppCompatActivity() {
@@ -79,7 +80,7 @@ class DownloadsActivity : AppCompatActivity() {
         adapter = DownloadsAdapter(
             items = downloadList,
             onItemClick = { item ->
-                openDownloadedFile(item)
+                if (item.status == DownloadManager.STATUS_FAILED) offerRetry(item) else openDownloadedFile(item)
             },
             onDeleteClick = { item, _ ->
                 val completed = item.status == DownloadManager.STATUS_SUCCESSFUL
@@ -118,6 +119,7 @@ class DownloadsActivity : AppCompatActivity() {
                 val totalCol = c.getColumnIndex(DownloadManager.COLUMN_TOTAL_SIZE_BYTES)
                 val bytesCol = c.getColumnIndex(DownloadManager.COLUMN_BYTES_DOWNLOADED_SO_FAR)
                 val reasonCol = c.getColumnIndex(DownloadManager.COLUMN_REASON)
+                val sourceCol = c.getColumnIndex(DownloadManager.COLUMN_URI)
                 val uriCol = c.getColumnIndex(DownloadManager.COLUMN_LOCAL_URI)
 
                 while (c.moveToNext()) {
@@ -136,7 +138,8 @@ class DownloadsActivity : AppCompatActivity() {
                             totalBytes = total,
                             downloadedBytes = downloaded,
                             localUri = localUri,
-                            reason = if (reasonCol >= 0) c.getInt(reasonCol) else 0
+                            reason = if (reasonCol >= 0) c.getInt(reasonCol) else 0,
+                            sourceUrl = if (sourceCol >= 0) c.getString(sourceCol) else null
                         )
                     )
                 }
@@ -145,8 +148,25 @@ class DownloadsActivity : AppCompatActivity() {
             Toast.makeText(this, "Could not load downloads", Toast.LENGTH_SHORT).show()
         }
 
+        downloadList.sortByDescending { it.id }
         adapter.notifyDataSetChanged()
         updateEmptyState()
+    }
+
+    private fun offerRetry(item: DownloadItem) {
+        val url = item.sourceUrl
+        if (url.isNullOrBlank()) {
+            Toast.makeText(this, "Original download address unavailable", Toast.LENGTH_SHORT).show()
+            return
+        }
+        androidx.appcompat.app.AlertDialog.Builder(this)
+            .setTitle("Retry download?")
+            .setMessage("A new download will start from the original address. Files requiring sign-in may need to be downloaded again from the website.")
+            .setNegativeButton("Cancel", null)
+            .setPositiveButton("Retry") { _, _ ->
+                DownloadHandler(this).downloadFile(url, android.webkit.WebSettings.getDefaultUserAgent(this), "", "")
+                loadDownloads()
+            }.show()
     }
 
     private fun openDownloadedFile(item: DownloadItem) {
