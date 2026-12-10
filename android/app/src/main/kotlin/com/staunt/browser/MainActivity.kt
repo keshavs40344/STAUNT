@@ -344,7 +344,7 @@ class MainActivity : AppCompatActivity() {
             showTabSwitcher()
         }
         findViewById<ImageButton>(R.id.btnNavHome)?.setOnClickListener {
-            tabManager.getActiveTab()?.webView?.loadUrl("$NEW_TAB_URL?engine=${NativeSearchClient.activeEngine}")
+            tabManager.getActiveTab()?.webView?.loadUrl(newTabUrl())
         }
         findViewById<ImageButton>(R.id.btnNavTabs)?.setOnClickListener {
             showTabSwitcher()
@@ -463,6 +463,22 @@ class MainActivity : AppCompatActivity() {
         printManager.print(jobName, printAdapter, android.print.PrintAttributes.Builder().build())
     }
 
+    private fun newTabUrl(): String = Uri.parse(NEW_TAB_URL).buildUpon()
+        .appendQueryParameter("engine", NativeSearchClient.activeEngine)
+        .appendQueryParameter("customUrl", NativeSearchClient.customSearchUrl)
+        .build().toString()
+
+    override fun onResume() {
+        super.onResume()
+        NativeSearchClient.initFromPreferences(this)
+        if (::tabManager.isInitialized) {
+            val view = tabManager.getActiveTab()?.webView
+            if (view?.url?.substringBefore("?") == NEW_TAB_URL && view.url != newTabUrl()) {
+                view.loadUrl(newTabUrl())
+            }
+        }
+    }
+
     private fun createNewTab(isIncognito: Boolean = false) {
         if (isIncognito) {
             Toast.makeText(this, "Private browsing is unavailable until isolated storage is supported.", Toast.LENGTH_LONG).show()
@@ -473,7 +489,7 @@ class MainActivity : AppCompatActivity() {
         applyDesktopSite(tab.webView, tab.isDesktopSite)
         tabManager.switchTab(tab.id)
         updateTabCount()
-        tab.webView.loadUrl("$NEW_TAB_URL?engine=${NativeSearchClient.activeEngine}")
+        tab.webView.loadUrl(newTabUrl())
     }
 
     private fun setupWebView(webView: WebView, isIncognito: Boolean = false) {
@@ -658,7 +674,7 @@ class MainActivity : AppCompatActivity() {
         var active = 0
         for (tab in normal) {
             val url = tab.webView.url ?: tab.url
-            val safe = if (url.startsWith("https://") || url.startsWith("http://")) url else NEW_TAB_URL
+            val safe = if (url.startsWith("https://") || url.startsWith("http://")) url else newTabUrl()
             if (tab.id == tabManager.activeTabId) active = urls.length()
             urls.put(safe)
         }
