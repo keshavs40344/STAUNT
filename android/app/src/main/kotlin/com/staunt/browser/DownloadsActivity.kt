@@ -34,6 +34,25 @@ class DownloadsActivity : AppCompatActivity() {
     private lateinit var adapter: DownloadsAdapter
     private val downloadList = mutableListOf<DownloadItem>()
 
+    private val refreshHandler = android.os.Handler(android.os.Looper.getMainLooper())
+    private val refreshTask = object : Runnable {
+        override fun run() {
+            loadDownloads()
+            refreshHandler.postDelayed(this, 1500)
+        }
+    }
+
+    override fun onStart() {
+        super.onStart()
+        refreshHandler.removeCallbacks(refreshTask)
+        refreshHandler.post(refreshTask)
+    }
+
+    override fun onStop() {
+        refreshHandler.removeCallbacks(refreshTask)
+        super.onStop()
+    }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         setContentView(R.layout.activity_downloads)
@@ -95,7 +114,7 @@ class DownloadsActivity : AppCompatActivity() {
                 while (c.moveToNext()) {
                     val id = if (idCol >= 0) c.getLong(idCol) else 0L
                     val title = if (titleCol >= 0) c.getString(titleCol) ?: "Download" else "Download"
-                    val status = if (statusCol >= 0) c.getInt(statusCol) else DownloadManager.STATUS_SUCCESSFUL
+                    val status = if (statusCol >= 0) c.getInt(statusCol) else 0
                     val total = if (totalCol >= 0) c.getLong(totalCol) else 0L
                     val downloaded = if (bytesCol >= 0) c.getLong(bytesCol) else 0L
                     val localUri = if (uriCol >= 0) c.getString(uriCol) else null
@@ -121,15 +140,14 @@ class DownloadsActivity : AppCompatActivity() {
     }
 
     private fun openDownloadedFile(item: DownloadItem) {
-        val uriStr = item.localUri
-        if (uriStr.isNullOrBlank()) {
+        if (item.status != DownloadManager.STATUS_SUCCESSFUL) {
             Toast.makeText(this, "File not yet ready", Toast.LENGTH_SHORT).show()
             return
         }
         try {
-            val fileUri = Uri.parse(uriStr)
+            val fileUri = downloadManager.getUriForDownloadedFile(item.id) ?: throw IllegalStateException("File unavailable")
             val intent = Intent(Intent.ACTION_VIEW).apply {
-                setDataAndType(fileUri, "*/*")
+                setDataAndType(fileUri, downloadManager.getMimeTypeForDownloadedFile(item.id) ?: "*/*")
                 addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
                 addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
             }
@@ -173,24 +191,28 @@ class DownloadsActivity : AppCompatActivity() {
 
             when (item.status) {
                 DownloadManager.STATUS_SUCCESSFUL -> {
-                    holder.tvStatus.text = "✓ Completed"
+                    holder.tvStatus.text = "Completed"
                     holder.tvStatus.setTextColor(holder.itemView.context.getColor(R.color.staunt_success))
                 }
                 DownloadManager.STATUS_RUNNING -> {
-                    holder.tvStatus.text = "⏳ Downloading"
+                    holder.tvStatus.text = if (item.totalBytes > 0) "Downloading · ${(100.0 * item.downloadedBytes / item.totalBytes).toInt().coerceIn(0, 100)}%" else "Downloading"
                     holder.tvStatus.setTextColor(holder.itemView.context.getColor(R.color.staunt_accent))
                 }
                 DownloadManager.STATUS_FAILED -> {
-                    holder.tvStatus.text = "✕ Failed"
+                    holder.tvStatus.text = "Failed"
                     holder.tvStatus.setTextColor(holder.itemView.context.getColor(R.color.staunt_error))
                 }
+                DownloadManager.STATUS_PAUSED -> {
+                    holder.tvStatus.text = "Paused"
+                    holder.tvStatus.setTextColor(holder.itemView.context.getColor(R.color.staunt_text_dim))
+                }
                 else -> {
-                    holder.tvStatus.text = "Pending"
+                    holder.tvStatus.text = if (item.status == DownloadManager.STATUS_PENDING) "Pending" else "Unknown"
                     holder.tvStatus.setTextColor(holder.itemView.context.getColor(R.color.staunt_text_dim))
                 }
             }
 
-            holder.tvSize.text = formatFileSize(if (item.totalBytes > 0) item.totalBytes else item.downloadedBytes)
+            holder.tvSize.text = if (item.status == DownloadManager.STATUS_SUCCESSFUL) formatFileSize(item.totalBytes) else if (item.totalBytes > 0) "${formatFileSize(item.downloadedBytes)} / ${formatFileSize(item.totalBytes)}" else formatFileSize(item.downloadedBytes)
 
             holder.itemView.setOnClickListener { onItemClick(item) }
             holder.btnDelete.setOnClickListener { onDeleteClick(item, holder.bindingAdapterPosition) }
