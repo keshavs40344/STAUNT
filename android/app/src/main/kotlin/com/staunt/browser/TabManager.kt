@@ -34,12 +34,12 @@ class TabManager(private val context: Context, private val container: ViewGroup)
         activeTabId = id
     }
 
-    fun closeTab(id: String) {
+    fun closeTab(id: String, rendererGone: Boolean = false) {
         val index = tabs.indexOfFirst { it.id == id }
         if (index == -1) return
         val tab = tabs[index]
         (tab.webView.parent as? ViewGroup)?.removeView(tab.webView)
-        tab.webView.stopLoading()
+        if (!rendererGone) tab.webView.stopLoading()
         tab.webView.destroy()
         tabs.removeAt(index)
         if (activeTabId == id) {
