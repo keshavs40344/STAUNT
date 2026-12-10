@@ -177,7 +177,7 @@ class MainActivity : AppCompatActivity() {
                 val searchQ = NativeSearchClient.extractSearchQuery(u)
                 if (searchQ != null) {
                     etUrl.setText(searchQ)
-                } else if (u == NEW_TAB_URL || u.contains("newtab.html")) {
+                } else if (u.substringBefore("?") == NEW_TAB_URL) {
                     etUrl.setText("")
                 } else {
                     etUrl.setText(u)
@@ -562,21 +562,25 @@ class MainActivity : AppCompatActivity() {
             historyDb,
             isIncognito = { tabManager.tabs.find { it.webView == webView }?.isIncognito == true },
             onPageStarted = { url ->
+                if (tabManager.getActiveTab()?.webView == webView) {
                 val searchQ = NativeSearchClient.extractSearchQuery(url)
                 if (searchQ != null) {
                     etUrl.setText(searchQ)
-                } else if (url == NEW_TAB_URL || url.contains("newtab.html")) {
+                } else if (url.substringBefore("?") == NEW_TAB_URL) {
                     etUrl.setText("")
                 } else {
                     etUrl.setText(url)
                 }
                 updateSecurityIcon(url)
                 progressBar.visibility = View.VISIBLE
+                }
             },
             onPageFinished = { url, title ->
+                if (tabManager.getActiveTab()?.webView == webView) {
                 progressBar.visibility = View.GONE
                 swipeRefresh.isRefreshing = false
                 updateSecurityIcon(url)
+                }
                 val tab = tabManager.tabs.find { it.webView == webView }
                 if (tab != null) {
                     tab.url = url
@@ -588,9 +592,11 @@ class MainActivity : AppCompatActivity() {
         webView.webChromeClient = StauntChromeClient(
             this,
             onProgressChanged = { progress ->
+                if (tabManager.getActiveTab()?.webView == webView) {
                 progressBar.progress = progress
                 if (progress == 100) progressBar.visibility = View.GONE
                 else progressBar.visibility = View.VISIBLE
+                }
             },
             onTitleReceived = { title ->
                 val tab = tabManager.tabs.find { it.webView == webView }
