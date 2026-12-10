@@ -5,7 +5,7 @@
     android:layout_height="200dp"
     android:layout_margin="8dp"
     app:cardBackgroundColor="@color/staunt_bg_surface"
-    app:cardCornerRadius="12dp"
+    app:cardCornerRadius="20dp"
     app:cardElevation="0dp">
     
     <LinearLayout
@@ -45,6 +45,7 @@
                 android:layout_height="48dp"
                 android:background="?attr/selectableItemBackgroundBorderless"
                 android:contentDescription="Close tab"
+                android:tint="@color/staunt_text_white"
                 android:src="@drawable/ic_close" />
         </LinearLayout>
         
@@ -52,7 +53,7 @@
             android:id="@+id/ivThumbnail"
             android:layout_width="match_parent"
             android:layout_height="match_parent"
-            android:scaleType="centerCrop"
-            android:background="@color/white" />
+            android:scaleType="fitStart"
+            android:background="@color/staunt_bg_canvas" />
     </LinearLayout>
 </androidx.cardview.widget.CardView>
