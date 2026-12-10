@@ -208,6 +208,39 @@ class MainActivity : AppCompatActivity() {
         )
         rvTabs.adapter = tabAdapter
 
+        val gestures = object : androidx.recyclerview.widget.ItemTouchHelper.SimpleCallback(
+            androidx.recyclerview.widget.ItemTouchHelper.UP or androidx.recyclerview.widget.ItemTouchHelper.DOWN or
+                androidx.recyclerview.widget.ItemTouchHelper.LEFT or androidx.recyclerview.widget.ItemTouchHelper.RIGHT,
+            androidx.recyclerview.widget.ItemTouchHelper.START or androidx.recyclerview.widget.ItemTouchHelper.END
+        ) {
+            override fun onMove(recyclerView: RecyclerView, source: RecyclerView.ViewHolder, target: RecyclerView.ViewHolder): Boolean {
+                val from = source.bindingAdapterPosition
+                val to = target.bindingAdapterPosition
+                if (from !in tabManager.tabs.indices || to !in tabManager.tabs.indices) return false
+                val moved = tabManager.tabs.removeAt(from)
+                tabManager.tabs.add(to, moved)
+                tabAdapter.notifyItemMoved(from, to)
+                return true
+            }
+
+            override fun onSwiped(holder: RecyclerView.ViewHolder, direction: Int) {
+                val position = holder.bindingAdapterPosition
+                val tab = tabManager.tabs.getOrNull(position)
+                if (tab == null) {
+                    tabAdapter.notifyDataSetChanged()
+                    return
+                }
+                tabManager.closeTab(tab.id)
+                if (tabManager.tabs.isEmpty()) createNewTab()
+                updateTabCount()
+                syncActiveTabChrome()
+                tabAdapter.notifyDataSetChanged()
+            }
+
+            override fun getSwipeThreshold(viewHolder: RecyclerView.ViewHolder): Float = 0.65f
+        }
+        androidx.recyclerview.widget.ItemTouchHelper(gestures).attachToRecyclerView(rvTabs)
+
         btnCloseSwitcher.setOnClickListener {
             hideTabSwitcher()
         }
