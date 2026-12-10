@@ -285,6 +285,7 @@ class MainActivity : AppCompatActivity() {
     }
 
     private fun showFindInPage() {
+        setBrowsingChromeVisible(true)
         findInPageContainer.visibility = View.VISIBLE
         etFind.requestFocus()
     }
@@ -528,7 +529,38 @@ class MainActivity : AppCompatActivity() {
         tab.webView.loadUrl(newTabUrl())
     }
 
+    private fun setBrowsingChromeVisible(visible: Boolean) {
+        val visibility = if (visible) View.VISIBLE else View.GONE
+        findViewById<View>(R.id.toolbar).visibility = visibility
+        findViewById<View>(R.id.bottomNav).visibility = visibility
+    }
+
     private fun setupWebView(webView: WebView, isIncognito: Boolean = false) {
+        var scrollDistance = 0
+        webView.setOnScrollChangeListener { _, _, y, _, oldY ->
+            if (tabManager.getActiveTab()?.webView !== webView) return@setOnScrollChangeListener
+            val accessibility = getSystemService(android.content.Context.ACCESSIBILITY_SERVICE) as android.view.accessibility.AccessibilityManager
+            val url = webView.url.orEmpty()
+            if (accessibility.isTouchExplorationEnabled || etUrl.hasFocus() ||
+                findInPageContainer.visibility == View.VISIBLE || tabSwitcherContainer.visibility == View.VISIBLE ||
+                !isRestorableWebUrl(url) || y <= 0) {
+                scrollDistance = 0
+                setBrowsingChromeVisible(true)
+                return@setOnScrollChangeListener
+            }
+            val delta = y - oldY
+            if (delta == 0) return@setOnScrollChangeListener
+            if ((delta > 0 && scrollDistance < 0) || (delta < 0 && scrollDistance > 0)) scrollDistance = 0
+            scrollDistance += delta
+            val threshold = (72 * resources.displayMetrics.density).toInt()
+            if (scrollDistance >= threshold) {
+                setBrowsingChromeVisible(false)
+                scrollDistance = 0
+            } else if (scrollDistance <= -threshold) {
+                setBrowsingChromeVisible(true)
+                scrollDistance = 0
+            }
+        }
         webView.settings.apply {
             javaScriptEnabled = true
             domStorageEnabled = !isIncognito
@@ -564,6 +596,7 @@ class MainActivity : AppCompatActivity() {
             isIncognito = { tabManager.tabs.find { it.webView == webView }?.isIncognito == true },
             onPageStarted = { url ->
                 if (tabManager.getActiveTab()?.webView == webView) {
+                setBrowsingChromeVisible(true)
                 if (!etUrl.hasFocus()) updateAddressText(url)
                 updateSecurityIcon(url)
                 progressBar.visibility = View.VISIBLE
@@ -686,6 +719,7 @@ class MainActivity : AppCompatActivity() {
     }
 
     private fun syncActiveTabChrome() {
+        setBrowsingChromeVisible(true)
         val webView = tabManager.getActiveTab()?.webView ?: return
         val url = webView.url ?: ""
         if (!etUrl.hasFocus()) updateAddressText(url)
@@ -760,6 +794,10 @@ class MainActivity : AppCompatActivity() {
     }
 
     override fun onBackPressed() {
+        if (findViewById<View>(R.id.toolbar).visibility == View.GONE) {
+            setBrowsingChromeVisible(true)
+            return
+        }
         if (tabSwitcherContainer.visibility == View.VISIBLE) {
             hideTabSwitcher()
             return
