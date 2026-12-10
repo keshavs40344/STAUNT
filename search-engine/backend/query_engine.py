@@ -368,9 +368,24 @@ def classify_intent_deterministic(query_norm: dict) -> tuple[str, str, dict]:
         signals["quoted_exact"] = 1.0
         return "exact_phrase", "all", signals
 
+    # Recognize exact service names without hijacking longer informational queries.
+    service_names = {
+        "youtube", "github", "instagram", "facebook", "linkedin", "gmail",
+        "whatsapp", "reddit", "wikipedia", "google", "bing", "duckduckgo",
+        "flipkart", "amazon", "myntra", "ajio", "netflix"
+    }
+    if orig.strip() in service_names:
+        signals["exact_service_name"] = 0.85
+        return "navigational", "all", signals
+
+    # Explicit navigation takes precedence over subject-specific classification.
+    if re.search(r"\b(?:official (?:website|site)|login|sign[ -]?in|homepage)\s*$", orig):
+        signals["explicit_navigation"] = 0.95
+        return "navigational", "all", signals
+
     # 3. Transactional / Commercial
     commercial_terms = {"buy", "price", "discount", "under", "cost", "cheap", "order", "coupon", "deal", "deals"}
-    if tokens_set & commercial_terms or any(curr in orig for curr in ["₹", "$", "rs", "inr"]):
+    if tokens_set & commercial_terms or any(curr in orig for curr in ["₹", "$"]) or bool(re.search(r"\b(?:rs\.?|inr)\s*\d", orig)):
         signals["commercial_terms"] = 0.9
         return "transactional", "all", signals
 
@@ -450,6 +465,8 @@ def extract_entities(query: str) -> list:
         if re.search(rf"\b{t}\b", query, re.I) and t.title() not in entities:
             entities.append(t.title())
 
+    # Include acronym entities while preserving their original spelling.
+    entities.extend(re.findall(r"\b[A-Z][A-Z0-9]{1,9}\b", query))
     return list(dict.fromkeys(entities))
 
 
