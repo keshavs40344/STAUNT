@@ -25,26 +25,10 @@
             android:paddingStart="4dp"
             android:paddingEnd="4dp">
 
-            <ImageButton
-                android:id="@+id/btnBack"
-                android:layout_width="44dp"
-                android:layout_height="48dp"
-                android:background="?attr/selectableItemBackgroundBorderless"
-                android:contentDescription="Back"
-                android:src="@drawable/ic_back" />
-
-            <ImageButton
-                android:id="@+id/btnForward"
-                android:layout_width="44dp"
-                android:layout_height="48dp"
-                android:background="?attr/selectableItemBackgroundBorderless"
-                android:contentDescription="Forward"
-                android:src="@drawable/ic_forward" />
-
             <FrameLayout
                 android:layout_width="0dp"
                 android:layout_weight="1"
-                android:layout_height="44dp"
+                android:layout_height="48dp"
                 android:layout_marginStart="4dp"
                 android:layout_marginEnd="4dp"
                 android:background="@drawable/url_bar_bg">
@@ -70,7 +54,7 @@
                     android:layout_height="20dp"
                     android:layout_gravity="center_vertical"
                     android:layout_marginStart="6dp"
-                    android:contentDescription="@string/app_name"
+                    android:contentDescription="Page security information"
                     android:src="@drawable/ic_lock" />
             </FrameLayout>
 
@@ -90,7 +74,7 @@
 
             <ImageButton
                 android:id="@+id/btnMenu"
-                android:layout_width="44dp"
+                android:layout_width="48dp"
                 android:layout_height="48dp"
                 android:background="?attr/selectableItemBackgroundBorderless"
                 android:contentDescription="Browser menu"
@@ -129,6 +113,24 @@
         android:orientation="horizontal"
         app:layout_constraintBottom_toBottomOf="parent">
         
+            <ImageButton
+                android:id="@+id/btnBack"
+                android:layout_width="0dp"
+                android:layout_weight="1"
+                android:layout_height="match_parent"
+                android:background="?attr/selectableItemBackground"
+                android:contentDescription="Back"
+                android:src="@drawable/ic_back" />
+
+            <ImageButton
+                android:id="@+id/btnForward"
+                android:layout_width="0dp"
+                android:layout_weight="1"
+                android:layout_height="match_parent"
+                android:background="?attr/selectableItemBackground"
+                android:contentDescription="Forward"
+                android:src="@drawable/ic_forward" />
+
         <ImageButton
             android:id="@+id/btnNavHome"
             android:layout_width="0dp"
