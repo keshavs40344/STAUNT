@@ -1762,9 +1762,23 @@ function setupWebContentsEvents(tabObj) {
     const popupDecision = getEffectivePermissionForSite(tabOrigin, 'popups', tabObj.isIncognito);
 
     function isLegitimatePopupOrAuthFlow(u) {
-      if (!u) return false;
-      if (isCriticalWhitelisted(u)) return true;
-      return /accounts\.google\.com|appleid\.apple\.com|github\.com\/(login|oauth)|login\.microsoftonline\.com|login\.live\.com|auth0\.com|okta\.com|clerk\.com|clerk\.dev|supabase\.co|facebook\.com\/(dialog|v\d|oauth)|twitter\.com\/oauth|x\.com\/oauth|linkedin\.com\/oauth|stripe\.com|razorpay\.com|paypal\.com|paytm\.com|oauth|sso|saml|\/auth\/|\/signin\/|\/login\//i.test(u);
+      try {
+        const parsed = new URL(u);
+        if (parsed.protocol !== 'https:' || parsed.username || parsed.password) return false;
+        const host = parsed.hostname.toLowerCase();
+        const exactHosts = new Set([
+          'accounts.google.com', 'appleid.apple.com', 'login.microsoftonline.com',
+          'login.live.com', 'github.com', 'www.facebook.com', 'facebook.com',
+          'twitter.com', 'x.com', 'www.linkedin.com', 'linkedin.com',
+          'paypal.com', 'www.paypal.com'
+        ]);
+        const hostedAuth = ['auth0.com', 'okta.com', 'clerk.com', 'clerk.dev',
+          'supabase.co', 'stripe.com', 'razorpay.com', 'paytm.com'];
+        return exactHosts.has(host) || hostedAuth.some(domain =>
+          host === domain || host.endsWith('.' + domain));
+      } catch (_) {
+        return false;
+      }
     }
 
     const isBlankOrBlob = !url || url === 'about:blank' || url.startsWith('blob:');
