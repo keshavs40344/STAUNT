@@ -138,7 +138,7 @@ class MainActivity : AppCompatActivity() {
         }
 
         etUrl.setOnEditorActionListener { _, actionId, event ->
-            if (actionId == EditorInfo.IME_ACTION_GO || event?.keyCode == KeyEvent.KEYCODE_ENTER) {
+            if (actionId == EditorInfo.IME_ACTION_GO || (event?.keyCode == KeyEvent.KEYCODE_ENTER && event.action == KeyEvent.ACTION_DOWN)) {
                 val input = etUrl.text.toString().trim()
                 if (input.isNotEmpty()) {
                     // Smart routing: NativeSearchClient.classifyInput handles
@@ -366,8 +366,8 @@ class MainActivity : AppCompatActivity() {
         val isDesktop = activeTab?.isDesktopSite == true
 
         popup.menu.add(0, 1, 0, getString(R.string.new_tab))
-        popup.menu.add(0, 11, 0, "🕶️ " + getString(R.string.incognito_mode))
-        popup.menu.add(0, 12, 0, "🖨️ Print / Save as PDF")
+        popup.menu.add(0, 11, 0, getString(R.string.incognito_mode))
+        popup.menu.add(0, 12, 0, "Print / Save as PDF")
         popup.menu.add(0, 2, 0, "Bookmark page")
         popup.menu.add(0, 3, 0, getString(R.string.bookmarks))
         popup.menu.add(0, 4, 0, getString(R.string.history))
@@ -401,7 +401,7 @@ class MainActivity : AppCompatActivity() {
                     val currentTab = tabManager.getActiveTab()
                     val url = currentTab?.webView?.url ?: ""
                     val title = currentTab?.webView?.title ?: url
-                    if (url.isNotBlank() && url != NEW_TAB_URL) {
+                    if (url.startsWith("https://") || url.startsWith("http://")) {
                         bookmarkDb.addBookmark(url, title)
                         Toast.makeText(this, "Bookmark saved", Toast.LENGTH_SHORT).show()
                     } else {
