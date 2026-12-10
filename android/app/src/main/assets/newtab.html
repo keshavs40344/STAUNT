@@ -938,6 +938,11 @@
 @media (max-width: 360px) { .engine-badge-label { display: none; } .shortcuts-grid { gap: 14px 8px; } }
 .engine-badge-wrap { pointer-events: none; }
 .engine-badge-chevron, .engine-select-dropdown { display: none !important; }
+ .custom-shortcut { position: relative; }
+    .shortcut-link { display: flex; flex-direction: column; align-items: center; gap: 6px; color: inherit; text-decoration: none; width: 100%; }
+    .custom-shortcut .squircle-box { font-weight: 600; font-size: 1.15rem; }
+    .custom-shortcut .tile-remove-btn { z-index: 2; }
+    .shortcut-link:focus-visible, .tile-remove-btn:focus-visible { outline: 2px solid var(--accent-gold); outline-offset: 3px; }
 </style>
 </head>
 <body>
@@ -985,7 +990,7 @@
 
       <!-- STAUNT Hero Wordmark -->
       <h1 class="hero-wordmark">
-        <span>ST</span><span class="gold-a">▲</span><span>UNT</span>
+        <span>STAUNT</span>
       </h1>
       <p class="hero-tagline">EXPLORE A MORE OPEN INTERNET</p>
 
@@ -1375,29 +1380,36 @@
 
       const favs = getStoredFavorites();
       favs.forEach(fav => {
-        const a = document.createElement('a');
-        a.href = fav.url;
-        a.className = 'shortcut-tile';
-        a.setAttribute('data-id', fav.id);
-        a.setAttribute('data-custom', 'true');
-
-        let initial = (fav.name || 'S').trim().charAt(0).toUpperCase();
-        a.innerHTML = `
-          <button class="tile-remove-btn" title="Manage shortcut" aria-label="Manage shortcut">&#8942;</button>
-          <div class="squircle-box" style="background: rgba(212, 163, 89, 0.16); border-color: rgba(212, 163, 89, 0.35); font-weight: 700; font-size: 1.15rem; color: var(--accent-gold);">
-            ${escapeHtml(initial)}
-          </div>
-          <span class="shortcut-label">${escapeHtml(fav.name)}</span>
-        `;
-
-        a.querySelector('.tile-remove-btn').addEventListener('click', (ev) => { ev.preventDefault(); ev.stopPropagation(); editingFavoriteId = fav.id; shortcutName.value = fav.name; shortcutUrl.value = fav.url; shortcutError.textContent = ''; updateManageButtons(); shortcutModal.style.display = 'flex'; shortcutName.focus(); });
-        a.addEventListener('click', (ev) => {
-          if (ev.target.closest('.tile-remove-btn')) return;
-          ev.preventDefault();
-          window.location.href = fav.url;
+        const tile = document.createElement('div');
+        tile.className = 'shortcut-tile custom-shortcut';
+        tile.dataset.id = fav.id;
+        tile.dataset.custom = 'true';
+        const link = document.createElement('a');
+        link.href = fav.url;
+        link.className = 'shortcut-link';
+        const icon = document.createElement('div');
+        icon.className = 'squircle-box';
+        icon.textContent = (fav.name.trim().charAt(0) || 'S').toUpperCase();
+        const label = document.createElement('span');
+        label.className = 'shortcut-label';
+        label.textContent = fav.name;
+        link.append(icon, label);
+        const manage = document.createElement('button');
+        manage.type = 'button';
+        manage.className = 'tile-remove-btn';
+        manage.textContent = '⋮';
+        manage.setAttribute('aria-label', 'Manage shortcut: ' + fav.name);
+        manage.addEventListener('click', () => {
+          editingFavoriteId = fav.id;
+          shortcutName.value = fav.name;
+          shortcutUrl.value = fav.url;
+          shortcutError.textContent = '';
+          updateManageButtons();
+          shortcutModal.style.display = 'flex';
+          shortcutName.focus();
         });
-
-        grid.insertBefore(a, addTile);
+        tile.append(link, manage);
+        grid.insertBefore(tile, addTile);
       });
     }
 
