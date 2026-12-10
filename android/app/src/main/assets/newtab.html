@@ -920,6 +920,22 @@
 @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; } }
 .shortcut-modal-actions { flex-wrap: wrap; }
 .shortcut-modal-actions button[hidden] { display: none !important; }
+/* Compact, touch-first homepage refinement */
+.search-box-wrap { width: 100%; max-width: 480px; }
+.search-pill-form { box-sizing: border-box; height: 56px; gap: 6px; border-radius: 18px; }
+.search-input { min-width: 0; flex: 1; }
+.engine-badge-btn { min-height: 44px; border: 0; background: transparent; }
+.engine-badge-label { max-width: 62px; overflow: hidden; text-overflow: ellipsis; }
+.search-action-btn, .search-submit-btn { min-width: 44px; min-height: 44px; }
+#voiceSearchBtn, #lensSearchBtn { display: none !important; }
+.shortcuts-section { width: 100%; max-width: 480px; }
+.shortcuts-grid { gap: 18px 12px; }
+.shortcut-tile { width: 72px; }
+.shortcut-label { max-width: 72px; font-size: 12px; }
+.shortcut-tile .squircle-box { width: 54px; height: 54px; border-radius: 15px; }
+.shortcut-tile[data-custom="true"] .tile-remove-btn { display: flex; width: 32px; height: 32px; top: -8px; right: -4px; }
+.shortcut-tile:focus-visible, .tile-remove-btn:focus-visible, .engine-badge-btn:focus-visible { outline: 2px solid var(--accent-gold); outline-offset: 3px; }
+@media (max-width: 360px) { .engine-badge-label { display: none; } .shortcuts-grid { gap: 14px 8px; } }
 </style>
 </head>
 <body>
@@ -939,7 +955,7 @@
     <header class="top-bar">
       <div class="top-left">
         <button class="brand-logo-btn" aria-label="STAUNT Home">
-          <span>ST</span><span class="gold-a">▲</span><span>UNT</span>
+          <span>STAUNT</span>
         </button>
       </div>
       <div class="top-right">
@@ -1042,7 +1058,7 @@
 
           <!-- 1. YouTube -->
           <!-- 9. Add Shortcut -->
-          <div class="shortcut-tile add-tile" id="addShortcutTile">
+          <div class="shortcut-tile add-tile" id="addShortcutTile" role="button" tabindex="0" aria-label="Add shortcut">
             <div class="squircle-box">
               <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="color: var(--text-muted);">
                 <line x1="12" y1="5" x2="12" y2="19"></line>
@@ -1397,6 +1413,7 @@
     const shortcutSave = document.getElementById('shortcutSave');
 
     if (addShortcutTile && shortcutModal) {
+      addShortcutTile.addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); addShortcutTile.click(); } });
       addShortcutTile.addEventListener('click', () => {
         editingFavoriteId = null;
         shortcutName.value = '';
