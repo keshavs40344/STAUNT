@@ -138,6 +138,7 @@ class MainActivity : AppCompatActivity() {
             tabManager.getActiveTab()?.webView?.reload()
         }
 
+        etUrl.setSelectAllOnFocus(true)
         etUrl.setOnEditorActionListener { _, actionId, event ->
             if (actionId == EditorInfo.IME_ACTION_GO || (event?.keyCode == KeyEvent.KEYCODE_ENTER && event.action == KeyEvent.ACTION_DOWN)) {
                 val input = etUrl.text.toString().trim()
@@ -145,7 +146,11 @@ class MainActivity : AppCompatActivity() {
                     // Smart routing: NativeSearchClient.classifyInput handles
                     // isLocalhost, isDomain, IPv4, math expressions, and search queries
                     val classification = NativeSearchClient.classifyInput(input)
-                    tabManager.getActiveTab()?.webView?.loadUrl(classification.url)
+                    val view = tabManager.getActiveTab()?.webView
+                    if (view != null && classification.url.isNotBlank()) {
+                        dismissAddressEditor()
+                        view.loadUrl(classification.url)
+                    }
                 }
                 true
             } else false
@@ -172,6 +177,7 @@ class MainActivity : AppCompatActivity() {
             tabs = tabManager.tabs,
             activeTabId = { tabManager.activeTabId },
             onTabSelected = { tab ->
+                dismissAddressEditor()
                 tabManager.switchTab(tab.id)
                 applyDesktopSite(tab.webView, tab.isDesktopSite)
                 val u = tab.webView.url ?: ""
@@ -549,14 +555,7 @@ class MainActivity : AppCompatActivity() {
             isIncognito = { tabManager.tabs.find { it.webView == webView }?.isIncognito == true },
             onPageStarted = { url ->
                 if (tabManager.getActiveTab()?.webView == webView) {
-                val searchQ = NativeSearchClient.extractSearchQuery(url)
-                if (searchQ != null) {
-                    etUrl.setText(searchQ)
-                } else if (url.substringBefore("?") == NEW_TAB_URL) {
-                    etUrl.setText("")
-                } else {
-                    etUrl.setText(url)
-                }
+                if (!etUrl.hasFocus()) updateAddressText(url)
                 updateSecurityIcon(url)
                 progressBar.visibility = View.VISIBLE
                 }
@@ -565,6 +564,7 @@ class MainActivity : AppCompatActivity() {
                 if (tabManager.getActiveTab()?.webView == webView) {
                 progressBar.visibility = View.GONE
                 swipeRefresh.isRefreshing = false
+                if (!etUrl.hasFocus()) updateAddressText(url)
                 updateSecurityIcon(url)
                 updateNavigationButtons()
                 }
@@ -663,10 +663,23 @@ class MainActivity : AppCompatActivity() {
         }
     }
 
+    private fun dismissAddressEditor() {
+        val keyboard = getSystemService(INPUT_METHOD_SERVICE) as android.view.inputmethod.InputMethodManager
+        keyboard.hideSoftInputFromWindow(etUrl.windowToken, 0)
+        etUrl.clearFocus()
+        tabManager.getActiveTab()?.webView?.requestFocus()
+    }
+
+    private fun updateAddressText(url: String) {
+        val display = NativeSearchClient.extractSearchQuery(url)
+            ?: if (url.substringBefore("?") == NEW_TAB_URL) "" else url
+        if (etUrl.text.toString() != display) etUrl.setText(display)
+    }
+
     private fun syncActiveTabChrome() {
         val webView = tabManager.getActiveTab()?.webView ?: return
         val url = webView.url ?: ""
-        etUrl.setText(NativeSearchClient.extractSearchQuery(url) ?: if (url.substringBefore("?") == NEW_TAB_URL) "" else url)
+        if (!etUrl.hasFocus()) updateAddressText(url)
         updateSecurityIcon(url)
         updateNavigationButtons()
         progressBar.progress = webView.progress
