@@ -29,7 +29,7 @@ class TabAdapter(
 
     override fun onBindViewHolder(holder: TabViewHolder, position: Int) {
         val tab = tabs[position]
-        val prefix = if (tab.isIncognito) "🕶️ " else ""
+        val prefix = if (tab.isIncognito) "Private · " else ""
         val baseTitle = if (tab.title.isNotBlank()) tab.title else (if (tab.url.isNotBlank()) tab.url else (if (tab.isIncognito) "Incognito Tab" else "New Tab"))
         holder.tvTitle.text = "$prefix$baseTitle"
         
@@ -41,7 +41,28 @@ class TabAdapter(
             holder.ivFavicon.setImageResource(R.drawable.ic_staunt_globe)
         }
 
-        holder.itemView.alpha = if (tab.id == activeTabId()) 1.0f else 0.75f
+        val active = tab.id == activeTabId()
+        holder.itemView.alpha = 1f
+        holder.itemView.isSelected = active
+        holder.tvTitle.setTypeface(null, if (active) android.graphics.Typeface.BOLD else android.graphics.Typeface.NORMAL)
+        holder.itemView.contentDescription = (if (active) "Active tab: " else "Tab: ") + baseTitle
+        holder.btnClose.contentDescription = "Close tab: " + baseTitle
+        holder.ivThumbnail.setImageDrawable(null)
+        val web = tab.webView
+        if (!tab.isIncognito && web.width > 0 && web.height > 0) {
+            runCatching {
+                val scale = minOf(1f, 320f / web.width, 400f / web.height)
+                val bitmap = android.graphics.Bitmap.createBitmap(
+                    (web.width * scale).toInt().coerceAtLeast(1),
+                    (web.height * scale).toInt().coerceAtLeast(1),
+                    android.graphics.Bitmap.Config.ARGB_8888
+                )
+                val canvas = android.graphics.Canvas(bitmap)
+                canvas.scale(scale, scale)
+                web.draw(canvas)
+                holder.ivThumbnail.setImageBitmap(bitmap)
+            }
+        }
 
         holder.itemView.setOnClickListener {
             onTabSelected(tab)
