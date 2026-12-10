@@ -22,6 +22,26 @@ class BrowserStartupTest {
         .getSharedPreferences("staunt_session", Context.MODE_PRIVATE)
 
     @Test
+    fun updateManifestOnlyOffersNewerStableVersions() {
+        val stable = """{"applicationId":"com.staunt.browser","versionCode":5,"versionName":"2.0.5"}"""
+        assertNull(AndroidUpdates.parseRelease(stable, 5))
+        assertNull(AndroidUpdates.parseRelease(stable, 6))
+        assertEquals(
+            "https://github.com/keshavs40344/STAUNT/releases/download/android-stable/STAUNT-Android-5.apk",
+            AndroidUpdates.parseRelease(stable, 4)?.apkUrl
+        )
+        assertTrue(runCatching {
+            AndroidUpdates.parseRelease(stable.replace("com.staunt.browser", "com.staunt.browser.preview"), 4)
+        }.isFailure)
+    }
+
+    @Test
+    fun malformedLegacySessionStillLaunches() {
+        session.edit().putInt("urls", 27).putString("active", "broken").commit()
+        ActivityScenario.launch(MainActivity::class.java).use(::assertStartPageLoaded)
+    }
+
+    @Test
     fun coldLaunchOpensStartPageAndTabSwitcher() {
         session.edit().clear().commit()
         ActivityScenario.launch(MainActivity::class.java).use { activity ->

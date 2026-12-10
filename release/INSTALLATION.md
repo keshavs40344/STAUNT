@@ -61,3 +61,18 @@ b10b693e4db11c1a608e1994ab4076cb752e70822d34ce0452a5f4b28e7d70d1
 1. Transfer or download the APK to your Android device.
 2. Allow installation from unknown sources for your browser/file manager if prompted.
 3. Tap the file to install and open Staunt Browser.
+
+## Android in-place updates
+
+Stable Android builds of STAUNT check the repository's `android-stable` release
+on launch. **Settings → Check for updates** checks immediately. When a newer APK
+is available, download it from the update prompt and confirm Android's install
+screen. The new version must have the same app ID and signing certificate.
+
+To ship an update, increase Android's `versionCode` and `versionName` and run
+**Publish signed Android update** on `main`. Configure the repository Actions
+secrets `STAUNT_ANDROID_KEYSTORE_B64`, `STAUNT_ANDROID_KEYSTORE_PASSWORD` and
+`STAUNT_ANDROID_KEY_PASSWORD` with the original release key. Set the repository
+variable `STAUNT_ANDROID_KEY_ALIAS` if the alias differs from `staunt-release`.
+The workflow verifies the published Android APK's signing certificate before
+uploading. Preview APKs use a separate app ID.

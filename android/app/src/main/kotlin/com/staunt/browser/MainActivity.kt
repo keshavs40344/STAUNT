@@ -635,6 +635,7 @@ class MainActivity : AppCompatActivity() {
 
     override fun onResume() {
         super.onResume()
+        AndroidUpdates.check(this)
         NativeSearchClient.initFromPreferences(this)
         if (::tabManager.isInitialized) {
             val view = tabManager.getActiveTab()?.webView
@@ -915,10 +916,11 @@ class MainActivity : AppCompatActivity() {
 
     private fun restoreNormalSession(launchUrl: String?): Boolean {
         val prefs = getSharedPreferences("staunt_session", MODE_PRIVATE)
-        val raw = prefs.getString("urls", null) ?: return false
+        val saved = prefs.all
+        val raw = saved["urls"] as? String ?: return false
         val urls = try { org.json.JSONArray(raw) } catch (_: Exception) { return false }
         val restored = mutableListOf<Pair<Int, TabData>>()
-        val savedActive = prefs.getInt("active", 0)
+        val savedActive = saved["active"] as? Int ?: 0
         for (i in 0 until minOf(urls.length(), 20)) {
             val rawUrl = urls.optString(i)
             val url = when {

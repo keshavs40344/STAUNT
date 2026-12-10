@@ -11,8 +11,8 @@ android {
         applicationId = "com.staunt.browser"
         minSdk = 26
         targetSdk = 34
-        versionCode = 4
-        versionName = "2.0.4"
+        versionCode = 5
+        versionName = "2.0.5"
         manifestPlaceholders["stauntAppLabel"] = "@string/app_name"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }

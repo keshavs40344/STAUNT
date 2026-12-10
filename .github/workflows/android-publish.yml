@@ -1,0 +1,83 @@
+name: Publish signed Android update
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: staunt-android-stable
+  cancel-in-progress: false
+
+jobs:
+  publish:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          java-version: '17'
+          distribution: temurin
+      - name: Build with the original Android signing key
+        working-directory: android
+        env:
+          KEYSTORE_B64: ${{ secrets.STAUNT_ANDROID_KEYSTORE_B64 }}
+          KEYSTORE_PASSWORD: ${{ secrets.STAUNT_ANDROID_KEYSTORE_PASSWORD }}
+          KEY_PASSWORD: ${{ secrets.STAUNT_ANDROID_KEY_PASSWORD }}
+          KEY_ALIAS: ${{ vars.STAUNT_ANDROID_KEY_ALIAS || 'staunt-release' }}
+        run: |
+          set -euo pipefail
+          : "${KEYSTORE_B64:?Configure STAUNT_ANDROID_KEYSTORE_B64}"
+          : "${KEYSTORE_PASSWORD:?Configure STAUNT_ANDROID_KEYSTORE_PASSWORD}"
+          : "${KEY_PASSWORD:?Configure STAUNT_ANDROID_KEY_PASSWORD}"
+          umask 077
+          export KEYSTORE_PATH="$RUNNER_TEMP/staunt-release.keystore"
+          trap 'rm -f "$KEYSTORE_PATH"' EXIT
+          printf '%s' "$KEYSTORE_B64" | base64 --decode > "$KEYSTORE_PATH"
+          unset KEYSTORE_B64
+          java -classpath gradle/wrapper/gradle-wrapper.jar org.gradle.wrapper.GradleWrapperMain testReleaseUnitTest assembleRelease --no-daemon
+      - name: Verify upgrade compatibility
+        run: |
+          set -euo pipefail
+          apk=android/app/build/outputs/apk/release/app-release.apk
+          tools=$(find "$ANDROID_HOME/build-tools" -mindepth 1 -maxdepth 1 -type d | sort -V | tail -1)
+          certs=$("$tools/apksigner" verify --print-certs "$apk" | sed -n 's/^Signer #[0-9]* certificate SHA-256 digest: //p')
+          test "$certs" = '5c0920b3442808e1cf6b6a588e6e3de6628fd378eb36f708c1a9f52692f44c49'
+          badging=$("$tools/aapt" dump badging "$apk")
+          package=$(printf '%s\n' "$badging" | sed -n "s/^package: name='\([^']*\)'.*/\1/p")
+          code=$(printf '%s\n' "$badging" | sed -n "s/^package: .*versionCode='\([^']*\)'.*/\1/p")
+          version=$(printf '%s\n' "$badging" | sed -n "s/^package: .*versionName='\([^']*\)'.*/\1/p")
+          test "$package" = 'com.staunt.browser'
+          [[ "$code" =~ ^[1-9][0-9]*$ ]] && (( code > 2 ))
+          [[ "$version" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]
+          mkdir -p "$RUNNER_TEMP/android-update"
+          cp "$apk" "$RUNNER_TEMP/android-update/STAUNT-Android-$code.apk"
+          jq -n --arg name "$version" --argjson code "$code" --arg id "$package" \
+            '{applicationId:$id, versionName:$name, versionCode:$code}' > "$RUNNER_TEMP/android-update/update.json"
+      - name: Publish the APK before advertising the update
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          dir="$RUNNER_TEMP/android-update"
+          tag=android-stable
+          code=$(jq -er '.versionCode' "$dir/update.json")
+          if gh release view "$tag" --json assets > "$dir/release.json"; then
+            if jq -e '.assets[] | select(.name == "update.json")' "$dir/release.json" >/dev/null; then
+              gh release download "$tag" --pattern update.json --output "$dir/previous.json"
+              previous=$(jq -er '.versionCode | numbers' "$dir/previous.json")
+              if (( code <= previous )); then
+                echo 'Increase versionCode before publishing another Android update.' >&2
+                exit 1
+              fi
+            fi
+          else
+            gh release create "$tag" --target "$GITHUB_SHA" --latest=false \
+              --title 'STAUNT for Android' --notes 'Stable APK updates for STAUNT on Android.'
+          fi
+          gh release upload "$tag" "$dir/STAUNT-Android-$code.apk"
+          gh release upload "$tag" "$dir/update.json" --clobber
