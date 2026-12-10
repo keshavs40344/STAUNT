@@ -391,6 +391,7 @@ class MainActivity : AppCompatActivity() {
         val activeTab = tabManager.getActiveTab()
         val isDesktop = activeTab?.isDesktopSite == true
 
+        popup.menu.add(0, 13, 0, "Forward").isEnabled = activeTab?.webView?.canGoForward() == true
         popup.menu.add(0, 1, 0, getString(R.string.new_tab))
         popup.menu.add(0, 11, 0, getString(R.string.incognito_mode))
         popup.menu.add(0, 12, 0, "Print / Save as PDF")
@@ -411,6 +412,10 @@ class MainActivity : AppCompatActivity() {
 
         popup.setOnMenuItemClickListener { item ->
             when (item.itemId) {
+                13 -> {
+                    tabManager.getActiveTab()?.webView?.let { if (it.canGoForward()) it.goForward() }
+                    true
+                }
                 1 -> {
                     createNewTab(isIncognito = false)
                     true
