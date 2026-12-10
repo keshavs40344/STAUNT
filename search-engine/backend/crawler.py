@@ -391,15 +391,20 @@ def extract_page_content(url: str, html_text: str) -> dict:
         canonical_url = urllib.parse.urljoin(url, canonical_url)
 
     discovered_links = []
+    seen_links = set()
     try:
         base_domain = urllib.parse.urlparse(url).netloc.lower()
         for a in soup.find_all("a", href=True):
             href = a["href"].strip()
-            absolute_link = urllib.parse.urljoin(url, href)
+            absolute_link = urllib.parse.urldefrag(urllib.parse.urljoin(url, href))[0]
+            link_domain = urllib.parse.urlparse(absolute_link).netloc.lower()
+            if link_domain != base_domain or absolute_link == url or absolute_link in seen_links:
+                continue
             if is_safe_url(absolute_link):
-                link_domain = urllib.parse.urlparse(absolute_link).netloc.lower()
-                if link_domain == base_domain and absolute_link != url:
-                    discovered_links.append(absolute_link)
+                seen_links.add(absolute_link)
+                discovered_links.append(absolute_link)
+                if len(discovered_links) >= 100:
+                    break
     except Exception:
         pass
 
@@ -529,7 +534,7 @@ def crawl_url(target_url: str, max_depth: int = 1, source_type: str = "web", qua
 
     # 5. Clean Content Extraction & Document Structure
     try:
-        extracted = extract_page_content(clean_url, text)
+        extracted = extract_page_content(final_url, text)
         title = extracted["title"]
         headings_str = extracted["headings"]
         heading_count = extracted["heading_count"]
@@ -644,7 +649,10 @@ def run_scalable_crawl(max_docs: int = 150, max_depth: int = None) -> int:
         enqueue_urls([s["url"]], depth=min(s.get("max_depth", depth), depth), priority=s.get("priority", 5))
 
     indexed_count = 0
-    while indexed_count < max_docs:
+    attempts = 0
+    max_docs = max(0, min(max_docs, MAX_TOTAL_PAGES))
+    attempt_limit = min(MAX_TOTAL_PAGES, max_docs * 3)
+    while indexed_count < max_docs and attempts < attempt_limit:
         # Fetch highest priority pending URL from frontier
         target_url = None
         target_depth = 0
@@ -664,7 +672,13 @@ def run_scalable_crawl(max_docs: int = 150, max_depth: int = None) -> int:
         if not target_url:
             break
 
+        attempts += 1
         res = crawl_url(target_url, max_depth=target_depth, source_type="knowledge_seed")
+        # Ensure unexpected failures cannot leave a permanently pending frontier item.
+        with db.get_db() as conn:
+            conn.execute("UPDATE crawl_queue SET status = ?, retry_count = retry_count + 1 WHERE url = ? AND status = 'pending'",
+                         (res.get("status", "unknown_failure"), target_url))
+            conn.commit()
         if res.get("status") == "indexed":
             indexed_count += 1
             print(f"  [Indexed #{indexed_count}] {target_url[:60]} -> doc_id {res.get('doc_id')}")
@@ -673,7 +687,7 @@ def run_scalable_crawl(max_docs: int = 150, max_depth: int = None) -> int:
         else:
             print(f"  [{res.get('status')}] {target_url[:60]}")
 
-    print(f"[Crawler] Scalable crawl finished: {indexed_count} new documents indexed.")
+    print(f"[Crawler] Scalable crawl finished: {indexed_count} documents indexed in {attempts} attempts.")
     return indexed_count
 
 
