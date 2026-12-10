@@ -288,47 +288,53 @@ class MainActivity : AppCompatActivity() {
     }
 
     private fun showSecurityDialog() {
-        val currentUrl = tabManager.getActiveTab()?.webView?.url ?: ""
-        val isHttps = currentUrl.startsWith("https://")
-        val activeTab = tabManager.getActiveTab()
-        val cert = activeTab?.webView?.certificate
-
-        val builder = AlertDialog.Builder(this)
-        builder.setTitle(if (isHttps) "Connection is Secure" else "Connection Not Secure")
-        val message = StringBuilder()
-        if (isHttps) {
-            message.append("🔒 Verified Secure Connection\n\n")
-            message.append("URL: ").append(currentUrl).append("\n\n")
-            if (cert != null) {
-                message.append("Issued To: ").append(cert.issuedTo?.cName ?: "Valid Host").append("\n")
-                message.append("Issued By: ").append(cert.issuedBy?.oName ?: "Trusted Certificate Authority").append("\n")
-                message.append("Valid Until: ").append(cert.validNotAfterDate?.toString() ?: "Active").append("\n")
-            } else {
-                message.append("Certificate: Validated via system trust anchors.")
-            }
-        } else {
-            message.append("⚠️ Your connection to this site is not private.\nInformation you submit might be visible to others.")
+        val view = tabManager.getActiveTab()?.webView
+        val url = view?.url.orEmpty()
+        val scheme = Uri.parse(url).scheme?.lowercase()
+        val cert = view?.certificate
+        val internal = url.substringBefore("?") == NEW_TAB_URL
+        val title = when {
+            internal -> "Browser page"
+            scheme == "https" && cert != null -> "HTTPS connection"
+            scheme == "https" -> "Connection status unavailable"
+            scheme == "http" -> "Unencrypted connection"
+            else -> "Page information"
         }
-        builder.setMessage(message.toString())
-        builder.setPositiveButton("OK") { d, _ -> d.dismiss() }
-        builder.show()
+        val message = when {
+            internal -> "This page is provided locally by STAUNT."
+            scheme == "https" && cert != null -> buildString {
+                append("Host: ").append(Uri.parse(url).host.orEmpty()).append("\n\n")
+                append("Certificate issued to: ").append(cert.issuedTo?.cName ?: "Unavailable").append("\n")
+                append("Issued by: ").append(cert.issuedBy?.cName ?: "Unavailable").append("\n")
+                append("Expires: ").append(cert.validNotAfterDate?.toString() ?: "Unavailable")
+                append("\n\nHTTPS does not guarantee that a website is trustworthy.")
+            }
+            scheme == "https" -> "Certificate information is unavailable. Connection security cannot be confirmed here."
+            scheme == "http" -> "HTTP does not encrypt your connection. Avoid submitting passwords or sensitive information."
+            else -> "No website connection security information is available."
+        }
+        AlertDialog.Builder(this).setTitle(title).setMessage(message)
+            .setPositiveButton("OK", null).show()
     }
 
     private fun updateSecurityIcon(url: String) {
-        val activeTab = tabManager.getActiveTab()
-        if (activeTab?.isIncognito == true) {
-            ivSecurity.setImageResource(R.drawable.ic_shield)
-            ivSecurity.setColorFilter(getColor(R.color.staunt_accent))
-            etUrl.hint = "Search privately with Staunt"
-        } else if (url.startsWith("https://")) {
-            ivSecurity.setImageResource(R.drawable.ic_lock)
-            ivSecurity.setColorFilter(getColor(R.color.staunt_success))
-            etUrl.hint = getString(R.string.search_or_enter_url)
-        } else {
-            ivSecurity.setImageResource(R.drawable.ic_shield)
-            ivSecurity.setColorFilter(getColor(R.color.staunt_error))
-            etUrl.hint = getString(R.string.search_or_enter_url)
+        val view = tabManager.getActiveTab()?.webView
+        val scheme = Uri.parse(url).scheme?.lowercase()
+        val internal = url.substringBefore("?") == NEW_TAB_URL
+        val https = scheme == "https" && view?.url == url && view.certificate != null && view.progress == 100
+        ivSecurity.setImageResource(if (https) R.drawable.ic_lock else R.drawable.ic_shield)
+        ivSecurity.setColorFilter(getColor(when {
+            https -> R.color.staunt_success
+            scheme == "http" -> R.color.staunt_error
+            else -> R.color.staunt_text_dim
+        }))
+        ivSecurity.contentDescription = when {
+            internal -> "Browser page information"
+            https -> "HTTPS certificate information"
+            scheme == "http" -> "Unencrypted connection information"
+            else -> "Page connection information"
         }
+        etUrl.hint = getString(R.string.search_or_enter_url)
     }
 
     private fun updateNavigationButtons() {
@@ -586,7 +592,10 @@ class MainActivity : AppCompatActivity() {
             onProgressChanged = { progress ->
                 if (tabManager.getActiveTab()?.webView == webView) {
                 progressBar.progress = progress
-                if (progress == 100) progressBar.visibility = View.GONE
+                if (progress == 100) {
+                    progressBar.visibility = View.GONE
+                    updateSecurityIcon(webView.url.orEmpty())
+                }
                 else progressBar.visibility = View.VISIBLE
                 }
             },
