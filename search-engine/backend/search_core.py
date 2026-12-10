@@ -481,7 +481,7 @@ def execute_web_query(query, max_results=12, topic="general", include_images=Tru
     - Ensures rich, diverse open-web results (never Wikipedia-only unless all web providers fail)
     """
     q_lower = query.lower()
-    if any(k in q_lower for k in ["news", "today", "latest", "breaking", "update", "headline"]):
+    if re.search(r"\b(?:news|today|latest|breaking|updates?|headlines?)\b", q_lower):
         topic = "news"
 
     tav_results = []
@@ -499,21 +499,21 @@ def execute_web_query(query, max_results=12, topic="general", include_images=Tru
     active_futures.append(ASYNC_POOL.submit(
         search_bing_raw, query, max_results, time_range
     ))
-    active_futures.append(ASYNC_POOL.submit(
-        search_bing_news_rss, query, 8
-    ))
+    if topic == "news":
+        active_futures.append(ASYNC_POOL.submit(search_bing_news_rss, query, 8))
     active_futures.append(ASYNC_POOL.submit(
         search_duckduckgo_raw, query, max_results, time_range
     ))
-    active_futures.append(ASYNC_POOL.submit(
-        search_google_news_rss, query, 6
-    ))
+    if topic == "news":
+        active_futures.append(ASYNC_POOL.submit(search_google_news_rss, query, 6))
 
     done, not_done = concurrent.futures.wait(
         active_futures,
         timeout=3.5,
         return_when=concurrent.futures.ALL_COMPLETED
     )
+    for f in not_done:
+        f.cancel()  # Cancels queued work; running requests retain their own timeouts.
     for f in done:
         try:
             res = f.result(timeout=0.05)
@@ -552,7 +552,12 @@ def execute_web_query(query, max_results=12, topic="general", include_images=Tru
 
     # Only fall back to Wikipedia if open-web providers returned fewer than 4 results, AND filter for strict relevance
     if len(deduped) < 4 and allow_wiki_fallback:
-        wiki_fallback = search_wikipedia_fallback(query, max_results=max(4, max_results - len(deduped)))
+        wiki_future = ASYNC_POOL.submit(search_wikipedia_fallback, query, max_results=max(4, max_results - len(deduped)))
+        try:
+            wiki_fallback = wiki_future.result(timeout=1.0)
+        except Exception:
+            wiki_future.cancel()
+            wiki_fallback = {}
         wiki_relevant = [r for r in (wiki_fallback.get("results") or []) if _is_relevant_to_query(r, query, min_ratio=0.75)]
         if wiki_relevant:
             deduped = deduplicate_results(deduped + wiki_relevant)[:max_results]
@@ -561,7 +566,7 @@ def execute_web_query(query, max_results=12, topic="general", include_images=Tru
 
     if not deduped:
         clean_q = query.strip()
-        if re.match(r"^[a-zA-Z0-9_-]{3,39}$", clean_q) and not any(w in clean_q.lower() for w in ("the", "and", "news", "video", "photo", "image", "what", "how", "why")):
+        if re.match(r"^[a-zA-Z0-9_-]{3,39}$", clean_q) and re.search(r"[0-9_-]", clean_q) and not any(w in clean_q.lower() for w in ("the", "and", "news", "video", "photo", "image", "what", "how", "why")):
             try:
                 head_resp = http_session.head(f"https://github.com/{clean_q}", headers={"User-Agent": "STAUNT-Search-Engine"}, timeout=(0.8, 1.2), allow_redirects=True)
                 if head_resp.status_code == 200:
