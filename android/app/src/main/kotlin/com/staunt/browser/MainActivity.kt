@@ -540,7 +540,7 @@ class MainActivity : AppCompatActivity() {
             , onRendererGone = { crashed ->
                 val failed = tabManager.tabs.find { it.webView == crashed }
                 if (failed != null) {
-                    tabManager.closeTab(failed.id)
+                    tabManager.closeTab(failed.id, rendererGone = true)
                     if (tabManager.tabs.isEmpty()) createNewTab(failed.isIncognito)
                     updateTabCount()
                     syncActiveTabChrome()
