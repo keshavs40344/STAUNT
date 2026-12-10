@@ -33,8 +33,8 @@ object IncognitoSession {
 
     // Only call before creating any browser WebViews in a fresh process.
     private fun cleanupAbandonedProfiles(): Boolean {
-        if (!supportsSeparateProfiles()) return false
         return runCatching {
+            if (!supportsSeparateProfiles()) return false
             val names = ProfileStore.getInstance().getAllProfileNames().filter(::isPrivateProfile)
             names.map { deleteAfterDestroy(it) }.all { it }
         }.getOrDefault(false)

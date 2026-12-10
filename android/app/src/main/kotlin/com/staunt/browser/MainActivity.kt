@@ -33,6 +33,7 @@ class MainActivity : AppCompatActivity() {
     private lateinit var swipeRefresh: SwipeRefreshLayout
     private lateinit var btnTabCount: Button
     private lateinit var ivSecurity: ImageView
+    private lateinit var recovery: View
 
     // Tab Switcher Overlay Elements
     private lateinit var tabSwitcherContainer: View
@@ -61,18 +62,19 @@ class MainActivity : AppCompatActivity() {
         }
         webView.settings.apply {
             userAgentString = if (isDesktop) desktopUserAgent else defaultUserAgent
-            useWideViewPort = isDesktop
+            useWideViewPort = true
             loadWithOverviewMode = isDesktop
         }
     }
 
     fun toggleDesktopSite() {
         val activeTab = tabManager.getActiveTab() ?: return
+        val webView = activeTab.webView ?: return
         activeTab.isDesktopSite = !activeTab.isDesktopSite
-        applyDesktopSite(activeTab.webView, activeTab.isDesktopSite)
+        applyDesktopSite(webView, activeTab.isDesktopSite)
         val msg = if (activeTab.isDesktopSite) "Desktop site enabled" else "Mobile site enabled"
         Toast.makeText(this, msg, Toast.LENGTH_SHORT).show()
-        activeTab.webView.reload()
+        webView.reload()
     }
     private val FILE_CHOOSER_REQUEST_CODE = 1001
 
@@ -81,18 +83,7 @@ class MainActivity : AppCompatActivity() {
     ) { result ->
         if (result.resultCode == Activity.RESULT_OK) {
             val openUrl = result.data?.getStringExtra("open_url")
-            if (!openUrl.isNullOrBlank()) {
-                val activeTab = tabManager.getActiveTab()
-                if (activeTab != null) {
-                    activeTab.webView.loadUrl(openUrl)
-                } else {
-                    val tab = tabManager.createTab()
-                    setupWebView(tab.webView)
-                    tabManager.switchTab(tab.id)
-                    updateTabCount()
-                    tab.webView.loadUrl(openUrl)
-                }
-            }
+            if (openUrl != null && isRestorableWebUrl(openUrl)) navigateActiveTab(openUrl)
         }
     }
 
@@ -112,7 +103,6 @@ class MainActivity : AppCompatActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        IncognitoSession.initializeOnce()
         setContentView(R.layout.activity_main)
 
         adBlockEngine = AdBlockEngine(this).apply { init() }
@@ -129,6 +119,10 @@ class MainActivity : AppCompatActivity() {
         swipeRefresh = findViewById(R.id.swipeRefresh)
         btnTabCount = findViewById(R.id.btnTabCount)
         ivSecurity = findViewById(R.id.ivSecurity)
+        recovery = findViewById(R.id.browserRecovery)
+        findViewById<Button>(R.id.btnRetryWeb).setOnClickListener {
+            tabManager.getActiveTab()?.let(::selectTab)
+        }
 
         setupTabSwitcher()
         setupFindInPage()
@@ -138,10 +132,17 @@ class MainActivity : AppCompatActivity() {
             tabManager.getActiveTab()?.webView?.canScrollVertically(-1) == true
         }
         swipeRefresh.setOnRefreshListener {
-            tabManager.getActiveTab()?.webView?.reload()
+            val webView = tabManager.getActiveTab()?.webView
+            if (webView == null) swipeRefresh.isRefreshing = false else webView.reload()
         }
 
         etUrl.setSelectAllOnFocus(true)
+        etUrl.setOnFocusChangeListener { _, hasFocus ->
+            tabManager.getActiveTab()?.let { tab ->
+                updateAddressText(tab.url)
+                if (hasFocus) etUrl.selectAll()
+            }
+        }
         etUrl.setOnEditorActionListener { _, actionId, event ->
             if (actionId == EditorInfo.IME_ACTION_GO || (event?.keyCode == KeyEvent.KEYCODE_ENTER && event.action == KeyEvent.ACTION_DOWN)) {
                 val input = etUrl.text.toString().trim()
@@ -149,10 +150,9 @@ class MainActivity : AppCompatActivity() {
                     // Smart routing: NativeSearchClient.classifyInput handles
                     // isLocalhost, isDomain, IPv4, math expressions, and search queries
                     val classification = NativeSearchClient.classifyInput(input)
-                    val view = tabManager.getActiveTab()?.webView
-                    if (view != null && classification.url.isNotBlank()) {
+                    if (classification.url.isNotBlank()) {
                         dismissAddressEditor()
-                        view.loadUrl(classification.url)
+                        navigateActiveTab(classification.url)
                     }
                 }
                 true
@@ -160,41 +160,52 @@ class MainActivity : AppCompatActivity() {
         }
 
         ivSecurity.setOnClickListener {
-            showSecurityDialog()
+            val currentUrl = tabManager.getActiveTab()?.url.orEmpty()
+            if (isRestorableWebUrl(currentUrl)) {
+                showSecurityDialog()
+            } else {
+                etUrl.requestFocus()
+                getSystemService(android.view.inputmethod.InputMethodManager::class.java)
+                    ?.showSoftInput(etUrl, android.view.inputmethod.InputMethodManager.SHOW_IMPLICIT)
+            }
         }
 
-        if (!restoreNormalSession()) createNewTab()
+        IncognitoSession.initializeOnce()
+        val launchUrl = if (savedInstanceState == null) externalWebUrl(intent) else null
+        if (!restoreNormalSession(launchUrl)) createNewTab(url = launchUrl ?: newTabUrl())
     }
+
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        setIntent(intent)
+        externalWebUrl(intent)?.let { createNewTab(url = it) }
+    }
+
+    private fun externalWebUrl(intent: Intent): String? =
+        intent.dataString?.takeIf { intent.action == Intent.ACTION_VIEW && isRestorableWebUrl(it) }
 
     private data class ClosedTab(val url: String, val desktop: Boolean)
     private val recentlyClosed = java.util.ArrayDeque<ClosedTab>()
 
     private fun reopenClosedTab(entry: ClosedTab) {
         if (!recentlyClosed.removeFirstOccurrence(entry)) return
-        val tab = tabManager.createTab(false)
-        setupWebView(tab.webView, false)
-        tab.isDesktopSite = entry.desktop
-        applyDesktopSite(tab.webView, entry.desktop)
-        tabManager.switchTab(tab.id)
-        updateTabCount()
+        val tab = tabManager.createTab(entry.url, desktop = entry.desktop)
         hideTabSwitcher()
-        syncActiveTabChrome()
-        tab.webView.loadUrl(entry.url)
+        selectTab(tab)
     }
 
     private fun closeTabWithUndo(tab: TabData) {
         if (tabManager.tabs.none { it.id == tab.id }) return
-        val url = tab.webView.url.orEmpty()
+        val url = tab.webView?.url ?: tab.url
         val entry = if (!tab.isIncognito && isRestorableWebUrl(url)) ClosedTab(url, tab.isDesktopSite) else null
         if (entry != null) {
             recentlyClosed.addFirst(entry)
             while (recentlyClosed.size > 10) recentlyClosed.removeLast()
         }
+        val wasActive = tab.id == tabManager.activeTabId
         tabManager.closeTab(tab.id)
-        if (tabManager.tabs.isEmpty()) createNewTab()
-        updateTabCount()
-        syncActiveTabChrome()
-        tabAdapter.notifyDataSetChanged()
+        val active = tabManager.getActiveTab()
+        if (active == null) createNewTab() else if (wasActive) selectTab(active) else updateTabCount()
         if (entry != null) {
             com.google.android.material.snackbar.Snackbar.make(tabSwitcherContainer, "Tab closed", com.google.android.material.snackbar.Snackbar.LENGTH_LONG)
                 .setAction("Undo") { reopenClosedTab(entry) }.show()
@@ -216,20 +227,8 @@ class MainActivity : AppCompatActivity() {
             activeTabId = { tabManager.activeTabId },
             onTabSelected = { tab ->
                 dismissAddressEditor()
-                tabManager.switchTab(tab.id)
-                applyDesktopSite(tab.webView, tab.isDesktopSite)
-                val u = tab.webView.url ?: ""
-                val searchQ = NativeSearchClient.extractSearchQuery(u)
-                if (searchQ != null) {
-                    etUrl.setText(searchQ)
-                } else if (u.substringBefore("?") == NEW_TAB_URL) {
-                    etUrl.setText("")
-                } else {
-                    etUrl.setText(u)
-                }
-                updateSecurityIcon(u)
-                updateNavigationButtons()
                 hideTabSwitcher()
+                selectTab(tab)
             },
             onTabClosed = { tab -> closeTabWithUndo(tab) }
         )
@@ -416,14 +415,18 @@ class MainActivity : AppCompatActivity() {
         val scheme = Uri.parse(url).scheme?.lowercase()
         val internal = url.substringBefore("?") == NEW_TAB_URL
         val https = scheme == "https" && view?.url == url && view.certificate != null && view.progress == 100
-        ivSecurity.setImageResource(if (https) R.drawable.ic_lock else R.drawable.ic_shield)
+        ivSecurity.setImageResource(when {
+            https -> R.drawable.ic_lock
+            isRestorableWebUrl(url) -> R.drawable.ic_shield
+            else -> R.drawable.ic_search
+        })
         ivSecurity.setColorFilter(getColor(when {
             https -> R.color.staunt_success
             scheme == "http" -> R.color.staunt_error
             else -> R.color.staunt_text_dim
         }))
         ivSecurity.contentDescription = when {
-            internal -> "Browser page information"
+            internal || !isRestorableWebUrl(url) -> getString(R.string.search_or_enter_url)
             https -> "HTTPS certificate information"
             scheme == "http" -> "Unencrypted connection information"
             else -> "Page connection information"
@@ -431,47 +434,22 @@ class MainActivity : AppCompatActivity() {
         etUrl.hint = getString(R.string.search_or_enter_url)
     }
 
-    private fun updateNavigationButtons() {
-        val view = tabManager.getActiveTab()?.webView
-        findViewById<ImageButton>(R.id.btnBack).apply {
-            isEnabled = view?.canGoBack() == true
-            alpha = if (isEnabled) 1f else 0.38f
-        }
-        findViewById<ImageButton>(R.id.btnForward).apply {
-            isEnabled = view?.canGoForward() == true
-            alpha = if (isEnabled) 1f else 0.38f
-        }
-    }
-
     private fun setupButtons() {
-        updateNavigationButtons()
-        findViewById<ImageButton>(R.id.btnBack).setOnClickListener {
-            tabManager.getActiveTab()?.webView?.let { if (it.canGoBack()) it.goBack() }
-        }
-        findViewById<ImageButton>(R.id.btnForward).setOnClickListener {
-            tabManager.getActiveTab()?.webView?.let { if (it.canGoForward()) it.goForward() }
-        }
         findViewById<ImageButton>(R.id.btnMenu).setOnClickListener {
-            showOverflowMenu(it)
+            dismissAddressEditor()
+            showOverflowMenu()
         }
         btnTabCount.setOnClickListener {
+            dismissAddressEditor()
             showTabSwitcher()
         }
-        findViewById<ImageButton>(R.id.btnNavHome)?.setOnClickListener {
-            tabManager.getActiveTab()?.webView?.loadUrl(newTabUrl())
-        }
-        findViewById<ImageButton>(R.id.btnNavTabs)?.setOnClickListener {
-            showTabSwitcher()
-        }
-        findViewById<ImageButton>(R.id.btnNavDownload)?.setOnClickListener {
-            startActivity(Intent(this, DownloadsActivity::class.java))
-        }
-        findViewById<ImageButton>(R.id.btnNavSettings)?.setOnClickListener {
-            startActivity(Intent(this, SettingsActivity::class.java))
+        findViewById<ImageButton>(R.id.btnNavHome).setOnClickListener {
+            dismissAddressEditor()
+            navigateActiveTab(newTabUrl())
         }
     }
 
-    private fun showOverflowMenu(anchor: View) {
+    private fun showOverflowMenu() {
         val activeTab = tabManager.getActiveTab()
         val sheet = com.google.android.material.bottomsheet.BottomSheetDialog(this)
         val density = resources.displayMetrics.density
@@ -666,24 +644,69 @@ class MainActivity : AppCompatActivity() {
         }
     }
 
-    private fun createNewTab(isIncognito: Boolean = false) {
+    private fun createNewTab(isIncognito: Boolean = false, url: String = newTabUrl()) {
         if (isIncognito) {
             Toast.makeText(this, "Private browsing is unavailable until isolated storage is supported.", Toast.LENGTH_LONG).show()
             return
         }
-        val tab = tabManager.createTab(isIncognito)
-        setupWebView(tab.webView, isIncognito)
-        applyDesktopSite(tab.webView, tab.isDesktopSite)
+        selectTab(tabManager.createTab(url))
+    }
+
+    private fun prepareWebView(tab: TabData): WebView? {
+        return try {
+            tabManager.prepareWebView(tab) { view ->
+                setupWebView(view, tab.isIncognito)
+                applyDesktopSite(view, tab.isDesktopSite)
+            }
+        } catch (error: RuntimeException) {
+            android.util.Log.w("StauntBrowser", "WebView setup failed (${error.javaClass.simpleName})")
+            null
+        }
+    }
+
+    private fun selectTab(tab: TabData) {
+        val needsLoad = tab.webView == null
+        val webView = prepareWebView(tab)
         tabManager.switchTab(tab.id)
         updateTabCount()
-        updateNavigationButtons()
-        tab.webView.loadUrl(newTabUrl())
+        if (webView == null) {
+            showBrowserRecovery(R.string.webview_unavailable, R.string.webview_unavailable_message)
+            return
+        }
+        recovery.visibility = View.GONE
+        if (needsLoad) {
+            val url = tab.url
+            webView.loadUrl(if (url.isBlank() || url.substringBefore("?") == NEW_TAB_URL) newTabUrl() else url)
+        }
+        syncActiveTabChrome()
+    }
+
+    private fun navigateActiveTab(url: String) {
+        val tab = tabManager.getActiveTab()
+        if (tab == null) {
+            createNewTab(url = url)
+            return
+        }
+        tab.url = url
+        val webView = tab.webView
+        if (webView == null) selectTab(tab) else webView.loadUrl(url)
+    }
+
+    private fun showBrowserRecovery(title: Int, message: Int) {
+        findViewById<TextView>(R.id.recoveryTitle).setText(title)
+        findViewById<TextView>(R.id.recoveryMessage).setText(message)
+        recovery.visibility = View.VISIBLE
+        progressBar.visibility = View.GONE
+        swipeRefresh.isRefreshing = false
+        setBrowsingChromeVisible(true)
+        val url = tabManager.getActiveTab()?.url.orEmpty()
+        if (!etUrl.hasFocus()) updateAddressText(url)
+        updateSecurityIcon(url)
     }
 
     private fun setBrowsingChromeVisible(visible: Boolean) {
         val visibility = if (visible) View.VISIBLE else View.GONE
         findViewById<View>(R.id.toolbar).visibility = visibility
-        findViewById<View>(R.id.bottomNav).visibility = visibility
     }
 
     private fun setupWebView(webView: WebView, isIncognito: Boolean = false) {
@@ -746,36 +769,39 @@ class MainActivity : AppCompatActivity() {
             historyDb,
             isIncognito = { tabManager.tabs.find { it.webView == webView }?.isIncognito == true },
             onPageStarted = { url ->
+                val tab = tabManager.tabs.find { it.webView == webView }
+                if (tab != null && (isRestorableWebUrl(url) || url.substringBefore("?") == NEW_TAB_URL)) {
+                    tab.url = url
+                }
                 if (tabManager.getActiveTab()?.webView == webView) {
-                setBrowsingChromeVisible(true)
-                if (!etUrl.hasFocus()) updateAddressText(url)
-                updateSecurityIcon(url)
-                progressBar.visibility = View.VISIBLE
+                    setBrowsingChromeVisible(true)
+                    val address = tab?.url.orEmpty()
+                    if (!etUrl.hasFocus()) updateAddressText(address)
+                    updateSecurityIcon(address)
+                    progressBar.visibility = View.VISIBLE
                 }
             },
             onPageFinished = { url, title ->
-                if (tabManager.getActiveTab()?.webView == webView) {
-                progressBar.visibility = View.GONE
-                swipeRefresh.isRefreshing = false
-                if (!etUrl.hasFocus()) updateAddressText(url)
-                updateSecurityIcon(url)
-                updateNavigationButtons()
-                }
                 val tab = tabManager.tabs.find { it.webView == webView }
+                if (tabManager.getActiveTab()?.webView == webView) {
+                    progressBar.visibility = View.GONE
+                    swipeRefresh.isRefreshing = false
+                    if (!etUrl.hasFocus()) updateAddressText(tab?.url.orEmpty())
+                    updateSecurityIcon(tab?.url.orEmpty())
+                }
                 if (tab != null) {
-                    tab.url = url
+                    if (isRestorableWebUrl(url) || url.substringBefore("?") == NEW_TAB_URL) tab.url = url
                     if (!title.isNullOrBlank()) tab.title = title
                 }
-            }
-            , onRendererGone = { crashed ->
+            },
+            onRendererGone = { crashed ->
                 val failed = tabManager.tabs.find { it.webView == crashed }
                 if (failed != null) {
-                    tabManager.closeTab(failed.id, rendererGone = true)
-                    if (tabManager.tabs.isEmpty()) createNewTab(failed.isIncognito)
-                    updateTabCount()
-                    syncActiveTabChrome()
+                    tabManager.discardWebView(failed, rendererGone = true)
+                    if (failed.id == tabManager.activeTabId) {
+                        showBrowserRecovery(R.string.tab_interrupted, R.string.tab_interrupted_message)
+                    }
                     tabAdapter.notifyDataSetChanged()
-                    Toast.makeText(this, "A tab stopped responding and was closed.", Toast.LENGTH_SHORT).show()
                 }
             }
         )
@@ -800,17 +826,19 @@ class MainActivity : AppCompatActivity() {
             },
             onNewWindow = { message ->
                 val transport = message.obj as? WebView.WebViewTransport
-                if (transport == null || tabManager.getActiveTab()?.webView != webView) {
-                    false
-                } else {
-                    val tab = tabManager.createTab(isIncognito)
-                    setupWebView(tab.webView, isIncognito)
-                    tabManager.switchTab(tab.id)
-                    updateTabCount()
-                    updateNavigationButtons()
-                    transport.webView = tab.webView
-                    message.sendToTarget()
-                    true
+                if (transport == null || tabManager.getActiveTab()?.webView != webView) false
+                else {
+                    val tab = tabManager.createTab(isIncognito = isIncognito)
+                    val popup = prepareWebView(tab)
+                    if (popup == null) {
+                        tabManager.closeTab(tab.id)
+                        false
+                    } else {
+                        selectTab(tab)
+                        transport.webView = popup
+                        message.sendToTarget()
+                        true
+                    }
                 }
             },
             onFileChooser = { callback, params ->
@@ -865,23 +893,27 @@ class MainActivity : AppCompatActivity() {
 
     private fun updateAddressText(url: String) {
         val display = NativeSearchClient.extractSearchQuery(url)
-            ?: if (url.substringBefore("?") == NEW_TAB_URL) "" else url
+            ?: when {
+                url.substringBefore("?") == NEW_TAB_URL -> ""
+                etUrl.hasFocus() -> url
+                else -> Uri.parse(url).host ?: url
+            }
         if (etUrl.text.toString() != display) etUrl.setText(display)
     }
 
     private fun syncActiveTabChrome() {
         setBrowsingChromeVisible(true)
-        val webView = tabManager.getActiveTab()?.webView ?: return
-        val url = webView.url ?: ""
+        val tab = tabManager.getActiveTab() ?: return
+        val webView = tab.webView ?: return
+        val url = tab.url
         if (!etUrl.hasFocus()) updateAddressText(url)
         updateSecurityIcon(url)
-        updateNavigationButtons()
         progressBar.progress = webView.progress
         progressBar.visibility = if (webView.progress < 100) View.VISIBLE else View.GONE
         swipeRefresh.isRefreshing = false
     }
 
-    private fun restoreNormalSession(): Boolean {
+    private fun restoreNormalSession(launchUrl: String?): Boolean {
         val prefs = getSharedPreferences("staunt_session", MODE_PRIVATE)
         val raw = prefs.getString("urls", null) ?: return false
         val urls = try { org.json.JSONArray(raw) } catch (_: Exception) { return false }
@@ -894,16 +926,12 @@ class MainActivity : AppCompatActivity() {
                 isRestorableWebUrl(rawUrl) -> rawUrl
                 else -> continue
             }
-            val tab = tabManager.createTab(false)
-            setupWebView(tab.webView, false)
-            restored.add(i to tab)
-            tab.webView.loadUrl(url)
+            restored.add(i to tabManager.createTab(url))
         }
         if (restored.isEmpty()) return false
-        val selected = restored.minByOrNull { kotlin.math.abs(it.first.toLong() - savedActive.toLong()) }!!.second
-        tabManager.switchTab(selected.id)
-        updateTabCount()
-        syncActiveTabChrome()
+        val selected = if (launchUrl != null) tabManager.createTab(launchUrl)
+            else restored.minByOrNull { kotlin.math.abs(it.first.toLong() - savedActive.toLong()) }!!.second
+        selectTab(selected)
         return true
     }
 
@@ -915,13 +943,14 @@ class MainActivity : AppCompatActivity() {
 
     override fun onStop() {
         super.onStop()
+        if (!::tabManager.isInitialized) return
         val allNormal = tabManager.tabs.filter { !it.isIncognito }
         val activeNormal = allNormal.find { it.id == tabManager.activeTabId }
         val normal = if (activeNormal != null && allNormal.indexOf(activeNormal) >= 20) allNormal.take(19) + activeNormal else allNormal.take(20)
         val urls = org.json.JSONArray()
         var active = 0
         for (tab in normal) {
-            val url = tab.webView.url ?: tab.url
+            val url = tab.url
             val safe = if (isRestorableWebUrl(url)) url else NEW_TAB_URL
             if (tab.id == tabManager.activeTabId) active = urls.length()
             urls.put(safe)
@@ -941,7 +970,10 @@ class MainActivity : AppCompatActivity() {
     }
 
     private fun updateTabCount() {
-        btnTabCount.text = tabManager.tabs.size.toString()
+        val count = tabManager.tabs.size
+        btnTabCount.text = if (count > 99) "99+" else count.toString()
+        btnTabCount.contentDescription = resources.getQuantityString(R.plurals.open_browser_tabs, count, count)
+        tabAdapter.notifyDataSetChanged()
     }
 
     override fun onBackPressed() {
