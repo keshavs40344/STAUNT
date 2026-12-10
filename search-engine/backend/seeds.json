@@ -313,5 +313,313 @@
     "priority": 9,
     "enabled": true,
     "max_depth": 1
+  },
+  {
+    "url": "https://india.gov.in/",
+    "category": "government",
+    "priority": 10,
+    "enabled": true,
+    "max_depth": 1
+  },
+  {
+    "url": "https://upsc.gov.in/",
+    "category": "government",
+    "priority": 10,
+    "enabled": true,
+    "max_depth": 1
+  },
+  {
+    "url": "https://eci.gov.in/",
+    "category": "government",
+    "priority": 10,
+    "enabled": true,
+    "max_depth": 1
+  },
+  {
+    "url": "https://indiacode.nic.in/",
+    "category": "government",
+    "priority": 10,
+    "enabled": true,
+    "max_depth": 1
+  },
+  {
+    "url": "https://data.gov.in/",
+    "category": "government",
+    "priority": 10,
+    "enabled": true,
+    "max_depth": 1
+  },
+  {
+    "url": "https://pib.gov.in/",
+    "category": "government",
+    "priority": 10,
+    "enabled": true,
+    "max_depth": 1
+  },
+  {
+    "url": "https://sci.gov.in/",
+    "category": "government",
+    "priority": 10,
+    "enabled": true,
+    "max_depth": 1
+  },
+  {
+    "url": "https://uidai.gov.in/",
+    "category": "government",
+    "priority": 10,
+    "enabled": true,
+    "max_depth": 1
+  },
+  {
+    "url": "https://ncert.nic.in/",
+    "category": "education",
+    "priority": 10,
+    "enabled": true,
+    "max_depth": 1
+  },
+  {
+    "url": "https://ugc.gov.in/",
+    "category": "education",
+    "priority": 10,
+    "enabled": true,
+    "max_depth": 1
+  },
+  {
+    "url": "https://iitm.ac.in/",
+    "category": "education",
+    "priority": 10,
+    "enabled": true,
+    "max_depth": 1
+  },
+  {
+    "url": "https://ignou.ac.in/",
+    "category": "education",
+    "priority": 10,
+    "enabled": true,
+    "max_depth": 1
+  },
+  {
+    "url": "https://swayam.gov.in/",
+    "category": "education",
+    "priority": 10,
+    "enabled": true,
+    "max_depth": 1
+  },
+  {
+    "url": "https://openstax.org/",
+    "category": "education",
+    "priority": 10,
+    "enabled": true,
+    "max_depth": 1
+  },
+  {
+    "url": "https://ocw.mit.edu/",
+    "category": "education",
+    "priority": 10,
+    "enabled": true,
+    "max_depth": 1
+  },
+  {
+    "url": "https://isro.gov.in/",
+    "category": "science",
+    "priority": 10,
+    "enabled": true,
+    "max_depth": 1
+  },
+  {
+    "url": "https://nasa.gov/",
+    "category": "science",
+    "priority": 10,
+    "enabled": true,
+    "max_depth": 1
+  },
+  {
+    "url": "https://esa.int/",
+    "category": "science",
+    "priority": 10,
+    "enabled": true,
+    "max_depth": 1
+  },
+  {
+    "url": "https://cern.ch/",
+    "category": "science",
+    "priority": 10,
+    "enabled": true,
+    "max_depth": 1
+  },
+  {
+    "url": "https://noaa.gov/",
+    "category": "science",
+    "priority": 10,
+    "enabled": true,
+    "max_depth": 1
+  },
+  {
+    "url": "https://usgs.gov/",
+    "category": "science",
+    "priority": 10,
+    "enabled": true,
+    "max_depth": 1
+  },
+  {
+    "url": "https://rbi.org.in/",
+    "category": "finance",
+    "priority": 10,
+    "enabled": true,
+    "max_depth": 1
+  },
+  {
+    "url": "https://sebi.gov.in/",
+    "category": "finance",
+    "priority": 10,
+    "enabled": true,
+    "max_depth": 1
+  },
+  {
+    "url": "https://npci.org.in/",
+    "category": "finance",
+    "priority": 10,
+    "enabled": true,
+    "max_depth": 1
+  },
+  {
+    "url": "https://worldbank.org/",
+    "category": "finance",
+    "priority": 10,
+    "enabled": true,
+    "max_depth": 1
+  },
+  {
+    "url": "https://imf.org/",
+    "category": "finance",
+    "priority": 10,
+    "enabled": true,
+    "max_depth": 1
+  },
+  {
+    "url": "https://who.int/",
+    "category": "health",
+    "priority": 10,
+    "enabled": true,
+    "max_depth": 1
+  },
+  {
+    "url": "https://mohfw.gov.in/",
+    "category": "health",
+    "priority": 10,
+    "enabled": true,
+    "max_depth": 1
+  },
+  {
+    "url": "https://cdc.gov/",
+    "category": "health",
+    "priority": 10,
+    "enabled": true,
+    "max_depth": 1
+  },
+  {
+    "url": "https://medlineplus.gov/",
+    "category": "health",
+    "priority": 10,
+    "enabled": true,
+    "max_depth": 1
+  },
+  {
+    "url": "https://github.com/",
+    "category": "technology",
+    "priority": 10,
+    "enabled": true,
+    "max_depth": 1
+  },
+  {
+    "url": "https://w3.org/",
+    "category": "technology",
+    "priority": 10,
+    "enabled": true,
+    "max_depth": 1
+  },
+  {
+    "url": "https://ietf.org/",
+    "category": "technology",
+    "priority": 10,
+    "enabled": true,
+    "max_depth": 1
+  },
+  {
+    "url": "https://kernel.org/",
+    "category": "technology",
+    "priority": 10,
+    "enabled": true,
+    "max_depth": 1
+  },
+  {
+    "url": "https://postgresql.org/",
+    "category": "technology",
+    "priority": 10,
+    "enabled": true,
+    "max_depth": 1
+  },
+  {
+    "url": "https://apache.org/",
+    "category": "technology",
+    "priority": 10,
+    "enabled": true,
+    "max_depth": 1
+  },
+  {
+    "url": "https://www.gnu.org/",
+    "category": "technology",
+    "priority": 10,
+    "enabled": true,
+    "max_depth": 1
+  },
+  {
+    "url": "https://un.org/",
+    "category": "reference",
+    "priority": 10,
+    "enabled": true,
+    "max_depth": 1
+  },
+  {
+    "url": "https://unesco.org/",
+    "category": "reference",
+    "priority": 10,
+    "enabled": true,
+    "max_depth": 1
+  },
+  {
+    "url": "https://britannica.com/",
+    "category": "reference",
+    "priority": 10,
+    "enabled": true,
+    "max_depth": 1
+  },
+  {
+    "url": "https://irctc.co.in/",
+    "category": "services",
+    "priority": 10,
+    "enabled": true,
+    "max_depth": 1
+  },
+  {
+    "url": "https://passportindia.gov.in/",
+    "category": "services",
+    "priority": 10,
+    "enabled": true,
+    "max_depth": 1
+  },
+  {
+    "url": "https://digilocker.gov.in/",
+    "category": "services",
+    "priority": 10,
+    "enabled": true,
+    "max_depth": 1
+  },
+  {
+    "url": "https://incometax.gov.in/",
+    "category": "services",
+    "priority": 10,
+    "enabled": true,
+    "max_depth": 1
   }
 ]
