@@ -204,6 +204,7 @@ class DownloadsActivity : AppCompatActivity() {
     ) : RecyclerView.Adapter<DownloadsAdapter.ViewHolder>() {
 
         class ViewHolder(view: View) : RecyclerView.ViewHolder(view) {
+            val progress: android.widget.ProgressBar = view.findViewById(R.id.downloadProgress)
             val tvTitle: TextView = view.findViewById(R.id.tvDownloadTitle)
             val tvStatus: TextView = view.findViewById(R.id.tvDownloadStatus)
             val tvSize: TextView = view.findViewById(R.id.tvDownloadSize)
@@ -218,6 +219,10 @@ class DownloadsActivity : AppCompatActivity() {
         override fun onBindViewHolder(holder: ViewHolder, position: Int) {
             val item = items[position]
             holder.tvTitle.text = item.title
+            val active = item.status == DownloadManager.STATUS_RUNNING || item.status == DownloadManager.STATUS_PAUSED || item.status == DownloadManager.STATUS_PENDING
+            holder.progress.visibility = if (active) View.VISIBLE else View.GONE
+            holder.progress.isIndeterminate = active && item.totalBytes <= 0 && item.status == DownloadManager.STATUS_RUNNING
+            holder.progress.progress = if (item.totalBytes > 0) (100.0 * item.downloadedBytes / item.totalBytes).toInt().coerceIn(0, 100) else 0
 
             when (item.status) {
                 DownloadManager.STATUS_SUCCESSFUL -> {
