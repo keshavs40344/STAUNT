@@ -1,7 +1,20 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="app_name">Staunt Browser</string>
-    <string name="search_or_enter_url">Search with Staunt or enter address</string>
+    <string name="search_or_enter_url">Search or enter URL</string>
+    <string name="start_page">Start page</string>
+    <string name="page_information">Page information</string>
+    <string name="browser_menu">Browser menu</string>
+    <string name="try_again">Try again</string>
+    <string name="webview_unavailable">WebView could not start</string>
+    <string name="webview_unavailable_message">Check that Android System WebView or Chrome is enabled and up to date, then try again.</string>
+    <string name="tab_interrupted">This tab stopped</string>
+    <string name="tab_interrupted_message">Try reopening the tab or use Start page to browse somewhere else.</string>
+    <string name="tabs_count_empty">Open tabs</string>
+    <plurals name="open_browser_tabs">
+        <item quantity="one">Tabs, %d open tab</item>
+        <item quantity="other">Tabs, %d open tabs</item>
+    </plurals>
     <string name="new_tab">New Tab</string>
     <string name="close_tab">Close Tab</string>
     <string name="settings">Settings</string>

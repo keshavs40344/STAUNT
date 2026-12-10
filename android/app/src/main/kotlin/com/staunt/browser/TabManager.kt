@@ -15,7 +15,7 @@ class TabManager(private val context: Context, private val container: ViewGroup)
         if (IncognitoSession.deleteAfterDestroy(name)) privateProfileName = null
     }
 
-    fun createTab(isIncognito: Boolean = false): TabData {
+    fun createTab(url: String = "", isIncognito: Boolean = false, desktop: Boolean = false): TabData {
         if (isIncognito) {
             check(IncognitoSession.supportsSeparateProfiles())
             cleanupPrivateProfileIfUnused()
@@ -23,75 +23,72 @@ class TabManager(private val context: Context, private val container: ViewGroup)
                 "Previous private profile cleanup failed"
             }
         }
-        val webView = WebView(context)
-        if (isIncognito) {
-            val name = privateProfileName ?: IncognitoSession.newProfileName().also { privateProfileName = it }
-            try {
-                IncognitoSession.attach(webView, name)
-            } catch (e: Exception) {
-                webView.destroy()
-                cleanupPrivateProfileIfUnused()
-                throw e
-            }
-        }
-        webView.apply {
-            layoutParams = ViewGroup.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT,
-                ViewGroup.LayoutParams.MATCH_PARENT
-            )
-        }
-        val tab = TabData(
+        return TabData(
             id = java.util.UUID.randomUUID().toString(),
-            webView = webView,
-            isIncognito = isIncognito
-        )
-        tabs.add(tab)
-        webView.onPause()
-        return tab
+            url = url,
+            title = if (url.startsWith("http")) "" else "New tab",
+            isIncognito = isIncognito,
+            isDesktopSite = desktop
+        ).also(tabs::add)
+    }
+
+    fun prepareWebView(tab: TabData, configure: (WebView) -> Unit): WebView {
+        tab.webView?.let { return it }
+        val webView = WebView(context)
+        try {
+            if (tab.isIncognito) {
+                val name = privateProfileName ?: IncognitoSession.newProfileName().also { privateProfileName = it }
+                IncognitoSession.attach(webView, name)
+            }
+            webView.layoutParams = ViewGroup.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT
+            )
+            configure(webView)
+            tab.webView = webView
+            return webView
+        } catch (error: RuntimeException) {
+            webView.destroy()
+            throw error
+        }
     }
 
     fun switchTab(id: String) {
         val tab = tabs.find { it.id == id } ?: return
         if (activeTabId != id) getActiveTab()?.webView?.onPause()
-        container.removeAllViews()
-        if (tab.webView.parent != null) {
-            (tab.webView.parent as ViewGroup).removeView(tab.webView)
-        }
-        container.addView(tab.webView)
         activeTabId = id
-        tab.webView.onResume()
+        val webView = tab.webView
+        if (webView?.parent === container) return
+        container.removeAllViews()
+        if (webView == null) return
+        (webView.parent as? ViewGroup)?.removeView(webView)
+        container.addView(webView)
+        webView.onResume()
     }
 
-    fun closeTab(id: String, rendererGone: Boolean = false) {
+    fun discardWebView(tab: TabData, rendererGone: Boolean = false) {
+        val webView = tab.webView ?: return
+        tab.webView = null
+        (webView.parent as? ViewGroup)?.removeView(webView)
+        if (!rendererGone) webView.stopLoading()
+        webView.destroy()
+    }
+
+    fun closeTab(id: String) {
         val index = tabs.indexOfFirst { it.id == id }
         if (index == -1) return
-        val tab = tabs[index]
-        (tab.webView.parent as? ViewGroup)?.removeView(tab.webView)
-        if (!rendererGone) tab.webView.stopLoading()
-        tab.webView.destroy()
-        tabs.removeAt(index)
+        discardWebView(tabs.removeAt(index))
         cleanupPrivateProfileIfUnused()
         if (activeTabId == id) {
-            if (tabs.isNotEmpty()) {
-                val newIndex = if (index > 0) index - 1 else 0
-                switchTab(tabs[newIndex].id)
-            } else {
-                activeTabId = null
-                container.removeAllViews()
-            }
+            activeTabId = tabs.getOrNull((index - 1).coerceAtLeast(0))?.id
         }
     }
 
     fun closeAllTabs() {
         container.removeAllViews()
-        for (tab in tabs) {
-            tab.webView.stopLoading()
-            tab.webView.destroy()
-        }
+        for (tab in tabs) discardWebView(tab)
         tabs.clear()
         cleanupPrivateProfileIfUnused()
         activeTabId = null
-        container.removeAllViews()
     }
 
     fun getActiveTab(): TabData? {

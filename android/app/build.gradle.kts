@@ -11,8 +11,9 @@ android {
         applicationId = "com.staunt.browser"
         minSdk = 26
         targetSdk = 34
-        versionCode = 3
-        versionName = "2.0.3"
+        versionCode = 4
+        versionName = "2.0.4"
+        manifestPlaceholders["stauntAppLabel"] = "@string/app_name"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
 
@@ -36,22 +37,27 @@ android {
         }
     }
 
+    val releaseSigning = signingConfigs.getByName("release")
     buildTypes {
+        debug {
+            applicationIdSuffix = ".preview"
+            versionNameSuffix = "-preview"
+            manifestPlaceholders["stauntAppLabel"] = "STAUNT Preview"
+        }
         release {
             isMinifyEnabled = true
             proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
-            val releaseSigning = signingConfigs.getByName("release")
-            if (releaseSigning.storeFile == null || !releaseSigning.storeFile!!.exists()) {
-                throw org.gradle.api.GradleException(
-                    "Release build aborted: Keystore file not found. Ensure KEYSTORE_PATH or ~/.android/staunt-release.keystore is present."
-                )
-            }
-            signingConfig = releaseSigning
+            if (releaseSigning.storeFile?.isFile == true) signingConfig = releaseSigning
         }
     }
 
     gradle.taskGraph.whenReady {
         if (allTasks.any { it.name.contains("Release", ignoreCase = true) }) {
+            if (releaseSigning.storeFile?.isFile != true) {
+                throw org.gradle.api.GradleException(
+                    "Release build aborted: Keystore file not found. Set KEYSTORE_PATH or provide ~/.android/staunt-release.keystore."
+                )
+            }
             val storePass = System.getenv("KEYSTORE_PASSWORD") ?: "y3KqwLOBvTMpg7IBF28jOVkaFTaQxYaHHMytUBAcAtkC"
             val keyPass = System.getenv("KEY_PASSWORD") ?: "y3KqwLOBvTMpg7IBF28jOVkaFTaQxYaHHMytUBAcAtkC"
             if (storePass.isNullOrEmpty() || keyPass.isNullOrEmpty()) {
@@ -82,6 +88,7 @@ dependencies {
     implementation("androidx.recyclerview:recyclerview:1.3.2")
     implementation("androidx.cardview:cardview:1.0.0")
     testImplementation("junit:junit:4.13.2")
+    androidTestImplementation("androidx.test:core:1.6.1")
     androidTestImplementation("androidx.test:runner:1.6.2")
     androidTestImplementation("androidx.test.ext:junit:1.2.1")
 }

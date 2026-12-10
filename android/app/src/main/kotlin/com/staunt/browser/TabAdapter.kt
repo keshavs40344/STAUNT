@@ -59,7 +59,7 @@ class TabAdapter(
         holder.btnClose.contentDescription = "Close tab: " + baseTitle
         holder.ivThumbnail.setImageDrawable(null)
         val web = tab.webView
-        if (!tab.isIncognito && web.width > 0 && web.height > 0) {
+        if (!tab.isIncognito && web != null && web.width > 0 && web.height > 0) {
             runCatching {
                 val scale = minOf(1f, 320f / web.width, 400f / web.height)
                 val bitmap = android.graphics.Bitmap.createBitmap(
