@@ -40,6 +40,16 @@ jobs:
         working-directory: windows/desktop
         run: npx electron test_phase3_audit.js
 
+      - name: Run search-to-website navigation regression
+        working-directory: windows/desktop
+        timeout-minutes: 5
+        run: npx electron test_search_to_website_journey.js
+
+      - name: Run window controls, zoom and fullscreen regression
+        working-directory: windows/desktop
+        timeout-minutes: 5
+        run: npx electron test_window_zoom_fullscreen.js
+
       - name: Package Windows installer
         working-directory: windows/desktop
         env:
