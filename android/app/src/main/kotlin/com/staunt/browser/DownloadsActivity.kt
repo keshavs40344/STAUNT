@@ -35,6 +35,39 @@ class DownloadsActivity : AppCompatActivity() {
     private lateinit var tvEmptyDownloads: TextView
     private lateinit var adapter: DownloadsAdapter
     private val downloadList = mutableListOf<DownloadItem>()
+    private var searchText = ""
+    private var statusFilter = 0
+
+    private fun setupFilters() {
+        val root = rvDownloads.parent.parent as android.widget.LinearLayout
+        val search = android.widget.EditText(this).apply {
+            hint = "Search downloads"
+            setSingleLine(true)
+            textSize = 14f
+            setTextColor(getColor(R.color.staunt_text_white))
+            setHintTextColor(getColor(R.color.staunt_text_dim))
+        }
+        val filters = android.widget.Spinner(this)
+        filters.adapter = android.widget.ArrayAdapter(this, android.R.layout.simple_spinner_dropdown_item,
+            listOf("All downloads", "Active", "Completed", "Failed"))
+        root.addView(search, 1)
+        root.addView(filters, 2)
+        search.addTextChangedListener(object : android.text.TextWatcher {
+            override fun beforeTextChanged(s: CharSequence?, start: Int, count: Int, after: Int) {}
+            override fun onTextChanged(s: CharSequence?, start: Int, before: Int, count: Int) {
+                searchText = s?.toString().orEmpty()
+                loadDownloads()
+            }
+            override fun afterTextChanged(s: android.text.Editable?) {}
+        })
+        filters.onItemSelectedListener = object : android.widget.AdapterView.OnItemSelectedListener {
+            override fun onNothingSelected(parent: android.widget.AdapterView<*>?) {}
+            override fun onItemSelected(parent: android.widget.AdapterView<*>?, view: View?, position: Int, id: Long) {
+                statusFilter = position
+                loadDownloads()
+            }
+        }
+    }
 
     private val refreshHandler = android.os.Handler(android.os.Looper.getMainLooper())
     private val refreshTask = object : Runnable {
@@ -103,6 +136,7 @@ class DownloadsActivity : AppCompatActivity() {
 
         rvDownloads.layoutManager = LinearLayoutManager(this)
         rvDownloads.adapter = adapter
+        setupFilters()
 
         loadDownloads()
     }
@@ -148,6 +182,14 @@ class DownloadsActivity : AppCompatActivity() {
             Toast.makeText(this, "Could not load downloads", Toast.LENGTH_SHORT).show()
         }
 
+        downloadList.removeAll { item ->
+            !item.title.contains(searchText.trim(), ignoreCase = true) || when (statusFilter) {
+                1 -> item.status !in setOf(DownloadManager.STATUS_RUNNING, DownloadManager.STATUS_PENDING, DownloadManager.STATUS_PAUSED)
+                2 -> item.status != DownloadManager.STATUS_SUCCESSFUL
+                3 -> item.status != DownloadManager.STATUS_FAILED
+                else -> false
+            }
+        }
         downloadList.sortByDescending { it.id }
         adapter.notifyDataSetChanged()
         updateEmptyState()
@@ -193,6 +235,7 @@ class DownloadsActivity : AppCompatActivity() {
 
     private fun updateEmptyState() {
         val isEmpty = downloadList.isEmpty()
+        tvEmptyDownloads.text = if (searchText.isNotBlank() || statusFilter != 0) "No matching downloads" else "No downloads yet"
         tvEmptyDownloads.visibility = if (isEmpty) View.VISIBLE else View.GONE
         rvDownloads.visibility = if (isEmpty) View.GONE else View.VISIBLE
     }
