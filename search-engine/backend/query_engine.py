@@ -30,7 +30,10 @@ HINGLISH_MARKERS = {
     "kese", "ke", "ki", "ko", "mein", "me", "se", "aur", "ka", "ye",
     "wo", "kyu", "kyun", "nahi", "kaun", "kab", "kahan", "kitna", "kitni",
     "samvidhan", "bharat", "arthvyavastha", "yojana", "sarkar", "shiksha",
-    "taiyari", "konsa", "aaj", "paise", "kamaye"
+    "taiyari", "konsa", "aaj", "paise", "kamaye",
+    "pariksha", "pathyakram", "pravesh", "vishwavidyalaya", "naukri",
+    "bharti", "khabar", "aspatal", "dawai", "yatra", "kimat",
+    "aavedan", "parinam", "bhugol", "ganit"
 }
 
 # Transliteration & common variation normalization dictionary
@@ -129,7 +132,23 @@ HI_HINGLISH_TO_EN = {
     "bima": ["insurance"],
     "kar": ["tax", "gst"],
     "shasan": ["governance"],
-    "samachar": ["news"]
+    "samachar": ["news"],
+    "परीक्षा": ["exam"], "pariksha": ["exam"],
+    "पाठ्यक्रम": ["syllabus"], "pathyakram": ["syllabus"],
+    "प्रवेश": ["admission"], "pravesh": ["admission"],
+    "विश्वविद्यालय": ["university"], "vishwavidyalaya": ["university"],
+    "नौकरी": ["jobs"], "भर्ती": ["recruitment"], "bharti": ["recruitment"],
+    "समाचार": ["news"], "खबर": ["news"], "khabar": ["news"],
+    "अस्पताल": ["hospital"], "aspatal": ["hospital"],
+    "दवा": ["medicine"], "dawai": ["medicine"],
+    "यात्रा": ["travel"], "yatra": ["travel"],
+    "टिकट": ["ticket"], "कीमत": ["price"], "kimat": ["price"],
+    "आवेदन": ["application"], "aavedan": ["application"],
+    "परिणाम": ["result"], "parinam": ["result"],
+    "अधिसूचना": ["notification"], "अधिकार": ["rights"],
+    "भूगोल": ["geography"], "bhugol": ["geography"],
+    "गणित": ["mathematics"], "ganit": ["mathematics"],
+    "व्यापार": ["business"], "बीमा": ["insurance"]
 }
 
 
@@ -176,7 +195,9 @@ def detect_language(query: str) -> str:
 
     # Check for Hinglish markers in Latin text
     tokens = set(re.sub(r"[^\w\s]", " ", query.lower()).split())
-    if tokens & HINGLISH_MARKERS:
+    weak_markers = {"me", "se", "ka", "ki", "ke", "ko", "ye", "wo", "hai"}
+    strong_markers = HINGLISH_MARKERS - weak_markers
+    if tokens & strong_markers or len(tokens & weak_markers) >= 2:
         return "hinglish"
 
     return "en"
@@ -270,10 +291,11 @@ def normalize_query(raw_query: str) -> dict:
     # 5. Tokenization & Repeated character cleanup (preserve Devanagari combining marks \u0900-\u097F)
     raw_tokens = re.sub(r"[^\w\s\u0900-\u097F\+\#\.]", " ", lower_text).split()
     tokens = []
+    query_language = detect_language(original)
     for t in raw_tokens:
         clean_t = clean_repeated_characters(t)
         # Apply Hinglish transliteration if available
-        norm_t = HINGLISH_SYNONYMS.get(clean_t, clean_t)
+        norm_t = HINGLISH_SYNONYMS.get(clean_t, clean_t) if query_language == "hinglish" else clean_t
         if norm_t:
             tokens.append(norm_t)
 
