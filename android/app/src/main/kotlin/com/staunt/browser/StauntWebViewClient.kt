@@ -14,7 +14,8 @@ class StauntWebViewClient(
     private val historyDb: HistoryDb,
     private val isIncognito: () -> Boolean = { false },
     private val onPageStarted: (String) -> Unit,
-    private val onPageFinished: (String, String?) -> Unit
+    private val onPageFinished: (String, String?) -> Unit,
+    private val onRendererGone: ((WebView) -> Unit)? = null
 ) : WebViewClient() {
 
     override fun shouldOverrideUrlLoading(view: WebView, request: WebResourceRequest): Boolean {
@@ -191,6 +192,10 @@ class StauntWebViewClient(
     }
 
     override fun onRenderProcessGone(view: WebView, detail: RenderProcessGoneDetail): Boolean {
+        if (onRendererGone != null) {
+            onRendererGone.invoke(view)
+            return true
+        }
         try {
             (view.parent as? android.view.ViewGroup)?.removeView(view)
             view.destroy()
