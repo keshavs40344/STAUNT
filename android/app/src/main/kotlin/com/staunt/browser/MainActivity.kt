@@ -134,6 +134,9 @@ class MainActivity : AppCompatActivity() {
         setupFindInPage()
         setupButtons()
         
+        swipeRefresh.setOnChildScrollUpCallback { _, _ ->
+            tabManager.getActiveTab()?.webView?.canScrollVertically(-1) == true
+        }
         swipeRefresh.setOnRefreshListener {
             tabManager.getActiveTab()?.webView?.reload()
         }
@@ -720,6 +723,16 @@ class MainActivity : AppCompatActivity() {
         }
         getSharedPreferences("staunt_session", MODE_PRIVATE).edit()
             .putString("urls", urls.toString()).putInt("active", active).apply()
+    }
+
+    override fun onDestroy() {
+        try {
+            fileUploadCallback?.onReceiveValue(null)
+            fileUploadCallback = null
+            if (::tabManager.isInitialized) tabManager.closeAllTabs()
+        } finally {
+            super.onDestroy()
+        }
     }
 
     private fun updateTabCount() {
