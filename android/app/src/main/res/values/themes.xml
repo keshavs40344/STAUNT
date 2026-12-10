@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <style name="Theme.StauntBrowser" parent="Theme.Material3.DayNight.NoActionBar">
+    <style name="Theme.StauntBrowser" parent="Theme.Material3.Dark.NoActionBar">
         <item name="colorPrimary">@color/staunt_accent</item>
         <item name="colorPrimaryDark">@color/staunt_bg_canvas</item>
         <item name="colorAccent">@color/staunt_accent</item>
@@ -8,5 +8,9 @@
         <item name="android:statusBarColor">@color/staunt_bg_toolbar</item>
         <item name="android:navigationBarColor">@color/staunt_bg_canvas</item>
         <item name="android:windowLightStatusBar">false</item>
+        <item name="android:windowLightNavigationBar">false</item>
+        <item name="colorSurface">@color/staunt_bg_surface</item>
+        <item name="colorOnSurface">@color/staunt_text_white</item>
+        <item name="colorOnSurfaceVariant">@color/staunt_text_dim</item>
     </style>
 </resources>
