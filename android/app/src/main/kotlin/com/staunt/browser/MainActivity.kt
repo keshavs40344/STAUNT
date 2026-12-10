@@ -423,8 +423,42 @@ class MainActivity : AppCompatActivity() {
                 }
             })
         }
+        content.addView(View(this).apply {
+            background = android.graphics.drawable.GradientDrawable().apply {
+                setColor(getColor(R.color.staunt_text_muted))
+                cornerRadius = dp(2).toFloat()
+            }
+            layoutParams = LinearLayout.LayoutParams(dp(32), dp(4)).apply {
+                gravity = android.view.Gravity.CENTER_HORIZONTAL
+                bottomMargin = dp(16)
+            }
+        })
+        val quickActions = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
+        fun quickAction(id: Int, label: String, icon: Int) {
+            val button = TextView(this).apply {
+                text = label
+                textSize = 12f
+                gravity = android.view.Gravity.CENTER
+                minHeight = dp(72)
+                setTextColor(getColor(R.color.staunt_text_white))
+                val drawable = androidx.core.content.ContextCompat.getDrawable(this@MainActivity, icon)?.mutate()
+                drawable?.setTint(getColor(R.color.staunt_text_white))
+                drawable?.setBounds(0, 0, dp(24), dp(24))
+                setCompoundDrawables(null, drawable, null, null)
+                compoundDrawablePadding = dp(8)
+                val ripple = android.util.TypedValue()
+                if (theme.resolveAttribute(android.R.attr.selectableItemBackground, ripple, true)) setBackgroundResource(ripple.resourceId)
+                setOnClickListener { sheet.dismiss(); handleBrowserMenuAction(id) }
+                isFocusable = true
+            }
+            quickActions.addView(button, LinearLayout.LayoutParams(0, dp(80), 1f))
+        }
+        quickAction(1, "New tab", R.drawable.ic_tabs)
+        quickAction(3, "Bookmarks", R.drawable.ic_bookmark)
+        quickAction(5, "Downloads", R.drawable.ic_download)
+        quickAction(8, "Settings", R.drawable.ic_settings)
+        content.addView(quickActions)
         section("Browsing")
-        action(1, getString(R.string.new_tab))
         action(13, "Forward", activeTab?.webView?.canGoForward() == true)
         action(6, getString(R.string.find_in_page))
         action(10, getString(R.string.desktop_site) + if (activeTab?.isDesktopSite == true) " · On" else " · Off")
@@ -432,11 +466,8 @@ class MainActivity : AppCompatActivity() {
         action(12, "Print / Save as PDF")
         section("Library")
         action(2, "Bookmark page")
-        action(3, getString(R.string.bookmarks))
         action(4, getString(R.string.history))
-        action(5, getString(R.string.downloads))
         section("Browser")
-        action(8, getString(R.string.settings))
         action(9, getString(R.string.account_sync))
         action(11, getString(R.string.incognito_mode) + " · Unavailable", false)
         val scroll = ScrollView(this).apply { addView(content) }
