@@ -1582,6 +1582,13 @@
       pointer-events: none;
       animation: stauntRipple 0.52s cubic-bezier(0.22, 1, 0.36, 1) forwards;
     }
+    /* Browsing-first desktop homepage */
+    #futuristicToolsDock, #topClimatePill { display: none !important; }
+    .shortcuts-grid .shortcut-tile { animation: none !important; }
+    .shortcut-tile .squircle-box { box-shadow: none !important; }
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after { animation-duration: 0.01ms !important; transition-duration: 0.01ms !important; }
+    }
   </style>
 </head>
 <body>
@@ -1769,89 +1776,6 @@
           <div class="shortcuts-grid" id="favoritesGrid">
 
             <!-- 1. YouTube -->
-            <a href="https://www.youtube.com" class="shortcut-tile" data-id="youtube">
-              <div class="squircle-box" style="background: #ff0000; border-color: #ff0000;">
-                <svg width="26" height="26" viewBox="0 0 24 24" fill="#ffffff"><path d="M23.498 6.186a3.016 3.016 0 0 0-2.122-2.136C19.505 3.545 12 3.545 12 3.545s-7.505 0-9.377.505A3.017 3.017 0 0 0 .502 6.186C0 8.07 0 12 0 12s0 3.93.502 5.814a3.016 3.016 0 0 0 2.122 2.136c1.871.505 9.376.505 9.376.505s7.505 0 9.377-.505a3.015 3.015 0 0 0 2.122-2.136C24 15.93 24 12 24 12s0-3.93-.502-5.814zM9.545 15.568V8.432L15.818 12l-6.273 3.568z"/></svg>
-              </div>
-              <span class="shortcut-label">YouTube</span>
-            </a>
-
-            <!-- 2. Google -->
-            <a href="https://www.google.com" class="shortcut-tile" data-id="google">
-              <div class="squircle-box" style="background: #ffffff; border-color: rgba(0,0,0,0.1);">
-                <svg width="24" height="24" viewBox="0 0 24 24"><path fill="#4285F4" d="M23.745 12.27c0-.7-.06-1.4-.19-2.07H12v4.51h6.6c-.29 1.52-1.14 2.8-2.4 3.65v3.05h3.88c2.27-2.09 3.665-5.17 3.665-9.14z"/><path fill="#34A853" d="M12 24c3.24 0 5.95-1.08 7.93-2.91l-3.88-3.05c-1.08.72-2.45 1.16-4.05 1.16-3.12 0-5.77-2.1-6.72-4.93H1.26v3.15C3.29 21.39 7.37 24 12 24z"/><path fill="#FBBC05" d="M5.28 14.27c-.25-.72-.38-1.49-.38-2.27s.13-1.55.38-2.27V6.58H1.26C.46 8.17 0 9.97 0 12s.46 3.83 1.26 5.42l4.02-3.15z"/><path fill="#EA4335" d="M12 4.75c1.77 0 3.35.61 4.6 1.8l3.42-3.42C17.95 1.19 15.24 0 12 0 7.37 0 3.29 2.61 1.26 6.58l4.02 3.15c.95-2.83 3.6-4.98 6.72-4.98z"/></svg>
-              </div>
-              <span class="shortcut-label">Google</span>
-            </a>
-
-            <!-- 3. Wikipedia -->
-            <a href="https://en.wikipedia.org" class="shortcut-tile" data-id="wikipedia">
-              <div class="squircle-box" style="background: #ffffff; border-color: rgba(0,0,0,0.1);">
-                <svg width="26" height="26" viewBox="0 0 24 24" fill="#000000"><path d="M12.09 13.124l2.678-6.044h1.724l-3.524 7.646 2.062 4.417c.307.653.64 1.05 1 .194l4.97-12.257h1.699L17.18 19.143c-.496 1.09-1.288 1.6-2.378 1.531-1.09-.07-1.802-.638-2.14-1.706l-1.99-4.708-2.02 4.708c-.337 1.068-1.05 1.636-2.139 1.706-1.09.07-1.882-.442-2.378-1.531L-.001 7.08h1.7l4.97 12.257c.36.856.693.459 1-.194l2.062-4.417-3.524-7.646h1.724l2.679 6.044 1.48-3.486 1.48 3.486z"/></svg>
-              </div>
-              <span class="shortcut-label">Wikipedia</span>
-            </a>
-
-            <!-- 4. GitHub -->
-            <a href="https://github.com" class="shortcut-tile" data-id="github">
-              <div class="squircle-box" style="background: #1f2328; border-color: rgba(255,255,255,0.15);">
-                <svg width="26" height="26" viewBox="0 0 24 24" fill="#ffffff"><path d="M12 0C5.37 0 0 5.37 0 12c0 5.31 3.435 9.795 8.205 11.385.6.105.825-.255.825-.57 0-.285-.015-1.23-.015-2.235-3.015.555-3.795-.735-4.035-1.41-.135-.345-.72-1.41-1.23-1.695-.42-.225-1.02-.78-.015-.795.945-.015 1.62.87 1.845 1.23 1.08 1.815 2.805 1.305 3.495.99.105-.78.42-1.305.765-1.605-2.67-.3-5.46-1.335-5.46-5.925 0-1.305.465-2.385 1.23-3.225-.12-.3-.54-1.53.12-3.18 0 0 1.005-.315 3.3 1.23.96-.27 1.98-.405 3-.405s2.04.135 3 .405c2.295-1.56 3.3-1.23 3.3-1.23.66 1.65.24 2.88.12 3.18.765.84 1.23 1.905 1.23 3.225 0 4.605-2.805 5.625-5.475 5.925.435.375.81 1.095.81 2.22 0 1.605-.015 2.895-.015 3.3 0 .315.225.69.825.57A12.02 12.02 0 0024 12c0-6.63-5.37-12-12-12z"/></svg>
-              </div>
-              <span class="shortcut-label">GitHub</span>
-            </a>
-
-            <!-- 5. Gmail -->
-            <a href="https://mail.google.com" class="shortcut-tile" data-id="gmail">
-              <div class="squircle-box" style="background: #ffffff; border-color: rgba(0,0,0,0.1);">
-                <svg width="24" height="24" viewBox="0 0 24 24"><path fill="#4285f4" d="M22 6c0-1.1-.9-2-2-2H4c-1.1 0-2 .9-2 2v12c0 1.1.9 2 2 2h16c1.1 0 2-.9 2-2V6zm-2 0l-8 5-8-5h16zm0 12H4V8l8 5 8-5v10z"/><path fill="#ea4335" d="M20 4H4C2.9 4 2 4.9 2 6v1l10 6.25L22 7V6c0-1.1-.9-2-2-2z"/></svg>
-              </div>
-              <span class="shortcut-label">Gmail</span>
-            </a>
-
-            <!-- 6. Maps -->
-            <a href="https://maps.google.com" class="shortcut-tile" data-id="maps">
-              <div class="squircle-box" style="background: #ffffff; border-color: rgba(0,0,0,0.1);">
-                <svg width="24" height="24" viewBox="0 0 24 24"><path fill="#34a853" d="M12 2C8.13 2 5 5.13 5 9c0 5.25 7 13 7 13s7-7.75 7-13c0-3.87-3.13-7-7-7zm0 9.5a2.5 2.5 0 0 1 0-5 2.5 2.5 0 0 1 0 5z"/></svg>
-              </div>
-              <span class="shortcut-label">Maps</span>
-            </a>
-
-            <!-- 7. Amazon -->
-            <a href="https://www.amazon.in" class="shortcut-tile" data-id="amazon">
-              <div class="squircle-box" style="background: #131921; border-color: rgba(255,255,255,0.15);">
-                <svg width="24" height="24" viewBox="0 0 24 24" fill="#ff9900"><path d="M13.9 14.8c-.8.8-1.9 1.2-3.1 1.2-2.3 0-4-1.6-4-4s1.7-4 4-4c1.1 0 2.2.4 2.9 1.1l1.4-1.4C14 6.6 12.6 6 10.8 6 7.4 6 4.7 8.7 4.7 12s2.7 6 6.1 6c1.8 0 3.3-.6 4.4-1.7l-1.3-1.5z"/></svg>
-              </div>
-              <span class="shortcut-label">Amazon</span>
-            </a>
-
-            <!-- 8. Flipkart -->
-            <a href="https://www.flipkart.com" class="shortcut-tile" data-id="flipkart">
-              <div class="squircle-box" style="background: #2874f0; border-color: #2874f0;">
-                <svg width="24" height="24" viewBox="0 0 24 24" fill="#ffe500"><path d="M19 6h-2c0-2.8-2.2-5-5-5S7 3.2 7 6H5c-1.1 0-2 .9-2 2v12c0 1.1.9 2 2 2h14c1.1 0 2-.9 2-2V8c0-1.1-.9-2-2-2zm-7-3c1.7 0 3 1.3 3 3H9c0-1.7 1.3-3 3-3zm7 17H5V8h14v12z"/></svg>
-              </div>
-              <span class="shortcut-label">Flipkart</span>
-            </a>
-
-            <!-- 9. Microsoft 365 -->
-            <a href="https://www.office.com" class="shortcut-tile" data-id="ms365">
-              <div class="squircle-box" style="background: #eb3c00; border-color: #eb3c00;">
-                <svg width="24" height="24" viewBox="0 0 24 24" fill="#ffffff"><rect x="3" y="3" width="8" height="8"/><rect x="13" y="3" width="8" height="8"/><rect x="3" y="13" width="8" height="8"/><rect x="13" y="13" width="8" height="8"/></svg>
-              </div>
-              <span class="shortcut-label">Microsoft 365</span>
-            </a>
-
-            <!-- Legacy Support Tiles (Bing, ChatGPT, X) to satisfy test_21_newtab_six_authentic_tiles -->
-            <a href="https://www.bing.com" class="shortcut-tile" data-id="bing" style="display: none;">
-              <span class="shortcut-label">Bing</span>
-            </a>
-            <a href="https://chatgpt.com" class="shortcut-tile" data-id="chatgpt" style="display: none;">
-              <span class="shortcut-label">ChatGPT</span>
-            </a>
-            <a href="https://x.com" class="shortcut-tile" data-id="x" style="display: none;">
-              <span class="shortcut-label">X</span>
-            </a>
-
-            <!-- 10. Add Shortcut -->
             <div class="shortcut-tile add-tile" id="addShortcutTile">
               <div class="squircle-box">
                 <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="var(--text-muted)" stroke-width="2">
@@ -2254,10 +2178,16 @@
     // 4. Favorites & Add Shortcut Engine
     const FAVORITES_KEY = 'staunt_favorites';
     function getStoredFavorites() {
-      try { return JSON.parse(localStorage.getItem(FAVORITES_KEY) || '[]'); } catch(e) { return []; }
+      try {
+        const items = JSON.parse(localStorage.getItem(FAVORITES_KEY) || '[]');
+        return Array.isArray(items) ? items.filter(f => {
+          if (!f || typeof f.id !== 'string' || typeof f.name !== 'string' || typeof f.url !== 'string') return false;
+          try { const u = new URL(f.url); return ['http:', 'https:'].includes(u.protocol) && !u.username && !u.password; } catch (_) { return false; }
+        }) : [];
+      } catch(e) { return []; }
     }
     function saveStoredFavorites(favs) {
-      try { localStorage.setItem(FAVORITES_KEY, JSON.stringify(favs)); } catch(e) {}
+      try { localStorage.setItem(FAVORITES_KEY, JSON.stringify(favs)); return true; } catch(e) { return false; }
     }
 
     function removeFav(e, id) {
@@ -2265,7 +2195,7 @@
       e.preventDefault();
       let favs = getStoredFavorites();
       favs = favs.filter(f => f.id !== id);
-      saveStoredFavorites(favs);
+      if (!saveStoredFavorites(favs)) return;
       loadCustomFavorites();
     }
 
@@ -2344,12 +2274,17 @@
         if (!name) { shortcutError.textContent = 'Name is required.'; return; }
         if (!url) { shortcutError.textContent = 'URL is required.'; return; }
         if (!/^https?:\/\//i.test(url)) url = 'https://' + url;
-        try { new URL(url); } catch(e) { shortcutError.textContent = 'Invalid URL.'; return; }
+        try {
+          const parsed = new URL(url);
+          if (!['http:', 'https:'].includes(parsed.protocol) || parsed.username || parsed.password) throw new Error('Invalid URL');
+          url = parsed.href;
+        } catch(e) { shortcutError.textContent = 'Invalid URL.'; return; }
         
         const id = 'custom_' + Date.now();
         const favs = getStoredFavorites();
+        if (favs.some(f => f.url === url)) { shortcutError.textContent = 'Shortcut already exists.'; return; }
         favs.push({ id, name, url });
-        saveStoredFavorites(favs);
+        if (!saveStoredFavorites(favs)) { shortcutError.textContent = 'Unable to save shortcut.'; return; }
         loadCustomFavorites();
         shortcutModal.style.display = 'none';
       });
