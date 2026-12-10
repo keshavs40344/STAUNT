@@ -7,9 +7,28 @@ import android.webkit.WebView
 class TabManager(private val context: Context, private val container: ViewGroup) {
     val tabs = ArrayList<TabData>()
     var activeTabId: String? = null
+    private var privateProfileName: String? = null
+
+    private fun cleanupPrivateProfileIfUnused() {
+        if (tabs.any { it.isIncognito }) return
+        val name = privateProfileName ?: return
+        if (IncognitoSession.deleteAfterDestroy(name)) privateProfileName = null
+    }
 
     fun createTab(isIncognito: Boolean = false): TabData {
-        val webView = WebView(context).apply {
+        if (isIncognito) check(IncognitoSession.supportsSeparateProfiles())
+        val webView = WebView(context)
+        if (isIncognito) {
+            val name = privateProfileName ?: IncognitoSession.newProfileName().also { privateProfileName = it }
+            try {
+                IncognitoSession.attach(webView, name)
+            } catch (e: Exception) {
+                webView.destroy()
+                cleanupPrivateProfileIfUnused()
+                throw e
+            }
+        }
+        webView.apply {
             layoutParams = ViewGroup.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT,
                 ViewGroup.LayoutParams.MATCH_PARENT
@@ -42,6 +61,7 @@ class TabManager(private val context: Context, private val container: ViewGroup)
         if (!rendererGone) tab.webView.stopLoading()
         tab.webView.destroy()
         tabs.removeAt(index)
+        cleanupPrivateProfileIfUnused()
         if (activeTabId == id) {
             if (tabs.isNotEmpty()) {
                 val newIndex = if (index > 0) index - 1 else 0
@@ -60,6 +80,7 @@ class TabManager(private val context: Context, private val container: ViewGroup)
             tab.webView.destroy()
         }
         tabs.clear()
+        cleanupPrivateProfileIfUnused()
         activeTabId = null
         container.removeAllViews()
     }
