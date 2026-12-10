@@ -63,6 +63,16 @@
             android:textColor="@color/staunt_text_white"
             android:textColorHint="@color/staunt_text_dim" />
 
+        <TextView
+            android:id="@+id/tvTabSearchEmpty"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:padding="24dp"
+            android:gravity="center"
+            android:text="No matching tabs"
+            android:textColor="@color/staunt_text_dim"
+            android:visibility="gone" />
+
         <androidx.recyclerview.widget.RecyclerView
             android:id="@+id/rvTabs"
             android:layout_width="match_parent"
@@ -90,6 +100,7 @@
 
             <Button
                 android:id="@+id/btnNewIncognitoTab"
+                android:visibility="gone"
                 android:layout_width="0dp"
                 android:layout_weight="1"
                 android:layout_height="wrap_content"
