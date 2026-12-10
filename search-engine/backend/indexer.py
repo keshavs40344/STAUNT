@@ -350,7 +350,25 @@ def compute_relevance_score(doc: dict, query: str, query_info: dict = None) -> t
     doc_domain = (doc.get("canonical_domain") or doc.get("domain") or "").lower()
     doc_lang = (doc.get("language") or "en").lower()
 
-    raw_bm25 = abs(float(doc.get("bm25_rank") or 1.0))
+    def lexical_terms(value):
+        return set(re.findall(r"[\w\u0900-\u097f]+(?:\+\+|#)?", value.lower()))
+
+    tokens = list(dict.fromkeys(tokens))
+    title_terms = lexical_terms(title)
+    heading_terms = lexical_terms(headings)
+    body_terms = lexical_terms(body[:12000])
+    combined_terms = title_terms | heading_terms | body_terms | lexical_terms(doc_url)
+    stopwords = getattr(query_engine, "BASIC_STOPWORDS", set())
+    core = [t for t in tokens if t not in stopwords] or tokens
+    translations = getattr(query_engine, "HI_HINGLISH_TO_EN", {})
+    matched_core = sum(1 for t in core if t in combined_terms or any(
+        lexical_terms(alt) and lexical_terms(alt).issubset(combined_terms)
+        for alt in translations.get(t, [])[:1]
+    ))
+    coverage = matched_core / len(core) if core else 1.0
+    coverage_penalty = 24.0 * (1.0 - coverage) if len(core) >= 2 else 0.0
+
+    raw_bm25 = abs(float(doc.get("bm25_rank") or 0.0))
     bm25_score = min(raw_bm25 * 8.0, 50.0)
 
     # 1. Title Signals (Step 6)
@@ -364,7 +382,7 @@ def compute_relevance_score(doc: dict, query: str, query_info: dict = None) -> t
                 title_boost += 20.0
                 break
         if tokens:
-            matched_tokens = sum(1 for t in tokens if t in set(re.findall(r"\w+", title)))
+            matched_tokens = sum(1 for t in tokens if t in title_terms)
             ratio = matched_tokens / len(tokens)
             title_boost += ratio * 22.0
     if q_lower and title.startswith(q_lower):
@@ -373,7 +391,7 @@ def compute_relevance_score(doc: dict, query: str, query_info: dict = None) -> t
     # AND-Completeness & Partial-Match Damping across Title + Headings + Body
     if len(tokens) >= 2:
         combined_hay = f"{title} {headings} {body[:4000]}"
-        cov_hits = sum(1 for t in tokens if t in combined_hay)
+        cov_hits = sum(1 for t in tokens if t in combined_terms)
         cov_ratio = cov_hits / len(tokens)
         if cov_ratio == 1.0:
             title_boost += 12.0
@@ -385,7 +403,7 @@ def compute_relevance_score(doc: dict, query: str, query_info: dict = None) -> t
     if q_lower and q_lower in headings:
         heading_boost += 16.0
     elif tokens:
-        matched_h = sum(1 for t in tokens if t in headings)
+        matched_h = sum(1 for t in tokens if t in heading_terms)
         heading_boost += (matched_h / max(len(tokens), 1)) * 10.0
 
     # 3. Phrase Signals (Step 7)
@@ -566,7 +584,7 @@ def compute_relevance_score(doc: dict, query: str, query_info: dict = None) -> t
     composite_score = round(
         weighted_text + weighted_title + heading_boost + weighted_phrase +
         weighted_url + lang_boost + weighted_quality + weighted_authority +
-        weighted_intent + weighted_freshness - spam_penalty,
+        weighted_intent + weighted_freshness - spam_penalty - coverage_penalty,
         2
     )
 
@@ -582,6 +600,8 @@ def compute_relevance_score(doc: dict, query: str, query_info: dict = None) -> t
         "intent_boost": round(weighted_intent, 2),
         "freshness_boost": round(weighted_freshness, 2),
         "spam_penalty": round(spam_penalty, 2),
+        "term_coverage": round(coverage, 3),
+        "coverage_penalty": round(coverage_penalty, 2),
         "final_score": composite_score,
         "signals": {
             "text": round(weighted_text, 2),
