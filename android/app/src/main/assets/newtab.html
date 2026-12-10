@@ -918,6 +918,8 @@
 .shortcut-label { text-shadow: none; }
 .tile-remove-btn { width: 24px; height: 24px; }
 @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; } }
+.shortcut-modal-actions { flex-wrap: wrap; }
+.shortcut-modal-actions button[hidden] { display: none !important; }
 </style>
 </head>
 <body>
@@ -1117,7 +1119,7 @@
       <input type="text" id="shortcutUrl" placeholder="URL (e.g. https://example.com)" autocomplete="off" />
       <div class="shortcut-modal-error" id="shortcutError"></div>
       <div class="shortcut-modal-actions">
-        <button id="shortcutCancel">Cancel</button>
+        <button id="shortcutRemove" type="button" hidden>Remove</button><button id="shortcutEarlier" type="button" hidden>Move earlier</button><button id="shortcutLater" type="button" hidden>Move later</button><button id="shortcutCancel">Cancel</button>
         <button id="shortcutSave" class="primary">Save</button>
       </div>
     </div>
@@ -1329,6 +1331,7 @@
 
     // 3. Shortcuts & Favorites Engine
     const FAVORITES_KEY = 'staunt_favorites';
+    let editingFavoriteId = null;
     function getStoredFavorites() {
       try { const items = JSON.parse(localStorage.getItem(FAVORITES_KEY) || '[]'); return Array.isArray(items) ? items.filter(f => f && typeof f.id === 'string' && typeof f.name === 'string' && typeof f.url === 'string' && /^https?:\/\//i.test(f.url)) : []; } catch(e) { return []; }
     }
@@ -1366,14 +1369,14 @@
 
         let initial = (fav.name || 'S').trim().charAt(0).toUpperCase();
         a.innerHTML = `
-          <button class="tile-remove-btn" title="Remove">&times;</button>
+          <button class="tile-remove-btn" title="Manage shortcut" aria-label="Manage shortcut">&#8942;</button>
           <div class="squircle-box" style="background: rgba(212, 163, 89, 0.16); border-color: rgba(212, 163, 89, 0.35); font-weight: 700; font-size: 1.15rem; color: var(--accent-gold);">
             ${escapeHtml(initial)}
           </div>
           <span class="shortcut-label">${escapeHtml(fav.name)}</span>
         `;
 
-        a.querySelector('.tile-remove-btn').addEventListener('click', (ev) => removeFav(ev, fav.id));
+        a.querySelector('.tile-remove-btn').addEventListener('click', (ev) => { ev.preventDefault(); ev.stopPropagation(); editingFavoriteId = fav.id; shortcutName.value = fav.name; shortcutUrl.value = fav.url; shortcutError.textContent = ''; updateManageButtons(); shortcutModal.style.display = 'flex'; shortcutName.focus(); });
         a.addEventListener('click', (ev) => {
           if (ev.target.closest('.tile-remove-btn')) return;
           ev.preventDefault();
@@ -1395,10 +1398,11 @@
 
     if (addShortcutTile && shortcutModal) {
       addShortcutTile.addEventListener('click', () => {
+        editingFavoriteId = null;
         shortcutName.value = '';
         shortcutUrl.value = '';
         shortcutError.textContent = '';
-        shortcutModal.style.display = 'flex';
+        updateManageButtons(); shortcutModal.style.display = 'flex';
         shortcutName.focus();
       });
     }
@@ -1410,6 +1414,9 @@
         if (e.target === shortcutModal) shortcutModal.style.display = 'none';
       });
     }
+    const manageButtons = ['shortcutRemove','shortcutEarlier','shortcutLater'].map(id => document.getElementById(id));
+    function updateManageButtons() { manageButtons.forEach(b => { if (b) b.hidden = !editingFavoriteId; }); }
+    manageButtons.forEach((b, action) => { if (!b) return; b.addEventListener('click', () => { const favs = getStoredFavorites(); const i = favs.findIndex(f => f.id === editingFavoriteId); if (i < 0) return; if (action === 0) favs.splice(i,1); else { const j = i + (action === 1 ? -1 : 1); if (j < 0 || j >= favs.length) return; [favs[i],favs[j]] = [favs[j],favs[i]]; } if (!saveStoredFavorites(favs)) { shortcutError.textContent = 'Could not update shortcut.'; return; } loadCustomFavorites(); shortcutModal.style.display = 'none'; }); });
     if (shortcutSave) {
       shortcutSave.addEventListener('click', () => {
         const name = shortcutName.value.trim();
@@ -1417,11 +1424,13 @@
         if (!name) { shortcutError.textContent = 'Name is required.'; return; }
         if (!url) { shortcutError.textContent = 'URL is required.'; return; }
         if (!/^https?:\/\//i.test(url)) url = 'https://' + url;
-        try { new URL(url); } catch(e) { shortcutError.textContent = 'Invalid URL.'; return; }
+        try { const parsed = new URL(url); if (!['http:', 'https:'].includes(parsed.protocol) || parsed.username || parsed.password) throw Error(); url = parsed.href; } catch(e) { shortcutError.textContent = 'Invalid URL.'; return; }
 
-        const id = 'custom_' + Date.now();
+        const id = editingFavoriteId || 'custom_' + Date.now();
         const favs = getStoredFavorites();
-        favs.push({ id, name, url });
+        if (favs.some(f => f.url === url && f.id !== id)) { shortcutError.textContent = 'This shortcut already exists.'; return; }
+        const index = favs.findIndex(f => f.id === id);
+        if (index >= 0) favs[index] = { id, name, url }; else favs.push({ id, name, url });
         if (!saveStoredFavorites(favs)) { shortcutError.textContent = 'Could not save shortcut.'; return; }
         loadCustomFavorites();
         shortcutModal.style.display = 'none';
