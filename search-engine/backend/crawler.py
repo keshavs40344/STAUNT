@@ -119,7 +119,7 @@ def is_safe_url(url: str) -> bool:
             for _, _, _, _, sockaddr in addr_info:
                 ip_str = sockaddr[0]
                 ip = ipaddress.ip_address(ip_str)
-                if ip.is_private or ip.is_loopback or ip.is_link_local or ip.is_reserved or ip.is_multicast:
+                if not ip.is_global or ip.is_multicast:
                     return False
         except Exception:
             return False
@@ -164,30 +164,32 @@ def is_allowed_by_robots(url: str) -> tuple:
             sitemaps = []
             parsed_ok = False
             try:
-                headers = {"User-Agent": USER_AGENT}
-                r = requests.get(robots_url, headers=headers, timeout=5)
-                if r.status_code == 200:
-                    rp.parse(r.text.splitlines())
+                r, status, _ = safe_fetch_with_redirect_validation(robots_url, max_redirects=2)
+                if r is not None and status == "ok" and r.status_code == 200:
+                    robots_text = safe_read_limited_body(r, max_bytes=512000)
+                    rp.parse(robots_text.splitlines())
                     parsed_ok = True
-                    for line in r.text.splitlines():
+                    for line in robots_text.splitlines():
                         if line.strip().lower().startswith("sitemap:"):
                             s_url = line.split(":", 1)[1].strip()
                             if is_safe_url(s_url):
                                 sitemaps.append(s_url)
-                elif r.status_code == 404:
+                elif r is not None and r.status_code == 404:
                     rp.allow_all = True
                     parsed_ok = True
+                if r is not None:
+                    r.close()
             except Exception:
                 pass
             if not parsed_ok:
-                rp.allow_all = True
+                return False, []
             ROBOTS_CACHE[base_url] = (rp, sitemaps)
 
         allowed = rp.can_fetch(USER_AGENT, url)
         return allowed, sitemaps
     except Exception as e:
         logger.warning(f"Robots check error for {url}: {e}")
-        return True, []
+        return False, []
 
 
 def parse_sitemap(sitemap_url: str, max_urls: int = 30) -> list:
@@ -208,15 +210,23 @@ def parse_sitemap(sitemap_url: str, max_urls: int = 30) -> list:
         ns = {"sm": "http://www.sitemaps.org/schemas/sitemap/0.9"}
 
         for sm in root.findall("sm:sitemap", ns) or root.findall("sitemap"):
-            loc = sm.find("sm:loc", ns) or sm.find("loc")
+            loc = sm.find("sm:loc", ns)
+            if loc is None:
+                loc = sm.find("loc")
             if loc is not None and loc.text and is_safe_url(loc.text):
                 discovered.append({"url": loc.text.strip(), "is_index": True})
             if len(discovered) >= max_urls:
                 break
 
         for url_node in root.findall("sm:url", ns) or root.findall("url"):
-            loc = url_node.find("sm:loc", ns) or url_node.find("loc")
-            lastmod = url_node.find("sm:lastmod", ns) or url_node.find("lastmod")
+            if len(discovered) >= max_urls:
+                break
+            loc = url_node.find("sm:loc", ns)
+            if loc is None:
+                loc = url_node.find("loc")
+            lastmod = url_node.find("sm:lastmod", ns)
+            if lastmod is None:
+                lastmod = url_node.find("lastmod")
             if loc is not None and loc.text and is_safe_url(loc.text):
                 clean_url = loc.text.strip()
                 mod_date = lastmod.text.strip() if (lastmod is not None and lastmod.text) else ""
@@ -295,10 +305,13 @@ def safe_fetch_with_redirect_validation(url: str, etag: str = "", last_modified:
             if not loc:
                 return resp, f"http_{resp.status_code}", curr_url
             next_url = urllib.parse.urljoin(curr_url, loc)
+            resp.close()
             curr_url = next_url
             continue
 
         return resp, "ok", curr_url
+
+    return None, "redirect_limit", curr_url
 
 def safe_read_limited_body(resp, max_bytes: int = 2 * 1024 * 1024) -> str:
     """Stream-read HTTP response body with strict byte cap to prevent archive/parser bombs."""
