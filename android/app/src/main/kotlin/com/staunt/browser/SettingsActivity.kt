@@ -33,10 +33,10 @@ class SettingsActivity : AppCompatActivity() {
         val settingsRoot = findViewById<Switch>(R.id.swAdBlocker).parent as android.widget.LinearLayout
         val appearance = Button(this).apply {
             isAllCaps = false
-            text = "Appearance: " + (prefs.getString("appearance", "dark") ?: "dark").replaceFirstChar { it.uppercase() }
+            text = "Appearance: " + (prefs.getString("appearance", "system") ?: "system").replaceFirstChar { it.uppercase() }
             setOnClickListener {
                 val keys = listOf("light", "dark", "system")
-                val selected = keys.indexOf(prefs.getString("appearance", "dark")).coerceAtLeast(0)
+                val selected = keys.indexOf(prefs.getString("appearance", "system")).let { if (it >= 0) it else 2 }
                 androidx.appcompat.app.AlertDialog.Builder(this@SettingsActivity)
                     .setTitle("Appearance")
                     .setSingleChoiceItems(arrayOf("Light", "Dark", "System"), selected) { dialog, index ->
