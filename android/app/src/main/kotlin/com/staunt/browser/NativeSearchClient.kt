@@ -87,7 +87,12 @@ object NativeSearchClient {
     fun setSearchEngine(engine: String, customUrl: String = "") {
         val clean = engine.lowercase().trim()
         activeEngine = if (clean == "custom" || SUPPORTED_ENGINES.containsKey(clean)) clean else "google"
-        customSearchUrl = customUrl.trim()
+        customSearchUrl = customUrl.trim().takeIf { template ->
+            try {
+                val uri = java.net.URI(template.replace("%s", "test").replace("{query}", "test").replace("{searchTerms}", "test"))
+                uri.scheme?.lowercase() in listOf("http", "https") && uri.host != null && uri.userInfo == null
+            } catch (_: Exception) { false }
+        } ?: ""
     }
 
     fun getEngineMetadata(engine: String? = null): EngineMeta {
@@ -139,11 +144,15 @@ object NativeSearchClient {
         if (lower.startsWith("http://") || lower.startsWith("https://") || 
             lower.startsWith("file://") || lower.startsWith("staunt://") || 
             lower.startsWith("about:")) {
+            if (lower.startsWith("http://") || lower.startsWith("https://")) {
+                val valid = try { val uri = java.net.URI(trimmed); uri.host != null && uri.userInfo == null && (uri.port == -1 || uri.port in 1..65535) } catch (_: Exception) { false }
+                if (!valid) return Classification(InputType.EMPTY, "")
+            }
             return Classification(InputType.URL, trimmed)
         }
 
         // 2. Localhost & IPv4 / Emulator host
-        val isLocalhost = lower.startsWith("localhost") || lower.startsWith("127.0.0.1") || lower.startsWith("10.0.2.2")
+        val isLocalhost = lower.substringBefore("/").substringBefore("?").substringBefore("#").substringBefore(":") == "localhost"
         if (isLocalhost) {
             return Classification(InputType.DOMAIN, "http://$trimmed")
         }
@@ -188,7 +197,7 @@ object NativeSearchClient {
     private fun getQueryParam(urlString: String, paramName: String): String? {
         val queryStart = urlString.indexOf('?')
         if (queryStart == -1) return null
-        val query = urlString.substring(queryStart + 1)
+        val query = urlString.substring(queryStart + 1).substringBefore('#')
         for (pair in query.split('&')) {
             val idx = pair.indexOf('=')
             if (idx != -1) {
@@ -244,9 +253,11 @@ object NativeSearchClient {
     fun extractSearchQuery(url: String?): String? {
         if (url.isNullOrBlank()) return null
         return try {
-            val lower = url.lowercase()
+            val parsed = java.net.URI(url)
+            val host = parsed.host?.lowercase() ?: return null
+            if (parsed.scheme?.lowercase() !in listOf("http", "https")) return null
             for ((_, meta) in SUPPORTED_ENGINES) {
-                if (meta.domain.isNotBlank() && lower.contains(meta.domain.lowercase())) {
+                if (meta.domain.isNotBlank() && (host == meta.domain.lowercase() || host.endsWith("." + meta.domain.lowercase()))) {
                     val q = getQueryParam(url, meta.queryParam)
                     if (!q.isNullOrBlank()) return q
                 }
