@@ -30,6 +30,24 @@ class SettingsActivity : AppCompatActivity() {
         toolbar.setNavigationOnClickListener { finish() }
 
         val prefs = getSharedPreferences("staunt_settings", Context.MODE_PRIVATE)
+        val settingsRoot = findViewById<Switch>(R.id.swAdBlocker).parent as android.widget.LinearLayout
+        val appearance = Button(this).apply {
+            isAllCaps = false
+            text = "Appearance: " + (prefs.getString("appearance", "dark") ?: "dark").replaceFirstChar { it.uppercase() }
+            setOnClickListener {
+                val keys = listOf("light", "dark", "system")
+                val selected = keys.indexOf(prefs.getString("appearance", "dark")).coerceAtLeast(0)
+                androidx.appcompat.app.AlertDialog.Builder(this@SettingsActivity)
+                    .setTitle("Appearance")
+                    .setSingleChoiceItems(arrayOf("Light", "Dark", "System"), selected) { dialog, index ->
+                        prefs.edit().putString("appearance", keys[index]).apply()
+                        dialog.dismiss()
+                        StauntApplication.applyAppearance(keys[index])
+                    }
+                    .setNegativeButton("Cancel", null).show()
+            }
+        }
+        settingsRoot.addView(appearance, 0)
         val swAdBlocker = findViewById<Switch>(R.id.swAdBlocker)
         val btnClearData = findViewById<Button>(R.id.btnClearData)
         val tvVersion = findViewById<TextView>(R.id.tvVersion)
