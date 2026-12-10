@@ -142,6 +142,7 @@ class DownloadsActivity : AppCompatActivity() {
     }
 
     private fun loadDownloads() {
+        val previous = downloadList.toList()
         downloadList.clear()
         try {
             val query = DownloadManager.Query()
@@ -179,7 +180,10 @@ class DownloadsActivity : AppCompatActivity() {
                 }
             }
         } catch (e: Exception) {
-            Toast.makeText(this, "Could not load downloads", Toast.LENGTH_SHORT).show()
+            downloadList.clear()
+            downloadList.addAll(previous)
+            updateEmptyState()
+            return
         }
 
         downloadList.removeAll { item ->
@@ -191,7 +195,17 @@ class DownloadsActivity : AppCompatActivity() {
             }
         }
         downloadList.sortByDescending { it.id }
-        adapter.notifyDataSetChanged()
+        val current = downloadList.toList()
+        if (previous != current) {
+            androidx.recyclerview.widget.DiffUtil.calculateDiff(object : androidx.recyclerview.widget.DiffUtil.Callback() {
+                override fun getOldListSize() = previous.size
+                override fun getNewListSize() = current.size
+                override fun areItemsTheSame(oldItemPosition: Int, newItemPosition: Int) =
+                    previous[oldItemPosition].id == current[newItemPosition].id
+                override fun areContentsTheSame(oldItemPosition: Int, newItemPosition: Int) =
+                    previous[oldItemPosition] == current[newItemPosition]
+            }).dispatchUpdatesTo(adapter)
+        }
         updateEmptyState()
     }
 
