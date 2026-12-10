@@ -87,7 +87,9 @@
   function formatCustomSearchUrl(customTemplate, query) {
     const cleanTemplate = String(customTemplate || '').trim();
     const encoded = encodeURIComponent(query || '');
-    if (!cleanTemplate) {
+    let validTemplate = false;
+    try { const u = new URL(cleanTemplate.replace(/%s|\{query\}|\{searchTerms\}/g, 'test')); validTemplate = ['http:', 'https:'].includes(u.protocol) && !u.username && !u.password; } catch (_) {}
+    if (!validTemplate) {
       return `https://www.google.com/search?q=${encoded}`;
     }
     if (cleanTemplate.includes('%s')) {
@@ -291,7 +293,7 @@
 
         // Iterate through all supported search engines
         for (const [key, meta] of Object.entries(ENGINE_METADATA)) {
-          if (meta.domain && host.includes(meta.domain)) {
+          if (meta.domain && (host === meta.domain || host.endsWith("." + meta.domain))) {
             if (u.searchParams.has(meta.queryParam)) {
               return u.searchParams.get(meta.queryParam);
             }
