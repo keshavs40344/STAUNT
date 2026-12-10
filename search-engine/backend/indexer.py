@@ -355,7 +355,7 @@ def compute_relevance_score(doc: dict, query: str, query_info: dict = None) -> t
 
     # 1. Title Signals (Step 6)
     title_boost = 0.0
-    if q_lower and q_lower in title:
+    if q_lower and re.search(r"(?<!\w)" + re.escape(q_lower) + r"(?!\w)", title):
         title_boost += 35.0  # Full exact query phrase in title
     else:
         # Check quoted phrases in title
@@ -364,7 +364,7 @@ def compute_relevance_score(doc: dict, query: str, query_info: dict = None) -> t
                 title_boost += 20.0
                 break
         if tokens:
-            matched_tokens = sum(1 for t in tokens if t in title)
+            matched_tokens = sum(1 for t in tokens if t in set(re.findall(r"\w+", title)))
             ratio = matched_tokens / len(tokens)
             title_boost += ratio * 22.0
     if q_lower and title.startswith(q_lower):
@@ -418,7 +418,7 @@ def compute_relevance_score(doc: dict, query: str, query_info: dict = None) -> t
     # 4. URL and Domain Signals (Step 8)
     url_boost = 0.0
     site_restr = q_info.get("site_restriction")
-    if site_restr and (site_restr in doc_domain or doc_domain in site_restr):
+    if site_restr and (doc_domain == site_restr.lower() or doc_domain.endswith("." + site_restr.lower())):
         url_boost += 30.0  # Explicit site: restriction satisfied
 
     # Check query terms in URL path / slug
@@ -431,8 +431,22 @@ def compute_relevance_score(doc: dict, query: str, query_info: dict = None) -> t
             url_boost += min(8.0, (tokens_in_url / len(tokens)) * 8.0)
 
     # Navigational root domain match
-    if q_info.get("intent") in ("navigational", "domain") and any(t in doc_domain for t in tokens):
-        url_boost += 10.0
+    if q_info.get("intent") in ("navigational", "domain"):
+        from urllib.parse import urlsplit
+        try:
+            parsed = urlsplit(doc_url)
+            host = (parsed.hostname or "").rstrip(".").lower()
+            labels = host.split(".")
+            name_tokens = [t for t in tokens if t not in ("official", "website", "site", "login", "www", "com", "org", "net")]
+            brand = "".join(name_tokens)
+            if brand and brand in labels[:-1]:
+                url_boost += 24.0
+                if parsed.path in ("", "/") and not parsed.query:
+                    url_boost += 12.0
+            if host == "wikipedia.org" or host.endswith(".wikipedia.org"):
+                url_boost -= 12.0
+        except ValueError:
+            pass
 
     # 5. Language Match Signal
     lang_boost = 0.0
