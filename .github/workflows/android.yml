@@ -32,10 +32,6 @@ jobs:
         working-directory: android
         run: test -f gradle/wrapper/gradle-wrapper.jar
 
-      - name: Run Unit & Security Hardening Tests
-        working-directory: android
-        run: java -classpath gradle/wrapper/gradle-wrapper.jar org.gradle.wrapper.GradleWrapperMain testReleaseUnitTest --no-daemon --stacktrace
-
       - name: Generate Dummy Keystore for CI Release Verification
         working-directory: android
         run: |
@@ -49,6 +45,13 @@ jobs:
             -storepass "y3KqwLOBvTMpg7IBF28jOVkaFTaQxYaHHMytUBAcAtkC" \
             -keypass "y3KqwLOBvTMpg7IBF28jOVkaFTaQxYaHHMytUBAcAtkC" \
             -dname "CN=STAUNT Browser, OU=Release, O=VASTUDA Sovereign, L=Delhi, S=Delhi, C=IN"
+
+      - name: Run Unit & Security Hardening Tests
+        working-directory: android
+        env:
+          KEYSTORE_PASSWORD: "y3KqwLOBvTMpg7IBF28jOVkaFTaQxYaHHMytUBAcAtkC"
+          KEY_PASSWORD: "y3KqwLOBvTMpg7IBF28jOVkaFTaQxYaHHMytUBAcAtkC"
+        run: java -classpath gradle/wrapper/gradle-wrapper.jar org.gradle.wrapper.GradleWrapperMain testReleaseUnitTest --no-daemon --stacktrace
 
       - name: Assemble Release APK & Bundle AAB
         working-directory: android
