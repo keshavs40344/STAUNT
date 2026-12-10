@@ -130,16 +130,6 @@ class StauntWebViewClient(
         return android.text.TextUtils.htmlEncode(text)
     }
 
-    private fun safeJs(text: String): String {
-        return text.replace("\\", "\\\\")
-            .replace("'", "\\'")
-            .replace("\"", "\\\"")
-            .replace("\n", "\\n")
-            .replace("\r", "\\r")
-            .replace("<", "\\x3C")
-            .replace(">", "\\x3E")
-    }
-
     override fun onReceivedError(
         view: WebView,
         request: WebResourceRequest,
@@ -157,7 +147,9 @@ class StauntWebViewClient(
 
             val safeTitle = safeHtml(rawTitle)
             val safeDesc = safeHtml(rawDesc)
-            val safeFailedUrlForJs = safeJs(failedUrl)
+            val retryLink = if (request.url.scheme?.lowercase() in listOf("http", "https") && !request.url.host.isNullOrBlank())
+                """<a class="retry" href="${safeHtml(failedUrl)}">Retry</a>"""
+                else ""
             val safeQueryBadge = if (searchQuery != null) 
                 """<div style="margin-bottom:12px;font-size:14px;color:#d4a359;background:rgba(212,163,89,0.12);border:1px solid rgba(212,163,89,0.25);padding:6px 12px;border-radius:6px;display:inline-block;">Query: &ldquo;${safeHtml(searchQuery)}&rdquo;</div>""" 
                 else ""
@@ -167,12 +159,13 @@ class StauntWebViewClient(
                 <html>
                 <head>
                     <meta name="viewport" content="width=device-width, initial-scale=1">
+                    <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
                     <style>
                         body { margin: 0; background: #0e1017; color: #e6e8ec; font-family: -apple-system, Roboto, sans-serif; display: flex; align-items: center; justify-content: center; height: 100vh; text-align: center; }
                         .box { padding: 24px; max-width: 400px; }
                         h2 { font-size: 18px; margin: 12px 0 6px; font-weight: 700; color: #f0f2f5; }
                         p { font-size: 13px; color: #9ca3af; line-height: 1.5; margin: 0 0 20px; }
-                        button { background: #d4a359; color: #fff; border: none; padding: 10px 24px; border-radius: 8px; font-weight: 600; font-size: 14px; cursor: pointer; }
+                        .retry { display: inline-block; text-decoration: none; background: #d4a359; color: #fff; border: none; padding: 10px 24px; border-radius: 8px; font-weight: 600; font-size: 14px; cursor: pointer; }
                     </style>
                 </head>
                 <body>
@@ -181,13 +174,13 @@ class StauntWebViewClient(
                         <h2>$safeTitle</h2>
                         $safeQueryBadge
                         <p>$safeDesc</p>
-                        <button onclick="window.location.replace('$safeFailedUrlForJs')">Retry</button>
+                        $retryLink
                     </div>
                 </body>
                 </html>
             """.trimIndent()
-            // Issue 2 fix: pass failedUrl as baseUrl so document origin is correct and Retry works
-            view.loadDataWithBaseURL(failedUrl, errorHtml, "text/html", "UTF-8", null)
+            // Browser-generated error content must not inherit a remote website origin.
+            view.loadDataWithBaseURL(null, errorHtml, "text/html", "UTF-8", null)
         }
     }
 
