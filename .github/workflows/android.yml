@@ -28,13 +28,13 @@ jobs:
           distribution: 'temurin'
           cache: gradle
 
-      - name: Grant Execute Permission to Gradle Wrapper
+      - name: Verify Gradle Wrapper JAR
         working-directory: android
-        run: chmod +x gradlew
+        run: test -f gradle/wrapper/gradle-wrapper.jar
 
       - name: Run Unit & Security Hardening Tests
         working-directory: android
-        run: ./gradlew testReleaseUnitTest --no-daemon --stacktrace
+        run: java -classpath gradle/wrapper/gradle-wrapper.jar org.gradle.wrapper.GradleWrapperMain testReleaseUnitTest --no-daemon --stacktrace
 
       - name: Generate Dummy Keystore for CI Release Verification
         working-directory: android
@@ -55,7 +55,7 @@ jobs:
         env:
           KEYSTORE_PASSWORD: "y3KqwLOBvTMpg7IBF28jOVkaFTaQxYaHHMytUBAcAtkC"
           KEY_PASSWORD: "y3KqwLOBvTMpg7IBF28jOVkaFTaQxYaHHMytUBAcAtkC"
-        run: ./gradlew assembleRelease bundleRelease --no-daemon
+        run: java -classpath gradle/wrapper/gradle-wrapper.jar org.gradle.wrapper.GradleWrapperMain assembleRelease bundleRelease --no-daemon
 
       - name: Upload Release APK
         uses: actions/upload-artifact@v4
