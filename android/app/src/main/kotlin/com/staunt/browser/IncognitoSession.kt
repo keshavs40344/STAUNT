@@ -24,6 +24,15 @@ object IncognitoSession {
             UUID.fromString(name.removePrefix(PREFIX)).toString() == name.removePrefix(PREFIX)
         }.getOrDefault(false)
 
+    // Only call before creating any browser WebViews in a fresh process.
+    fun cleanupAbandonedProfiles(): Boolean {
+        if (!supportsSeparateProfiles()) return false
+        return runCatching {
+            val names = ProfileStore.getInstance().getAllProfileNames().filter(::isPrivateProfile)
+            names.map { deleteAfterDestroy(it) }.all { it }
+        }.getOrDefault(false)
+    }
+
     fun attach(webView: WebView, name: String) {
         require(isPrivateProfile(name))
         check(supportsSeparateProfiles())
