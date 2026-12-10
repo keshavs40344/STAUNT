@@ -16,7 +16,13 @@ class TabManager(private val context: Context, private val container: ViewGroup)
     }
 
     fun createTab(isIncognito: Boolean = false): TabData {
-        if (isIncognito) check(IncognitoSession.supportsSeparateProfiles())
+        if (isIncognito) {
+            check(IncognitoSession.supportsSeparateProfiles())
+            cleanupPrivateProfileIfUnused()
+            check(tabs.any { it.isIncognito } || privateProfileName == null) {
+                "Previous private profile cleanup failed"
+            }
+        }
         val webView = WebView(context)
         if (isIncognito) {
             val name = privateProfileName ?: IncognitoSession.newProfileName().also { privateProfileName = it }
