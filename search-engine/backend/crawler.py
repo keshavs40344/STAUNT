@@ -37,6 +37,8 @@ MAX_TOTAL_PAGES = int(os.getenv("MAX_TOTAL_PAGES", 250))
 MAX_URL_LENGTH = int(os.getenv("MAX_URL_LENGTH", 500))
 MAX_PAGE_SIZE = int(os.getenv("MAX_PAGE_SIZE", 2500000))  # 2.5 MB maximum
 MAX_RETRIES = 3
+CROSS_DOMAIN_DISCOVERY = os.getenv('CROSS_DOMAIN_DISCOVERY', '0') == '1'
+MAX_EXTERNAL_DOMAINS_PER_PAGE = 3
 
 SEEDS_FILE = os.path.join(os.path.dirname(os.path.abspath(__file__)), "seeds.json")
 
@@ -391,6 +393,8 @@ def extract_page_content(url: str, html_text: str) -> dict:
         canonical_url = urllib.parse.urljoin(url, canonical_url)
 
     discovered_links = []
+    external_links = []
+    external_hosts = set()
     seen_links = set()
     try:
         base_domain = urllib.parse.urlparse(url).netloc.lower()
@@ -398,7 +402,24 @@ def extract_page_content(url: str, html_text: str) -> dict:
             href = a["href"].strip()
             absolute_link = urllib.parse.urldefrag(urllib.parse.urljoin(url, href))[0]
             link_domain = urllib.parse.urlparse(absolute_link).netloc.lower()
-            if link_domain != base_domain or absolute_link == url or absolute_link in seen_links:
+            if link_domain != base_domain:
+                if not CROSS_DOMAIN_DISCOVERY or len(external_links) >= MAX_EXTERNAL_DOMAINS_PER_PAGE:
+                    continue
+                parsed_link = urllib.parse.urlsplit(absolute_link)
+                host = parsed_link.hostname
+                rel = a.get("rel") or []
+                if (not host or host in external_hosts or parsed_link.query
+                        or parsed_link.username is not None or parsed_link.password is not None
+                        or parsed_link.scheme not in ("http", "https")
+                        or any(v.lower() in ("nofollow", "sponsored", "ugc") for v in rel)):
+                    continue
+                # Discover only origin homepages, not arbitrary external paths.
+                origin = urllib.parse.urlunsplit((parsed_link.scheme, parsed_link.netloc, "/", "", ""))
+                if is_safe_url(origin):
+                    external_hosts.add(host)
+                    external_links.append(origin)
+                continue
+            if absolute_link == url or absolute_link in seen_links:
                 continue
             if is_safe_url(absolute_link):
                 seen_links.add(absolute_link)
@@ -419,7 +440,8 @@ def extract_page_content(url: str, html_text: str) -> dict:
         "body_text": body_text,
         "word_count": word_count,
         "canonical_url": canonical_url,
-        "links": discovered_links
+        "links": discovered_links,
+        "external_links": external_links
     }
 
 
@@ -580,6 +602,8 @@ def crawl_url(target_url: str, max_depth: int = 1, source_type: str = "web", qua
         discovered_links = extracted.get("links", [])
         if max_depth > 0 and discovered_links:
             enqueue_urls(discovered_links[:10], depth=max_depth - 1)
+        if CROSS_DOMAIN_DISCOVERY and max_depth > 0:
+            enqueue_urls(extracted.get("external_links", [])[:MAX_EXTERNAL_DOMAINS_PER_PAGE], depth=0, priority=1)
 
         # Mark queue item completed with ETag / Last-Modified for future incremental crawling
         with db.get_db() as conn:
