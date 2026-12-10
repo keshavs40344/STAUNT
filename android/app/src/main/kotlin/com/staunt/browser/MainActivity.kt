@@ -234,6 +234,11 @@ class MainActivity : AppCompatActivity() {
             onTabClosed = { tab -> closeTabWithUndo(tab) }
         )
         rvTabs.adapter = tabAdapter
+        tabAdapter.registerAdapterDataObserver(object : RecyclerView.AdapterDataObserver() {
+            override fun onChanged() { updateTabSearchSummary() }
+            override fun onItemRangeMoved(fromPosition: Int, toPosition: Int, itemCount: Int) { updateTabSearchSummary() }
+        })
+        updateTabSearchSummary()
         findViewById<EditText>(R.id.etTabSearch).addTextChangedListener(object : TextWatcher {
             override fun beforeTextChanged(s: CharSequence?, start: Int, count: Int, after: Int) {}
             override fun onTextChanged(s: CharSequence?, start: Int, before: Int, count: Int) {
@@ -300,6 +305,15 @@ class MainActivity : AppCompatActivity() {
                 .setNegativeButton("Cancel", null)
                 .show()
         }
+    }
+
+    private fun updateTabSearchSummary() {
+        val count = tabAdapter.itemCount
+        val total = tabManager.tabs.size
+        findViewById<TextView>(R.id.tvTabTitle).text =
+            if (tabAdapter.isFiltering) "$count of $total tabs" else "Tabs ($total)"
+        findViewById<View>(R.id.tvTabSearchEmpty).visibility =
+            if (tabAdapter.isFiltering && count == 0) View.VISIBLE else View.GONE
     }
 
     fun showTabSwitcher() {
