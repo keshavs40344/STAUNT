@@ -234,12 +234,22 @@ class MainActivity : AppCompatActivity() {
             onTabClosed = { tab -> closeTabWithUndo(tab) }
         )
         rvTabs.adapter = tabAdapter
+        findViewById<EditText>(R.id.etTabSearch).addTextChangedListener(object : TextWatcher {
+            override fun beforeTextChanged(s: CharSequence?, start: Int, count: Int, after: Int) {}
+            override fun onTextChanged(s: CharSequence?, start: Int, before: Int, count: Int) {
+                tabAdapter.setQuery(s?.toString().orEmpty())
+            }
+            override fun afterTextChanged(s: Editable?) {}
+        })
 
         val gestures = object : androidx.recyclerview.widget.ItemTouchHelper.SimpleCallback(
             androidx.recyclerview.widget.ItemTouchHelper.UP or androidx.recyclerview.widget.ItemTouchHelper.DOWN or
                 androidx.recyclerview.widget.ItemTouchHelper.LEFT or androidx.recyclerview.widget.ItemTouchHelper.RIGHT,
             androidx.recyclerview.widget.ItemTouchHelper.START or androidx.recyclerview.widget.ItemTouchHelper.END
         ) {
+            override fun getMovementFlags(recyclerView: RecyclerView, viewHolder: RecyclerView.ViewHolder): Int =
+                if (tabAdapter.isFiltering) 0 else super.getMovementFlags(recyclerView, viewHolder)
+
             override fun onMove(recyclerView: RecyclerView, source: RecyclerView.ViewHolder, target: RecyclerView.ViewHolder): Boolean {
                 val from = source.bindingAdapterPosition
                 val to = target.bindingAdapterPosition
@@ -293,11 +303,15 @@ class MainActivity : AppCompatActivity() {
     }
 
     fun showTabSwitcher() {
+        findViewById<EditText>(R.id.etTabSearch).setText("")
         tabAdapter.notifyDataSetChanged()
         tabSwitcherContainer.visibility = View.VISIBLE
     }
 
     private fun hideTabSwitcher() {
+        val search = findViewById<EditText>(R.id.etTabSearch)
+        (getSystemService(INPUT_METHOD_SERVICE) as android.view.inputmethod.InputMethodManager).hideSoftInputFromWindow(search.windowToken, 0)
+        search.clearFocus()
         tabSwitcherContainer.visibility = View.GONE
     }
 
