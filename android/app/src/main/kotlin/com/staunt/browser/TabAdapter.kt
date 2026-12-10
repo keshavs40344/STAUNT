@@ -15,6 +15,16 @@ class TabAdapter(
     private val onTabClosed: (TabData) -> Unit
 ) : RecyclerView.Adapter<TabAdapter.TabViewHolder>() {
 
+    private var query = ""
+    val isFiltering: Boolean get() = query.isNotBlank()
+    private fun visibleTabs(): List<TabData> = if (!isFiltering) tabs else tabs.filter {
+        it.title.contains(query, ignoreCase = true) || it.url.contains(query, ignoreCase = true)
+    }
+    fun setQuery(value: String) {
+        query = value.trim()
+        notifyDataSetChanged()
+    }
+
     class TabViewHolder(view: View) : RecyclerView.ViewHolder(view) {
         val tvTitle: TextView = view.findViewById(R.id.tvTitle)
         val ivFavicon: ImageView = view.findViewById(R.id.ivFavicon)
@@ -28,7 +38,7 @@ class TabAdapter(
     }
 
     override fun onBindViewHolder(holder: TabViewHolder, position: Int) {
-        val tab = tabs[position]
+        val tab = visibleTabs()[position]
         val prefix = if (tab.isIncognito) "Private · " else ""
         val baseTitle = if (tab.title.isNotBlank()) tab.title else (if (tab.url.isNotBlank()) tab.url else (if (tab.isIncognito) "Incognito Tab" else "New Tab"))
         holder.tvTitle.text = "$prefix$baseTitle"
@@ -73,5 +83,5 @@ class TabAdapter(
         }
     }
 
-    override fun getItemCount(): Int = tabs.size
+    override fun getItemCount(): Int = visibleTabs().size
 }
