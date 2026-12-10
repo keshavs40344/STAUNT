@@ -66,6 +66,18 @@
             android:visibility="gone" />
     </LinearLayout>
 
+    <Button
+        android:id="@+id/btnRetryDownload"
+        android:layout_width="wrap_content"
+        android:layout_height="48dp"
+        android:minWidth="48dp"
+        android:paddingHorizontal="8dp"
+        android:text="Retry"
+        android:textAllCaps="false"
+        android:textColor="@color/staunt_accent"
+        android:background="?attr/selectableItemBackground"
+        android:visibility="gone" />
+
     <ImageButton
         android:id="@+id/btnDeleteDownload"
         android:layout_width="48dp"
