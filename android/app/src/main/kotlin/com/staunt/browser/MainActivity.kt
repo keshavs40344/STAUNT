@@ -154,7 +154,7 @@ class MainActivity : AppCompatActivity() {
             showSecurityDialog()
         }
 
-        createNewTab()
+        if (!restoreNormalSession()) createNewTab()
     }
 
     private fun setupTabSwitcher() {
@@ -195,6 +195,7 @@ class MainActivity : AppCompatActivity() {
                 if (tabManager.tabs.isEmpty()) {
                     createNewTab()
                 }
+                syncActiveTabChrome()
                 tabAdapter.notifyDataSetChanged()
             }
         )
@@ -587,6 +588,17 @@ class MainActivity : AppCompatActivity() {
                     if (!title.isNullOrBlank()) tab.title = title
                 }
             }
+            , onRendererGone = { crashed ->
+                val failed = tabManager.tabs.find { it.webView == crashed }
+                if (failed != null) {
+                    tabManager.closeTab(failed.id)
+                    if (tabManager.tabs.isEmpty()) createNewTab(failed.isIncognito)
+                    updateTabCount()
+                    syncActiveTabChrome()
+                    tabAdapter.notifyDataSetChanged()
+                    Toast.makeText(this, "A tab stopped responding and was closed.", Toast.LENGTH_SHORT).show()
+                }
+            }
         )
 
         webView.webChromeClient = StauntChromeClient(
@@ -645,6 +657,51 @@ class MainActivity : AppCompatActivity() {
             fileUploadCallback?.onReceiveValue(results)
             fileUploadCallback = null
         }
+    }
+
+    private fun syncActiveTabChrome() {
+        val webView = tabManager.getActiveTab()?.webView ?: return
+        val url = webView.url ?: ""
+        etUrl.setText(NativeSearchClient.extractSearchQuery(url) ?: if (url.substringBefore("?") == NEW_TAB_URL) "" else url)
+        updateSecurityIcon(url)
+        progressBar.progress = webView.progress
+        progressBar.visibility = if (webView.progress < 100) View.VISIBLE else View.GONE
+        swipeRefresh.isRefreshing = false
+    }
+
+    private fun restoreNormalSession(): Boolean {
+        val prefs = getSharedPreferences("staunt_session", MODE_PRIVATE)
+        val raw = prefs.getString("urls", null) ?: return false
+        val urls = try { org.json.JSONArray(raw) } catch (_: Exception) { return false }
+        val restored = mutableListOf<TabData>()
+        for (i in 0 until minOf(urls.length(), 20)) {
+            val url = urls.optString(i)
+            if (!(url.startsWith("https://") || url.startsWith("http://") || url == NEW_TAB_URL)) continue
+            val tab = tabManager.createTab(false)
+            setupWebView(tab.webView, false)
+            restored.add(tab)
+            tab.webView.loadUrl(url)
+        }
+        if (restored.isEmpty()) return false
+        tabManager.switchTab(restored[prefs.getInt("active", 0).coerceIn(0, restored.lastIndex)].id)
+        updateTabCount()
+        syncActiveTabChrome()
+        return true
+    }
+
+    override fun onStop() {
+        super.onStop()
+        val normal = tabManager.tabs.filter { !it.isIncognito }.take(20)
+        val urls = org.json.JSONArray()
+        var active = 0
+        for (tab in normal) {
+            val url = tab.webView.url ?: tab.url
+            val safe = if (url.startsWith("https://") || url.startsWith("http://")) url else NEW_TAB_URL
+            if (tab.id == tabManager.activeTabId) active = urls.length()
+            urls.put(safe)
+        }
+        getSharedPreferences("staunt_session", MODE_PRIVATE).edit()
+            .putString("urls", urls.toString()).putInt("active", active).apply()
     }
 
     private fun updateTabCount() {
