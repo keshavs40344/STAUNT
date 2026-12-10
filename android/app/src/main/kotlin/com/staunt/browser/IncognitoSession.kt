@@ -1,15 +1,12 @@
 package com.staunt.browser
 
-import android.content.Context
-import android.webkit.CookieManager
-import android.webkit.WebStorage
-import android.webkit.WebViewDatabase
+import androidx.webkit.WebViewFeature
 
-class IncognitoSession {
-    fun clearData(context: Context) {
-        CookieManager.getInstance().removeAllCookies(null)
-        CookieManager.getInstance().flush()
-        WebStorage.getInstance().deleteAllData()
-        WebViewDatabase.getInstance(context).clearHttpAuthUsernamePassword()
-    }
+/**
+ * Multi-profile capability alone does not guarantee ephemeral private storage.
+ * Private browsing remains disabled until profile lifecycle and cleanup are verified.
+ */
+object IncognitoSession {
+    fun supportsSeparateProfiles(): Boolean =
+        WebViewFeature.isFeatureSupported(WebViewFeature.MULTI_PROFILE)
 }
