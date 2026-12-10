@@ -265,6 +265,7 @@ class DownloadsActivity : AppCompatActivity() {
             val tvTitle: TextView = view.findViewById(R.id.tvDownloadTitle)
             val tvStatus: TextView = view.findViewById(R.id.tvDownloadStatus)
             val tvSize: TextView = view.findViewById(R.id.tvDownloadSize)
+            val btnRetry: Button = view.findViewById(R.id.btnRetryDownload)
             val btnDelete: ImageButton = view.findViewById(R.id.btnDeleteDownload)
         }
 
@@ -312,6 +313,9 @@ class DownloadsActivity : AppCompatActivity() {
 
             holder.tvSize.text = if (item.status == DownloadManager.STATUS_SUCCESSFUL) formatFileSize(item.totalBytes) else if (item.totalBytes > 0) "${formatFileSize(item.downloadedBytes)} / ${formatFileSize(item.totalBytes)}" else formatFileSize(item.downloadedBytes)
 
+            holder.btnRetry.visibility = if (item.status == DownloadManager.STATUS_FAILED && !item.sourceUrl.isNullOrBlank()) View.VISIBLE else View.GONE
+            holder.btnRetry.setOnClickListener { onItemClick(item) }
+            holder.btnDelete.contentDescription = if (item.status == DownloadManager.STATUS_SUCCESSFUL) "Delete downloaded file" else "Remove download"
             holder.itemView.setOnClickListener { onItemClick(item) }
             holder.btnDelete.setOnClickListener { onDeleteClick(item, holder.bindingAdapterPosition) }
         }
