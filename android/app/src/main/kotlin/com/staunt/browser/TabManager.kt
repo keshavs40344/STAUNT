@@ -46,17 +46,20 @@ class TabManager(private val context: Context, private val container: ViewGroup)
             isIncognito = isIncognito
         )
         tabs.add(tab)
+        webView.onPause()
         return tab
     }
 
     fun switchTab(id: String) {
         val tab = tabs.find { it.id == id } ?: return
+        if (activeTabId != id) getActiveTab()?.webView?.onPause()
         container.removeAllViews()
         if (tab.webView.parent != null) {
             (tab.webView.parent as ViewGroup).removeView(tab.webView)
         }
         container.addView(tab.webView)
         activeTabId = id
+        tab.webView.onResume()
     }
 
     fun closeTab(id: String, rendererGone: Boolean = false) {
