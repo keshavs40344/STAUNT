@@ -57,22 +57,9 @@ class TabAdapter(
         holder.tvTitle.setTypeface(null, if (active) android.graphics.Typeface.BOLD else android.graphics.Typeface.NORMAL)
         holder.itemView.contentDescription = (if (active) "Active tab: " else "Tab: ") + baseTitle
         holder.btnClose.contentDescription = "Close tab: " + baseTitle
-        holder.ivThumbnail.setImageDrawable(null)
-        val web = tab.webView
-        if (!tab.isIncognito && web != null && web.width > 0 && web.height > 0) {
-            runCatching {
-                val scale = minOf(1f, 320f / web.width, 400f / web.height)
-                val bitmap = android.graphics.Bitmap.createBitmap(
-                    (web.width * scale).toInt().coerceAtLeast(1),
-                    (web.height * scale).toInt().coerceAtLeast(1),
-                    android.graphics.Bitmap.Config.ARGB_8888
-                )
-                val canvas = android.graphics.Canvas(bitmap)
-                canvas.scale(scale, scale)
-                web.draw(canvas)
-                holder.ivThumbnail.setImageBitmap(bitmap)
-            }
-        }
+        // Never synchronously rasterize a live WebView while binding a card.
+        holder.ivThumbnail.setImageResource(if (tab.isIncognito) R.drawable.ic_shield else R.drawable.ic_staunt_globe)
+        holder.ivThumbnail.scaleType = ImageView.ScaleType.CENTER_INSIDE
 
         holder.itemView.setOnClickListener {
             onTabSelected(tab)
