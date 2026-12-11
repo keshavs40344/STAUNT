@@ -800,6 +800,11 @@ class MainActivity : AppCompatActivity() {
                 val failed = tabManager.tabs.find { it.webView == crashed }
                 if (failed != null) {
                     tabManager.discardWebView(failed, rendererGone = true)
+                    // Recover to a local page rather than automatically retrying a failed renderer URL.
+                    failed.url = newTabUrl()
+                    failed.title = "New tab"
+                    failed.favicon = null
+
                     if (failed.id == tabManager.activeTabId) {
                         showBrowserRecovery(R.string.tab_interrupted, R.string.tab_interrupted_message)
                     }
