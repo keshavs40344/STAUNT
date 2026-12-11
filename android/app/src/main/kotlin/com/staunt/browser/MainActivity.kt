@@ -919,11 +919,13 @@ class MainActivity : AppCompatActivity() {
         val prefs = getSharedPreferences("staunt_session", MODE_PRIVATE)
         val saved = prefs.all
         val raw = saved["urls"] as? String ?: return false
+        if (raw.length > 262144) return false
         val urls = try { org.json.JSONArray(raw) } catch (_: Exception) { return false }
         val restored = mutableListOf<Pair<Int, TabData>>()
         val savedActive = saved["active"] as? Int ?: 0
         for (i in 0 until minOf(urls.length(), 20)) {
             val rawUrl = urls.optString(i)
+            if (rawUrl.length > 8192) continue
             val url = when {
                 rawUrl.substringBefore("?") == NEW_TAB_URL -> newTabUrl()
                 isRestorableWebUrl(rawUrl) -> rawUrl
@@ -947,6 +949,7 @@ class MainActivity : AppCompatActivity() {
     override fun onStop() {
         super.onStop()
         if (!::tabManager.isInitialized) return
+        tabManager.getActiveTab()?.webView?.onPause()
         val allNormal = tabManager.tabs.filter { !it.isIncognito }
         val activeNormal = allNormal.find { it.id == tabManager.activeTabId }
         val normal = if (activeNormal != null && allNormal.indexOf(activeNormal) >= 20) allNormal.take(19) + activeNormal else allNormal.take(20)
@@ -954,17 +957,12 @@ class MainActivity : AppCompatActivity() {
         var active = 0
         for (tab in normal) {
             val url = tab.url
-            val safe = if (isRestorableWebUrl(url)) url else NEW_TAB_URL
+            val safe = if (url.length <= 8192 && isRestorableWebUrl(url)) url else NEW_TAB_URL
             if (tab.id == tabManager.activeTabId) active = urls.length()
             urls.put(safe)
         }
         getSharedPreferences("staunt_session", MODE_PRIVATE).edit()
             .putString("urls", urls.toString()).putInt("active", active).apply()
-    }
-
-    override fun onStop() {
-        if (::tabManager.isInitialized) tabManager.getActiveTab()?.webView?.onPause()
-        super.onStop()
     }
 
     override fun onTrimMemory(level: Int) {
