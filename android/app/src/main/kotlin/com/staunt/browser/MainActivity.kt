@@ -635,6 +635,7 @@ class MainActivity : AppCompatActivity() {
 
     override fun onResume() {
         super.onResume()
+        if (::tabManager.isInitialized) tabManager.getActiveTab()?.webView?.onResume()
         AndroidUpdates.check(this)
         NativeSearchClient.initFromPreferences(this)
         if (::tabManager.isInitialized) {
@@ -959,6 +960,11 @@ class MainActivity : AppCompatActivity() {
         }
         getSharedPreferences("staunt_session", MODE_PRIVATE).edit()
             .putString("urls", urls.toString()).putInt("active", active).apply()
+    }
+
+    override fun onStop() {
+        if (::tabManager.isInitialized) tabManager.getActiveTab()?.webView?.onPause()
+        super.onStop()
     }
 
     override fun onTrimMemory(level: Int) {
