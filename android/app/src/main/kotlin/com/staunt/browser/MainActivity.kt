@@ -961,6 +961,22 @@ class MainActivity : AppCompatActivity() {
             .putString("urls", urls.toString()).putInt("active", active).apply()
     }
 
+    override fun onTrimMemory(level: Int) {
+        super.onTrimMemory(level)
+        if (!::tabManager.isInitialized) return
+        if (level >= android.content.ComponentCallbacks2.TRIM_MEMORY_RUNNING_LOW) {
+            val activeId = tabManager.activeTabId
+            // Preserve active browsing and private sessions; release inactive normal renderers.
+            tabManager.tabs.toList().filter { it.id != activeId && !it.isIncognito }.forEach { tab ->
+                tab.webView?.let { view ->
+                    val url = view.url.orEmpty()
+                    if (isRestorableWebUrl(url)) tab.url = url
+                    tabManager.discardWebView(tab)
+                }
+            }
+        }
+    }
+
     override fun onDestroy() {
         try {
             fileUploadCallback?.onReceiveValue(null)
