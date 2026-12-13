@@ -673,7 +673,9 @@ class MainActivity : AppCompatActivity() {
         val thermal = if (android.os.Build.VERSION.SDK_INT >= 29) {
             getSystemService(android.os.PowerManager::class.java)?.currentThermalStatus ?: 0
         } else 0
+        val powerSaver = getSystemService(android.os.PowerManager::class.java)?.isPowerSaveMode == true
         val keep = when {
+            powerSaver -> 0
             manager == null || manager.isLowRamDevice || memory.lowMemory ||
                 manager.memoryClass <= 128 || thermal >= 3 -> 0
             manager.memoryClass <= 256 || thermal >= 2 -> 1
