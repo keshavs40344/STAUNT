@@ -666,7 +666,21 @@ class MainActivity : AppCompatActivity() {
         }
     }
 
+    private fun limitInactiveRenderers(next: TabData) {
+        val manager = getSystemService(android.app.ActivityManager::class.java)
+        val keep = if (manager?.isLowRamDevice == true || (manager?.memoryClass ?: 128) <= 128) 0 else 2
+        val inactive = tabManager.tabs.filter { it.id != next.id && !it.isIncognito && it.webView != null }
+        // Keep the outgoing active tab preferentially on devices with sufficient memory.
+        val ordered = inactive.sortedByDescending { it.id == tabManager.activeTabId }
+        ordered.drop(keep).forEach { tab ->
+            val url = tab.webView?.url.orEmpty()
+            if (isRestorableWebUrl(url)) tab.url = url
+            tabManager.discardWebView(tab)
+        }
+    }
+
     private fun selectTab(tab: TabData) {
+        limitInactiveRenderers(tab)
         val needsLoad = tab.webView == null
         val webView = prepareWebView(tab)
         tabManager.switchTab(tab.id)
