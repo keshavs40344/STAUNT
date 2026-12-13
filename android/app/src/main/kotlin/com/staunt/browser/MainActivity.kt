@@ -668,7 +668,17 @@ class MainActivity : AppCompatActivity() {
 
     private fun limitInactiveRenderers(next: TabData) {
         val manager = getSystemService(android.app.ActivityManager::class.java)
-        val keep = if (manager?.isLowRamDevice == true || (manager?.memoryClass ?: 128) <= 128) 0 else 2
+        val memory = android.app.ActivityManager.MemoryInfo()
+        manager?.getMemoryInfo(memory)
+        val thermal = if (android.os.Build.VERSION.SDK_INT >= 29) {
+            getSystemService(android.os.PowerManager::class.java)?.currentThermalStatus ?: 0
+        } else 0
+        val keep = when {
+            manager == null || manager.isLowRamDevice || memory.lowMemory ||
+                manager.memoryClass <= 128 || thermal >= 3 -> 0
+            manager.memoryClass <= 256 || thermal >= 2 -> 1
+            else -> 2
+        }
         val inactive = tabManager.tabs.filter { it.id != next.id && !it.isIncognito && it.webView != null }
         // Keep the outgoing active tab preferentially on devices with sufficient memory.
         val ordered = inactive.sortedByDescending { it.id == tabManager.activeTabId }
@@ -987,7 +997,9 @@ class MainActivity : AppCompatActivity() {
     override fun onTrimMemory(level: Int) {
         super.onTrimMemory(level)
         if (!::tabManager.isInitialized) return
-        if (level >= android.content.ComponentCallbacks2.TRIM_MEMORY_RUNNING_LOW) {
+        if (level == android.content.ComponentCallbacks2.TRIM_MEMORY_RUNNING_LOW ||
+            level == android.content.ComponentCallbacks2.TRIM_MEMORY_RUNNING_CRITICAL ||
+            level >= android.content.ComponentCallbacks2.TRIM_MEMORY_BACKGROUND) {
             val activeId = tabManager.activeTabId
             // Preserve active browsing and private sessions; release inactive normal renderers.
             tabManager.tabs.toList().filter { it.id != activeId && !it.isIncognito }.forEach { tab ->
